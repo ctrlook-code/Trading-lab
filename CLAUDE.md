@@ -3,7 +3,6 @@
 ## Tổng quan
 - App Trading Lab chạy trên GitHub Pages, chủ yếu xem trên iPhone (Safari).
 - Toàn bộ app nằm trong một file `index.html` (HTML + CSS + JS), không dùng công cụ build.
-- Biểu tượng app trên màn hình chính iPhone: `apple-touch-icon.png` (180×180) và `favicon.png` (64×64), khai báo trong `<head>` của `index.html`.
 - App có 5 tab:
   1. **Lab mô phỏng**
   2. **Trợ lý gộp lệnh**
