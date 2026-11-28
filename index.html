@@ -1800,17 +1800,15 @@ function indR(){const B=$('indB'),act=$('indAct');let h='';
   const M=IL.filter(x=>DEF[x.t].w=='main'),S=IL.filter(x=>DEF[x.t].w=='sub');
   h+=`<section class="grp"><button class="gh" data-add="main"><span>Cửa sổ chính</span>${plus}</button>${M.map(row).join('')}</section>`;
   S.forEach((x,i)=>{h+=`<section class="grp"><div class="gh"><span>Cửa sổ phụ ${i+1}</span></div>${row(x)}</section>`});
-  h+=`<section class="grp"><button class="gh" data-add="sub"><span>Cửa sổ phụ mới</span>${plus}</button></section>`;
-  h+='<p class="hint">Bấm ⊕ ở tiêu đề cửa sổ để thêm chỉ báo. Bấm vào một chỉ báo để sửa thuộc tính.</p><p class="hint">Chỉ báo tính trên các nến đã tải (tối đa 500 nến khi mở, cộng thêm nến mới khi cập nhật trực tiếp); những nến đầu chưa đủ dữ liệu thì chưa có giá trị. Nguồn giá: dữ liệu công khai của Binance, chỉ đọc. Chỉ báo chỉ để tham khảo, không phải tín hiệu mua bán.</p>'}
+  h+=`<section class="grp"><button class="gh" data-add="sub"><span>Cửa sổ phụ mới</span>${plus}</button></section>`;}
  else if(IS.pg=='add'){$('indT').textContent='Thêm chỉ báo';act.style.visibility='hidden';
   for(const [g,gn] of GRP){const ks=Object.keys(DEF).filter(k=>DEF[k].g==g&&(IS.win=='main'?DEF[k].w=='main':DEF[k].w=='sub'));if(!ks.length)continue;
-   h+=`<h3 class="gt">${gn}</h3><section class="grp">${ks.map(k=>`<button class="it" data-new="${k}"><span>${DEF[k].n}<small class="ds">${DEF[k].d}</small></span>${chev}</button>`).join('')}</section>`}}
+   h+=`<h3 class="gt">${gn}</h3><section class="grp">${ks.map(k=>`<button class="it" data-new="${k}"><span>${DEF[k].n}</span>${chev}</button>`).join('')}</section>`}}
  else{const x=IS.cur,D=DEF[x.t];$('indT').textContent='Thuộc tính';act.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';act.className='sa ok';act.style.visibility='';act.setAttribute('aria-label','Áp dụng');
   h+=`<h3 class="gt">${D.n}</h3>`;
   if(D.p.length)h+='<section class="grp">'+D.p.map(q=>`<label class="pr"><span>${q.l}</span>${q.t=='sel'?`<select data-p="${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==x.p[q.k]?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input data-p="${q.k}" type="number" step="any" inputmode="decimal" value="${x.p[q.k]}">`}</label>`).join('')+'</section>';
   if(D.lv!=null)h+=`<h3 class="gt">Mức</h3><section class="grp"><label class="pr"><span>Các mức (cách nhau bằng dấu phẩy)</span><input id="ind_lv" value="${esc2(x.lv)}" inputmode="text"></label></section>`;
   if(D.c.length)h+='<h3 class="gt">Màu</h3><section class="grp">'+D.c.map((c,i)=>`<div class="pr"><span>${c[0]}</span><div class="pal" data-ci="${i}">${PAL.map(p=>`<button class="${p==x.cs[i]?'on':''}" data-c="${p}" style="background:${p}" aria-label="Màu ${p}"></button>`).join('')}</div></div>`).join('')+'</section>';
-  h+=`<p class="hint">${D.d}</p>`;
   if(!IS.isNew)h+=`<section class="grp"><button class="it danger" data-del="${x.id}">Xóa chỉ báo</button></section>`}
  B.innerHTML=h;B.scrollTop=0}
 /* Đọc thông số đang nhập ở màn thuộc tính */
@@ -2306,7 +2304,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.13';
+const APP_VER='2026-11-29.14';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
