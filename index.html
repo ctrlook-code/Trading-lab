@@ -753,8 +753,11 @@ function makeBreakout(p,a){
    /* Thoát theo thời gian: lệnh đã giữ đủ số nến thì đóng ở giá đóng của nến cuối cùng (giá hiện tại trước khi sang nến mới) */
    if(c>cur&&hold>0)for(const [k,P] of [...s.open])if(c>=P.ce+hold){tx++;shut(k,P,s.x,'Hết thời gian '+W(P.d),i)}
    if(c>cur){
-    if(byS){/* Giá mở lấy thẳng từ nến (điểm giá mở có thể bị bỏ qua khi bằng giá đóng nến trước) */
-     const o=B[c].o;su=setup(c);eB=eS=false;lowC=highC=o;tryS(o,o,true,c,i);y0=o}
+    /* Giá mở lấy thẳng từ nến (điểm giá mở có thể bị bỏ qua khi bằng giá đóng nến trước) */
+    const o=B[c].o;
+    /* Giá mở nhảy qua mức cắt lỗ / chốt lời thì khớp ở giá mở (xét trước khi vào lệnh mới) */
+    for(const [k,P] of [...s.open]){const hs=P.d>0?o<=P.sl:o>=P.sl,ht=P.d>0?o>=P.tp:o<=P.tp;if(hs||ht)shut(k,P,o,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}
+    if(byS){su=setup(c);eB=eS=false;lowC=highC=o;tryS(o,o,true,c,i);y0=o}
     else if(cur>=0)for(let j=cur;j<c;j++){const d=pat(j);if(d&&!(p.side=='buy'&&d<0)&&!(p.side=='sell'&&d>0)&&B[j+1])enter(d,B[j],j+1,i)}
     cur=c}
    if(byS){tryS(x,y0,false,c,i);lowC=Math.min(lowC,x);highC=Math.max(highC,x)}
@@ -799,6 +802,7 @@ METHODS.revbo.notes=['Chỉ chạy ở chế độ Tự động với dữ liệ
  'Chiều bán (nếu bật): sau nhịp tăng nhỏ, nến có giá đóng thấp hơn giá thấp nhất (hoặc giá đóng thấp nhất) của M nến trước thì bán ở giá mở nến kế tiếp; cắt lỗ ở giá cao nhất của nến breakout. Cần bán khống (CFD).',
  'Khối lượng = (số dư × % rủi ro) ÷ khoảng cắt lỗ, với số dư = vốn ban đầu + lãi/lỗ đã chốt (lãi kép). Khối lượng không làm tròn theo lô của sàn. Mỗi tín hiệu mở một lệnh mới; dùng “Tối đa lệnh mở” để giới hạn, ví dụ 1 để chỉ giữ một lệnh mỗi lúc.',
  'Trong một nến, giá giả định đi O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Nếu một nến chạm cả cắt lỗ lẫn chốt lời thì kết quả phụ thuộc giả định này; dữ liệu khung nhỏ hơn cho kết quả sát hơn.',
+ 'Giá mở của nến nhảy qua mức cắt lỗ hoặc chốt lời (giá mở khác giá đóng nến trước) thì lệnh khớp ở giá mở, không phải đúng tại mức: cắt lỗ có thể lỗ nhiều hơn 1R, chốt lời có thể lãi hơn.',
  'Chi phí (% giá vào) trừ một lần khi đóng lệnh, dùng để ước tính spread và phí. Mặc định 0. Nên thử với chi phí thật của sàn.',
  'Vốn chiếm dụng = giá trị danh nghĩa (giá vào × khối lượng) các lệnh đang mở, chưa tính đòn bẩy và ký quỹ. “Số lần cắt lệnh” ở đây là số lệnh đã đóng.',
  'Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
@@ -2036,7 +2040,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.5';
+const APP_VER='2026-11-29.6';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
