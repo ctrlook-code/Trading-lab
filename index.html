@@ -93,16 +93,20 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .ldot.ok{background:var(--up)}.ldot.warn{background:#f59e0b}.ldot.bad{background:var(--dn)}
 .lpx{text-align:left}.lpx b{font-family:var(--num);font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lpx .cap{margin:0}
-.tfs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px}
-.tfs button{flex:1 1 40px;white-space:nowrap;min-height:40px;padding:8px 6px;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
-.tfs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 #lc{height:min(60vh,420px);touch-action:pan-y;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
 .ins{display:flex;gap:6px}.ins button{flex:none}
 /* Chỉ báo kỹ thuật (tab Giá trực tuyến) */
-.inds{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
-.inds button{flex:1 1 64px;white-space:nowrap;min-height:36px;padding:6px 4px;font-size:13px;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
-.inds button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.inds button i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+/* Nút nổi trên biểu đồ: khung thời gian (góc trên trái), chỉ báo ƒx (góc dưới trái); bấm để mở hàng lựa chọn nằm ngang */
+.cw{position:relative;margin-top:10px}
+.ov{position:absolute;left:6px;right:6px;display:flex;align-items:center;gap:6px;z-index:2;pointer-events:none}
+.ov.tl{top:6px}.ov.bl{bottom:28px}.ov>*{pointer-events:auto}
+.ovb{flex:none;display:flex;align-items:center;gap:3px;min-height:32px;padding:5px 9px;border-radius:8px;background:rgba(16,19,23,.92);border:1px solid var(--bd);color:var(--tx);font:600 13px/1 var(--num)}
+.ovb.ic{padding:5px 7px}.ovb svg{width:18px;height:18px}.ovb.on{border-color:var(--ac);color:var(--ac)}
+.ovr{display:flex;gap:3px;padding:3px;border-radius:9px;background:rgba(16,19,23,.96);border:1px solid var(--bd);overflow-x:auto;scrollbar-width:none;min-width:0;-webkit-overflow-scrolling:touch}
+.ovr::-webkit-scrollbar{display:none}.ovr[hidden]{display:none!important}
+.ovr button{flex:none;min-height:30px;padding:5px 10px;font-size:12.5px;font-weight:600;border-radius:7px;background:transparent;color:var(--mu);border:0;white-space:nowrap}
+.ovr button.on{background:var(--ac);color:#fff}
+.ovr button i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
 #lindD{margin-top:10px;border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
 #lindD summary{cursor:pointer;font-weight:600;font-size:14px}
 #lindD .grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px}
@@ -264,11 +268,13 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-temp
 </div>
 <label>Sản phẩm<select id="lsel"></select></label>
 <details class="more"><summary>Nhập mã khác</summary><div class="ins" style="margin-top:8px"><input id="lcus" placeholder="Mã theo Binance, ví dụ ADAUSDT" aria-label="Mã sản phẩm khác" autocapitalize="characters" autocomplete="off"><button id="lgo">Mở</button></div></details>
-<div class="tfs" id="ltf"></div>
-<div class="inds" id="lind"></div>
+<div class="cw">
 <canvas id="lc"></canvas>
+<div class="ov tl"><button class="ovb" id="ltfB" aria-label="Khung thời gian" aria-expanded="false"></button><div class="ovr" id="ltf" hidden></div></div>
+<div class="ov bl"><button class="ovb ic" id="lindB" aria-label="Chỉ báo" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4.5c-1.8-.4-3.2.4-3.6 2.4L5.6 19.5c-.4 2-1.8 2.6-3.1 2"/><path d="M4.5 10.5h6.5"/><path d="M14 11l6.5 8.5M20.5 11L14 19.5"/></svg></button><div class="ovr" id="lind" hidden></div></div>
+</div>
 <div class="row zr"><button class="s" id="lzi" aria-label="Phóng to">＋</button><button class="s" id="lzo" aria-label="Thu nhỏ">－</button><button class="s" id="lnow">⏭ Về hiện tại</button></div>
-<p class="cap" style="margin-top:8px">Kéo ngang để xem nến cũ · chạm vào nến để xem chi tiết · bấm tên chỉ báo để bật/tắt.</p>
+<p class="cap" style="margin-top:8px">Kéo ngang để xem nến cũ · chạm vào nến để xem chi tiết · góc trên: khung thời gian · ƒx góc dưới: chỉ báo.</p>
 <details id="lindD"><summary>Thông số và cách đọc chỉ báo</summary><p class="cap" style="margin-top:8px">Nguồn giá: dữ liệu thị trường công khai của Binance, chỉ đọc giá, không giao dịch. Giá có thể khác sàn Việt Nam. Bản lưu trong claude.ai không lấy được giá trực tuyến, hãy mở bản trên GitHub Pages.</p>
 <div class="grid">
  <label>MA nhanh (số nến)<input id="li_ma1" type="number" min="1" max="500" step="1" inputmode="numeric"></label>
@@ -1613,6 +1619,7 @@ const pf=p=>fmt(p,dp(p));
 function ui(){
  const sel=$('lsel');sel.innerHTML=symOpts([L.sym]);sel.value=L.sym;
  $('ltf').innerHTML=TF.map(t=>`<button data-tf="${t[0]}" class="${t[0]==L.tf?'on':''}">${t[1]}</button>`).join('');
+ $('ltfB').innerHTML=(TF.find(t=>t[0]==L.tf)||[0,L.tf])[1]+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg>';
  $('lname').textContent=L.sym;window.tlChips=window.tlChips||{};tlChips.gia=()=>L.sym+' · '+(TF.find(t=>t[0]==L.tf)||[0,L.tf])[1];if(window.tlHdrRef)tlHdrRef()}
 function stat(t,c){$('lstat').textContent=t;$('ldot').className='ldot '+(c||'')}
 async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}catch(x){e=x}}throw e}
@@ -1674,9 +1681,9 @@ function calcInd(C){const c=C.map(b=>b.c),I={};
   I.macd=m;I.sig=sg;I.hist=m.map((v,i)=>v!=null&&sg[i]!=null?v-sg[i]:null)}
  return I}
 const fv=v=>v>=1e9?fmt(v/1e9,2)+' tỷ':v>=1e6?fmt(v/1e6,2)+' tr':v>=1e3?fmt(v/1e3,1)+' N':fmt(v,2);
-function indUI(){$('lind').innerHTML=IND.map(([k,t,c])=>`<button data-i="${k}" class="${IP.on[k]?'on':''}"><i style="background:${c}"></i>${t}</button>`).join('');
+function indUI(){$('lind').innerHTML=IND.map(([k,t,c])=>`<button data-i="${k}" class="${IP.on[k]?'on':''}"><i style="background:${c}"></i>${t}</button>`).join('')+'<button data-cfg="1" aria-label="Thông số chỉ báo">⚙</button>';
  for(const k in IDEF)$('li_'+k).value=IP[k]}
-$('lind').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;IP.on[b.dataset.i]=!IP.on[b.dataset.i];keepI();indUI();paint()};
+$('lind').onclick=e=>{if(e.target.closest('button[data-cfg]')){const d=$('lindD');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});return}const b=e.target.closest('button[data-i]');if(!b)return;IP.on[b.dataset.i]=!IP.on[b.dataset.i];keepI();indUI();paint()};
 for(const k in IDEF)$('li_'+k).onchange=()=>{let v=parseFloat($('li_'+k).value);
  if(k=='bbk')v=v>0?Math.min(5,Math.max(.1,v)):IDEF[k];else v=v>0?Math.min(500,Math.max(k=='bbn'||k=='rsi'?2:1,Math.round(v))):IDEF[k];
  IP[k]=v;$('li_'+k).value=v;keepI();paint()};
@@ -1731,7 +1738,7 @@ function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clien
   if(IP.on.ma)it.push(['MA'+IP.ma1+' '+(I.ma1[ci]==null?'–':fmt(I.ma1[ci],dc)),IC.ma1],['MA'+IP.ma2+' '+(I.ma2[ci]==null?'–':fmt(I.ma2[ci],dc)),IC.ma2]);
   if(IP.on.ema)it.push(['EMA'+IP.ema1+' '+(I.ema1[ci]==null?'–':fmt(I.ema1[ci],dc)),IC.ema1],['EMA'+IP.ema2+' '+(I.ema2[ci]==null?'–':fmt(I.ema2[ci],dc)),IC.ema2]);
   if(IP.on.bb)it.push(['BB('+IP.bbn+','+fmt(IP.bbk,1)+') '+(I.bbu[ci]==null?'–':fmt(I.bbd[ci],dc)+' – '+fmt(I.bbu[ci],dc)),gv('--mu')]);
-  ly=tag(it,6,T+8,cw-12)+15}
+  ly=tag(it,66,T+8,cw-72)+15}
  /* Khung chỉ báo riêng */
  subs.forEach((k,j)=>{const top=pb+j*SUBH,y0=top+20,y1=top+SUBH-4,hh=y1-y0;
   g.strokeStyle=gv('--bd');g.beginPath();g.moveTo(0,top+.5);g.lineTo(W,top+.5);g.stroke();
@@ -1836,7 +1843,11 @@ $('lctf').onchange=()=>{K.tf=$('lctf').value;keepK();corr(true)};
 $('lcn').onchange=()=>{K.n=+$('lcn').value;keepK();corr(true)};
 
 /* ----- Nút và chuyển tab ----- */
-$('ltf').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.tf==L.tf)return;L.tf=b.dataset.tf;keep();load()};
+/* Khung thời gian: bấm nút góc trên để mở hàng chọn, chọn xong tự đóng. Chỉ báo: bấm ƒx để mở/đóng hàng chỉ báo */
+const pop=(b,r,on)=>{r.hidden=!on;b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)};
+$('ltfB').onclick=()=>pop($('ltfB'),$('ltf'),$('ltf').hidden);
+$('lindB').onclick=()=>pop($('lindB'),$('lind'),$('lind').hidden);
+$('ltf').onclick=e=>{const b=e.target.closest('button');if(!b)return;pop($('ltfB'),$('ltf'),false);if(b.dataset.tf==L.tf)return;L.tf=b.dataset.tf;keep();load()};
 $('lsel').onchange=()=>{L.sym=$('lsel').value;keep();load();renderPick()};
 const go=()=>{const v=$('lcus').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{5,20}$/.test(v)){$('lerr').textContent='Mã không hợp lệ. Ví dụ: ADAUSDT, DOGEUSDT.';return}L.sym=v;$('lcus').value='';keep();load();renderPick()};
 $('lgo').onclick=go;$('lcus').onkeydown=e=>{if(e.key==='Enter')go()};
@@ -2151,7 +2162,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.10';
+const APP_VER='2026-11-29.11';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
