@@ -687,10 +687,11 @@ METHODS.bothgrid.notes=['Giao dịch CFD: cho phép bán khống (SELL) và gi�
    Cắt lỗ ở giá thấp nhất (BUY) / cao nhất (SELL) của nến breakout; chốt lời = rr × khoảng cắt lỗ; khối lượng theo % rủi ro của số dư.
    Nến hiện tại lấy theo s.cb (số thứ tự nến, Lab và tab Lọc sản phẩm gán trước khi đưa giá vào). */
 function makeBreakout(p,a){
- const n=Math.round(p.n),m=Math.round(p.m),dr=(p.drop||0)/100,ef=Math.round(p.ema||0),msl=(p.minsl||0)/100,hold=Math.round(p.hold||0),vk=p.vol||0,VN=20,rr=p.rr,rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL';
+ const n=Math.round(p.n),m=Math.round(p.m),dr=(p.drop||0)/100,ef=Math.round(p.ema||0),msl=(p.minsl||0)/100,hold=Math.round(p.hold||0),vk=p.vol||0,VN=20,rr=p.rr,rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL',byS=p.ent=='stop',sw=p.slm=='swing';
  if(!(p.capital>0))throw Error('Vốn tài khoản phải lớn hơn 0.');
  if(!(p.risk>0)||p.risk>100)throw Error('Rủi ro mỗi lệnh phải trong khoảng 0–100%.');
  if(!(rr>0))throw Error('Hệ số chốt lời phải lớn hơn 0.');
+ if(byS&&vk>0)throw Error('Lọc khối lượng chỉ dùng được với cách vào “theo giá đóng”: vào ngay lúc breakout thì chưa biết khối lượng của nến đó. Hãy đặt hệ số khối lượng = 0 hoặc đổi cách vào lệnh.');
  if(!(n>=2&&n<=50))throw Error('Số nến của nhịp giảm/tăng phải từ 2 đến 50.');
  if(!(m>=1&&m<=50))throw Error('Số nến để phá vỡ phải từ 1 đến 50.');
  if(!(dr>=0))throw Error('Mức giảm/tăng tối thiểu không được âm.');
@@ -698,7 +699,7 @@ function makeBreakout(p,a){
  if(!(msl>=0)||!(hold>=0)||!(vk>=0))throw Error('Khoảng cắt lỗ tối thiểu, số nến giữ lệnh và hệ số khối lượng không được âm.');
  if(!(cf>=0))throw Error('Chi phí không được âm.');
  const s={a,st:a,p:{...p,cap:p.capital},x:a,open:new Map(),pr:[],eq:[],rl:[],ev:[],real:0,cyc:0,peak:0,dd:0,maxOpen:0,maxNot:0,not:0,worst:0,fl:0,noLad:1,cb:0};
- let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,sig=0,skip=0,tx=0,EM=null,EB=null;
+ let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,sig=0,skip=0,tx=0,EM=null,EB=null,su=null,lowC=0,highC=0,eB=false,eS=false;
  const BB=()=>s.B||bars,up=b=>b.c>b.o,dn=b=>b.c<b.o,flP=(P,x)=>(x-P.e)*P.d*P.q-P.q*P.e*cf;
  const upd=x=>{let f=0;for(const P of s.open.values())f+=flP(P,x);s.fl=f;const e=s.real+f;
   s.peak=Math.max(s.peak,e);s.dd=Math.max(s.dd,s.peak-e);s.worst=Math.min(s.worst,f);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,s.not);return e};
@@ -716,9 +717,25 @@ function makeBreakout(p,a){
   if(vk>0){if(j<VN)return 0;let sv=0;for(let i=1;i<=VN;i++){const v=B[j-i].v;if(!(v>=0))throw Error('Lọc khối lượng cần dữ liệu có cột khối lượng (volume). Hãy tải lại nến từ Binance ở mục 1, hoặc đặt hệ số khối lượng = 0.');sv+=v}
    if(!(g.v>=vk*sv/VN))return 0}
   return d};
- const enter=(d,g,j,i)=>{const e=BB()[j].o,sl=d>0?g.l:g.h,r=(e-sl)*d,bal=p.capital+s.real;sig++;
+ /* Đáy (mua) / đỉnh (bán) của các nến j0..j1 */
+ const ext=(d,j0,j1)=>{const B=BB();let v=d>0?Infinity:-Infinity;for(let k=Math.max(0,j0);k<=j1;k++)v=d>0?Math.min(v,B[k].l):Math.max(v,B[k].h);return v};
+ /* Vào theo giá đóng: nến breakout g = nến j−1 đã đóng, vào ở giá mở nến j */
+ const enter=(d,g,j,i)=>open(d,BB()[j].o,sw?ext(d,j-1-n,j-1):(d>0?g.l:g.h),j,i);
+ /* Vào ngay khi breakout: điều kiện nhịp giảm/tăng và mức phá vỡ tính sẵn đầu nến c từ các nến trước */
+ const setup=c=>{const B=BB();if(c<Math.max(n,m))return null;const o0=B[c-n].o,c1=B[c-1].c,hc=p.lvl=='c';
+  let hi=-Infinity,lo=Infinity;for(let i=1;i<=m;i++){const b=B[c-i];hi=Math.max(hi,hc?b.c:b.h);lo=Math.min(lo,hc?b.c:b.l)}
+  return{hi,lo,buy:c1<o0&&(o0-c1)>=o0*dr,sell:c1>o0&&(c1-o0)>=o0*dr}};
+ const okS=d=>!(p.side=='buy'&&d<0)&&!(p.side=='sell'&&d>0);
+ const tryS=(x,y0,atOpen,c,i)=>{if(!su)return;
+  for(const d of [1,-1]){if(!okS(d)||(d>0?eB||!su.buy:eS||!su.sell))continue;const L=d>0?su.hi:su.lo;
+   if(atOpen?!(d>0?x>=L:x<=L):!(d>0?y0<L&&x>=L:y0>L&&x<=L))continue;
+   if(d>0)eB=true;else eS=true;const e=atOpen?x:L;
+   if(ef>0){const em=emaAt(c-1);if(em==null||(d>0?!(e>em):!(e<em)))continue}
+   if(atOpen&&!sw){sig++;skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:'giá mở đã vượt mức breakout, chưa có '+(d>0?'đáy':'đỉnh')+' nến để đặt cắt lỗ'});continue}
+   const cur0=d>0?lowC:highC;open(d,e,sw?(d>0?Math.min(ext(d,c-n,c-1),cur0):Math.max(ext(d,c-n,c-1),cur0)):cur0,c,i)}};
+ const open=(d,e,sl,j,i)=>{const r=(e-sl)*d,bal=p.capital+s.real;sig++;
   const no=t=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t})};
-  if(!(r>E*e))return no('giá mở nến sau đã vượt mức cắt lỗ');
+  if(!(r>E*e))return no(byS?'khoảng cắt lỗ bằng 0':'giá mở nến sau đã vượt mức cắt lỗ');
   if(msl>0&&r<e*msl)return no('khoảng cắt lỗ '+fmt(r/e*100,2)+'% hẹp hơn mức tối thiểu '+fmt(msl*100,2)+'%');
   if(p.max>0&&s.open.size>=p.max)return no('đã đủ '+p.max+' lệnh mở');
   if(!(bal>0))return no('số dư tài khoản không còn dương');
@@ -732,25 +749,32 @@ function makeBreakout(p,a){
   LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)});upd(y)};
  s.feed=x=>{const i=s.pr.length;
   if(i){if(!s.cb)throw Error('PP7 cần dữ liệu nến: chọn chế độ “Tự động” và nạp nến có giá mở, cao, thấp, đóng.');
-   const c=s.cb-1,B=BB();
+   const c=s.cb-1,B=BB();let y0=s.x;
    /* Thoát theo thời gian: lệnh đã giữ đủ số nến thì đóng ở giá đóng của nến cuối cùng (giá hiện tại trước khi sang nến mới) */
    if(c>cur&&hold>0)for(const [k,P] of [...s.open])if(c>=P.ce+hold){tx++;shut(k,P,s.x,'Hết thời gian '+W(P.d),i)}
-   if(c>cur){if(cur>=0)for(let j=cur;j<c;j++){const d=pat(j);if(d&&!(p.side=='buy'&&d<0)&&!(p.side=='sell'&&d>0)&&B[j+1])enter(d,B[j],j+1,i)}cur=c}
+   if(c>cur){
+    if(byS){/* Giá mở lấy thẳng từ nến (điểm giá mở có thể bị bỏ qua khi bằng giá đóng nến trước) */
+     const o=B[c].o;su=setup(c);eB=eS=false;lowC=highC=o;tryS(o,o,true,c,i);y0=o}
+    else if(cur>=0)for(let j=cur;j<c;j++){const d=pat(j);if(d&&!(p.side=='buy'&&d<0)&&!(p.side=='sell'&&d>0)&&B[j+1])enter(d,B[j],j+1,i)}
+    cur=c}
+   if(byS){tryS(x,y0,false,c,i);lowC=Math.min(lowC,x);highC=Math.max(highC,x)}
    exits(x,i)}
   const e=upd(x);s.x=x;s.pr.push(x);s.eq.push(e);s.rl.push(s.real)};
  s.extra=()=>{const t=win+loss;return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],['Tín hiệu',fmt(sig,0),''],['Bỏ qua tín hiệu',fmt(skip,0),''],['Đóng do hết thời gian',hold>0?fmt(tx,0):'tắt',''],['Lệnh đã đóng (thắng / thua)',fmt(t,0)+' ('+win+' / '+loss+')',''],['Tỷ lệ thắng',t?fmt(win/t*100,1)+'%':'–',''],['Tỷ lệ thắng cần để hòa vốn',fmt(100/(1+rr),1)+'%',''],['Hệ số lợi nhuận (lãi ÷ lỗ)',gl>0?fmt(gw/gl,2):gw>0?'∞':'–',''],['Lãi/lỗ theo % vốn ban đầu',fmt((s.real+s.fl)/p.capital*100,2)+'%',cls(s.real+s.fl)]]};
  const rows=()=>[...s.open].sort((u,v)=>v[0]-u[0]).slice(0,40);
- s.ladHTML=()=>{const L=rows();return`<div class="lr now"><span>▶ Giá hiện tại</span><b>${fmt(s.x,6)}</b><em>${L.length} lệnh đang mở</em></div>`+L.map(([k,P])=>{const f=flP(P,s.x);return`<div class="lr op"><span>#${k} ${W(P.d)}</span><b>${fmt(P.e,6)}</b><em>cắt lỗ ${fmt(P.sl,6)} · chốt lời ${fmt(P.tp,6)} · <i class="${cls(f)}" style="font-style:normal">${fmt(f)}</i></em></div>`}).join('')};
+ s.ladHTML=()=>{const L=rows();return(byS&&su&&su.buy&&okS(1)?`<div class="lr ini"><span>Mức breakout</span><b>${fmt(su.hi,6)}</b><em>đang có nhịp giảm · giá vượt mức này thì mua ngay</em></div>`:'')+`<div class="lr now"><span>▶ Giá hiện tại</span><b>${fmt(s.x,6)}</b><em>${L.length} lệnh đang mở</em></div>`+L.map(([k,P])=>{const f=flP(P,s.x);return`<div class="lr op"><span>#${k} ${W(P.d)}</span><b>${fmt(P.e,6)}</b><em>cắt lỗ ${fmt(P.sl,6)} · chốt lời ${fmt(P.tp,6)} · <i class="${cls(f)}" style="font-style:normal">${fmt(f)}</i></em></div>`}).join('')};
  s.openHTML=()=>{const L=rows();return L.length?'<table><tr><th>Lệnh</th><th>Giá vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Số lượng</th><th>Thả nổi</th></tr>'+L.map(([k,P])=>{const f=flP(P,s.x);return`<tr><td>#${k} ${W(P.d)}</td><td>${fmt(P.e,6)}</td><td>${fmt(P.sl,6)}</td><td>${fmt(P.tp,6)}</td><td>${fmt(P.q,4)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>'};
  s.feed(a);return s}
 METHODS.revbo={name:'Reversal Breakout',tag:'Mẫu nến · phá đỉnh sau nhịp giảm · cần dữ liệu nến',spot:false,
  desc:'Sau một nhịp giảm nhỏ (vài nến, tăng giảm xen kẽ nhưng tổng thể giảm), xuất hiện nến có giá đóng vượt mức cao nhất của mấy nến trước đó: mua ở giá mở nến kế tiếp. Cắt lỗ ở giá thấp nhất của nến breakout, chốt lời bằng 2 lần khoảng cắt lỗ (đổi được). Khối lượng sao cho chạm cắt lỗ thì mất 2% số dư. Bộ lọc cho giao dịch ngắn hạn: chỉ mua khi giá trên EMA 200 (bật sẵn), bỏ tín hiệu có khoảng cắt lỗ quá hẹp, đóng lệnh sau số nến định trước, yêu cầu khối lượng lớn. Có thể bật thêm chiều bán (phá đáy sau nhịp tăng).',
- make:makeBreakout,lbl:p=>'giảm '+p.n+' nến'+(p.drop>0?' ≥ '+p.drop+'%':'')+' · phá '+p.m+' nến'+(p.lvl=='c'?' (giá đóng)':'')+' · 1:'+p.rr+(p.ema>0?' · EMA'+p.ema:'')+(p.minsl>0?' · cắt lỗ ≥ '+p.minsl+'%':'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến':'')+(p.vol>0?' · KL ≥ '+p.vol+'×':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='buy'?(p.side=='both'?' · mua và bán':' · chỉ bán'):''),params:[
+ make:makeBreakout,lbl:p=>'giảm '+p.n+' nến'+(p.drop>0?' ≥ '+p.drop+'%':'')+' · phá '+p.m+' nến'+(p.lvl=='c'?' (giá đóng)':'')+(p.ent=='stop'?' · vào ngay':'')+(p.slm=='swing'?' · cắt lỗ đáy nhịp':'')+' · 1:'+p.rr+(p.ema>0?' · EMA'+p.ema:'')+(p.minsl>0?' · cắt lỗ ≥ '+p.minsl+'%':'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến':'')+(p.vol>0?' · KL ≥ '+p.vol+'×':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='buy'?(p.side=='both'?' · mua và bán':' · chỉ bán'):''),params:[
  {k:'side',l:'Chiều giao dịch',t:'sel',o:[['buy','Chỉ mua (phá đỉnh sau nhịp giảm)'],['both','Mua và bán'],['sell','Chỉ bán (phá đáy sau nhịp tăng)']],v:'buy'},
  {k:'n',l:'Số nến của nhịp giảm (trước nến breakout)',v:5},
  {k:'drop',l:'Mức giảm tối thiểu của nhịp giảm (%, 0 = chỉ cần giảm)',v:0},
  {k:'m',l:'Số nến trước đó mà giá đóng phải vượt',v:3},
  {k:'lvl',l:'Mức cần vượt của các nến đó',t:'sel',o:[['h','Giá cao nhất (đỉnh nến)'],['c','Giá đóng cao nhất']],v:'h'},
+ {k:'ent',l:'Cách vào lệnh',t:'sel',o:[['close','Giá đóng vượt mức thì mua ở giá mở nến sau'],['stop','Mua ngay khi giá vượt mức (lệnh chờ, trong nến)']],v:'close'},
+ {k:'slm',l:'Cắt lỗ đặt ở',t:'sel',o:[['bar','Giá thấp nhất của nến breakout'],['swing','Giá thấp nhất của nhịp giảm và nến breakout']],v:'bar'},
  {k:'rr',l:'Chốt lời = số lần khoảng cắt lỗ',v:2},
  {k:'ema',l:'Lọc xu hướng: chỉ mua khi giá trên EMA (số nến, 0 = tắt)',v:200},
  {k:'minsl',l:'Khoảng cắt lỗ tối thiểu (% giá vào, 0 = không lọc)',v:0},
@@ -769,6 +793,9 @@ METHODS.revbo.notes=['Chỉ chạy ở chế độ Tự động với dữ liệ
  'Khoảng cắt lỗ tối thiểu: bỏ tín hiệu nếu (giá vào − cắt lỗ) nhỏ hơn mức này tính theo % giá vào. Cắt lỗ quá hẹp làm phí chiếm phần lớn rủi ro; nên đặt ít nhất 3–5 lần “chi phí mỗi lệnh”.',
  'Thoát theo thời gian: lệnh giữ đủ số nến (tính cả nến vào lệnh) mà chưa chạm cắt lỗ hay chốt lời thì đóng ở giá đóng của nến cuối cùng đó. Ví dụ 8 ở khung M15 = tối đa 2 giờ. Đặt 0 để tắt.',
  'Lọc khối lượng: khối lượng nến breakout phải ít nhất bằng hệ số × khối lượng trung bình 20 nến trước nó (ví dụ 1,5). Cần dữ liệu có cột khối lượng: nến tải từ Binance (mục 1 của Lab và tab Lọc sản phẩm) đã có sẵn; CSV tự nhập cần cột “volume”. Đặt 0 để tắt.',
+ 'Cách vào “mua ngay khi giá vượt mức”: đầu mỗi nến, nếu N nến trước đã tạo nhịp giảm nhỏ thì đặt lệnh chờ ở mức breakout (đỉnh, hoặc giá đóng cao nhất, của M nến trước). Giá trong nến chạm mức đó thì mua đúng tại mức; nếu giá mở đã cao hơn mức thì mua ở giá mở. Vào sớm hơn cách “theo giá đóng” nhưng dễ gặp phá vỡ giả (giá vượt rồi đóng cửa quay lại dưới mức). Mỗi nến tối đa một lệnh mỗi chiều.',
+ 'Khi vào ngay, nến breakout chưa đóng nên: cắt lỗ “giá thấp nhất của nến breakout” là giá thấp nhất của nến tính tới lúc vào lệnh (nếu giá mở đã vượt mức thì chưa có đáy nến, tín hiệu bị bỏ, nên chọn cắt lỗ ở đáy nhịp giảm); lọc EMA so giá vào với EMA tính tới nến trước; lọc khối lượng không dùng được (chưa biết khối lượng của nến).',
+ 'Cắt lỗ “giá thấp nhất của nhịp giảm và nến breakout”: đáy thấp nhất của N nến nhịp giảm và nến breakout. Xa hơn đáy nến breakout nên khối lượng nhỏ hơn, ít bị quét cắt lỗ hơn; chốt lời cũng xa hơn theo cùng hệ số.',
  'Chiều bán (nếu bật): sau nhịp tăng nhỏ, nến có giá đóng thấp hơn giá thấp nhất (hoặc giá đóng thấp nhất) của M nến trước thì bán ở giá mở nến kế tiếp; cắt lỗ ở giá cao nhất của nến breakout. Cần bán khống (CFD).',
  'Khối lượng = (số dư × % rủi ro) ÷ khoảng cắt lỗ, với số dư = vốn ban đầu + lãi/lỗ đã chốt (lãi kép). Khối lượng không làm tròn theo lô của sàn. Mỗi tín hiệu mở một lệnh mới; dùng “Tối đa lệnh mở” để giới hạn, ví dụ 1 để chỉ giữ một lệnh mỗi lúc.',
  'Trong một nến, giá giả định đi O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Nếu một nến chạm cả cắt lỗ lẫn chốt lời thì kết quả phụ thuộc giả định này; dữ liệu khung nhỏ hơn cho kết quả sát hơn.',
@@ -2009,7 +2036,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.4';
+const APP_VER='2026-11-29.5';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
