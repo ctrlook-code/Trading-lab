@@ -15,6 +15,8 @@
 - Gọi **"sản phẩm"** và **"tiền mặt"** thay cho coin/USDT.
 - Không tính phí và thuế trong mô phỏng.
 - Không sửa logic các phương pháp cũ nếu người dùng không yêu cầu.
+- Giao diện theo hướng B (người dùng đã chọn): luôn tối, nền trang đen, khung xám than viền mảnh, nhãn in hoa nhỏ, số quan trọng dùng chữ số đều cột (`--num`), thanh tab có biểu tượng ở dưới cùng.
+  Mỗi tab: việc chính và nút chính ở đầu; thiết lập, giải thích, giả định thu vào mục bấm để mở (`details`); bảng rộng đổi thành thẻ cho điện thoại. Màu lấy từ biến trong `:root`, xanh = lãi/tăng, đỏ = lỗ/giảm.
 
 ## Quy trình sau mỗi lần sửa
 1. Kiểm tra app không lỗi (không lỗi JS, chạy được cả 5 tab).
