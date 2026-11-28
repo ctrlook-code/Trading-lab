@@ -107,9 +107,6 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .ovr button{flex:none;min-height:30px;padding:5px 10px;font-size:12.5px;font-weight:600;border-radius:7px;background:transparent;color:var(--mu);border:0;white-space:nowrap}
 .ovr button.on{background:var(--ac);color:#fff}
 .ovr button i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
-#lindD{margin-top:10px;border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
-#lindD summary{cursor:pointer;font-weight:600;font-size:14px}
-#lindD .grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px}
 /* Lọc sản phẩm */
 label.chk{flex-direction:row;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--tx)}
 label.chk input{width:22px;height:22px;flex:none;margin:0}
@@ -174,6 +171,32 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 .ctl .row{margin-top:10px}.ctl .row button{flex:1 1 90px;padding:10px 8px}.ctl .st{margin-top:0}
 .spdL{flex:1 1 100%!important;flex-direction:row!important;align-items:center;gap:10px!important}.spdL select{flex:1;padding:9px 8px}
 details.more{margin-top:10px}
+/* Màn hình chỉ báo kiểu MT5 */
+html.nos,html.nos body{overflow:hidden}
+.sheet{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.shd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.shd b{font-size:17px;color:var(--tx)}
+.cb,.sa{flex:none;min-width:44px;height:44px;border-radius:22px;background:#1c1f24;color:var(--tx);border:0;display:flex;align-items:center;justify-content:center;padding:0 16px;font-weight:600}
+.cb{padding:0}.sa.ok{background:var(--ac);color:#fff;padding:0}
+.sbd{flex:1;overflow-y:auto;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));-webkit-overflow-scrolling:touch}
+.grp{background:#16191e;border-radius:16px;overflow:hidden;margin:0 0 14px}.grp>*+*{border-top:1px solid #262a31}
+.gh{width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:transparent;border:0;border-radius:0;color:var(--ac);font-size:17px;font-weight:600}
+div.gh{color:var(--mu);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;padding:12px 16px}
+.ir{display:flex;align-items:center}
+.it{flex:1;width:100%;display:flex;align-items:center;gap:10px;padding:14px 16px;background:transparent;border:0;border-radius:0;color:var(--tx);font-size:16px;font-weight:500;text-align:left}
+.it>span{flex:1;min-width:0}.it small{color:var(--mu);font-size:13px;margin-left:6px;font-weight:400}.it>svg{color:var(--mu);flex:none}
+.it small.ds{display:block;margin:3px 0 0;line-height:1.4}
+.it.danger{color:var(--dn);justify-content:center;font-weight:600}
+.del{flex:none;width:24px;height:24px;border-radius:50%;padding:0;margin-left:14px;background:var(--dn);color:#fff;font-size:18px;line-height:24px}
+.sw{flex:none;width:10px;height:10px;border-radius:3px}
+.gt{font-size:12.5px;color:var(--mu);font-weight:600;margin:16px 6px 8px;text-transform:uppercase;letter-spacing:.06em}
+.hint{color:var(--mu);font-size:13px;margin:4px 6px 14px;line-height:1.45}
+.pr{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;min-height:50px;color:var(--tx);font-size:15.5px}
+.pr>span{flex:1;min-width:0}
+.pr input,.pr select{width:auto;max-width:58%;text-align:right;text-align-last:right;background:transparent;border:0;color:var(--ac);font-size:16px;padding:6px 0}
+.pal{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;max-width:62%}
+.pal button{flex:none;width:24px;height:24px;border-radius:50%;padding:0;border:2px solid transparent}
+.pal button.on{border-color:#fff;box-shadow:inset 0 0 0 2px #000}
 details.pk{margin:0 0 10px}details.pk>summary{color:var(--tx);font-size:14px}
 .cg>span{display:block;font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin:10px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:none;padding:6px 11px;font-size:13px;border-radius:999px;background:var(--bg);color:var(--mu);border:1px solid var(--bd)}
@@ -189,8 +212,8 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-temp
 .pc .bar{height:3px;background:var(--bd);border-radius:2px;margin:9px 0 7px 24px;overflow:hidden}.pc .bar i{display:block;height:100%}.pc .bar i.pos{background:var(--up)}.pc .bar i.neg{background:var(--dn)}
 .pc .mt{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;color:var(--mu);margin-left:24px}
 .zr button{flex:0 0 52px!important}.zr button#lnow{flex:1 1 auto!important}
-#lindD summary,details.more>summary{list-style:none}#lindD summary::-webkit-details-marker,details.more>summary::-webkit-details-marker{display:none}
-#lindD summary::after,details.more>summary::after{content:'›';display:inline-block;margin-left:6px;transition:transform .15s}#lindD[open] summary::after,details.more[open]>summary::after{transform:rotate(90deg)}details.more>summary{cursor:pointer;color:var(--ac);font-size:13px;font-weight:600}
+details.more>summary{list-style:none}details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:'›';display:inline-block;margin-left:6px;transition:transform .15s}details.more[open]>summary::after{transform:rotate(90deg)}details.more>summary{cursor:pointer;color:var(--ac);font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
@@ -271,34 +294,10 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-temp
 <div class="cw">
 <canvas id="lc"></canvas>
 <div class="ov tl"><button class="ovb" id="ltfB" aria-label="Khung thời gian" aria-expanded="false"></button><div class="ovr" id="ltf" hidden></div></div>
-<div class="ov bl"><button class="ovb ic" id="lindB" aria-label="Chỉ báo" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4.5c-1.8-.4-3.2.4-3.6 2.4L5.6 19.5c-.4 2-1.8 2.6-3.1 2"/><path d="M4.5 10.5h6.5"/><path d="M14 11l6.5 8.5M20.5 11L14 19.5"/></svg></button><div class="ovr" id="lind" hidden></div></div>
+<div class="ov bl"><button class="ovb ic" id="lindB" aria-label="Chỉ báo" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4.5c-1.8-.4-3.2.4-3.6 2.4L5.6 19.5c-.4 2-1.8 2.6-3.1 2"/><path d="M4.5 10.5h6.5"/><path d="M14 11l6.5 8.5M20.5 11L14 19.5"/></svg></button></div>
 </div>
 <div class="row zr"><button class="s" id="lzi" aria-label="Phóng to">＋</button><button class="s" id="lzo" aria-label="Thu nhỏ">－</button><button class="s" id="lnow">⏭ Về hiện tại</button></div>
 <p class="cap" style="margin-top:8px">Kéo ngang để xem nến cũ · chạm vào nến để xem chi tiết · góc trên: khung thời gian · ƒx góc dưới: chỉ báo.</p>
-<details id="lindD"><summary>Thông số và cách đọc chỉ báo</summary><p class="cap" style="margin-top:8px">Nguồn giá: dữ liệu thị trường công khai của Binance, chỉ đọc giá, không giao dịch. Giá có thể khác sàn Việt Nam. Bản lưu trong claude.ai không lấy được giá trực tuyến, hãy mở bản trên GitHub Pages.</p>
-<div class="grid">
- <label>MA nhanh (số nến)<input id="li_ma1" type="number" min="1" max="500" step="1" inputmode="numeric"></label>
- <label>MA chậm (số nến)<input id="li_ma2" type="number" min="1" max="500" step="1" inputmode="numeric"></label>
- <label>EMA nhanh (số nến)<input id="li_ema1" type="number" min="1" max="500" step="1" inputmode="numeric"></label>
- <label>EMA chậm (số nến)<input id="li_ema2" type="number" min="1" max="500" step="1" inputmode="numeric"></label>
- <label>Bollinger: số nến<input id="li_bbn" type="number" min="2" max="500" step="1" inputmode="numeric"></label>
- <label>Bollinger: số độ lệch chuẩn<input id="li_bbk" type="number" min="0.1" max="5" step="0.1" inputmode="decimal"></label>
- <label>RSI: số nến<input id="li_rsi" type="number" min="2" max="500" step="1" inputmode="numeric"></label>
- <label>MACD: EMA nhanh<input id="li_mf" type="number" min="1" max="500" step="1" inputmode="numeric"></label>
- <label>MACD: EMA chậm<input id="li_ms" type="number" min="1" max="500" step="1" inputmode="numeric"></label>
- <label>MACD: đường tín hiệu<input id="li_mg" type="number" min="1" max="500" step="1" inputmode="numeric"></label>
-</div>
-<div class="row"><button class="s" id="li_def">Về thông số mặc định</button></div>
-<ul>
-<li><b>MA</b> (trung bình động đơn giản): giá đóng trung bình của N nến gần nhất, làm mượt giá để thấy xu hướng. Giá nằm trên MA thường là xu hướng tăng, dưới MA là xu hướng giảm. MA nhanh cắt lên MA chậm thường được xem là dấu hiệu tăng, cắt xuống là dấu hiệu giảm.</li>
-<li><b>EMA</b> (trung bình động hàm mũ): giống MA nhưng nến gần đây có trọng số lớn hơn, nên phản ứng nhanh hơn với giá mới.</li>
-<li><b>Bollinger</b>: đường giữa là MA, hai dải trên và dưới cách đường giữa một số lần độ lệch chuẩn (mặc định 2). Dải hẹp lại là giá đang tích lũy, ít biến động; dải mở rộng là biến động tăng. Giá chạm dải trên hoặc dải dưới cho biết giá đang ở vùng cao hoặc thấp so với gần đây.</li>
-<li><b>Khối lượng</b>: số lượng sản phẩm được giao dịch trong mỗi nến (cột xanh: nến tăng, cột đỏ: nến giảm). Giá đi kèm khối lượng lớn thường đáng tin hơn.</li>
-<li><b>RSI</b> (chỉ số sức mạnh tương đối, 0–100): so sánh mức tăng và mức giảm gần đây. Trên 70 thường được xem là đã tăng nhiều (quá mua), dưới 30 là đã giảm nhiều (quá bán).</li>
-<li><b>MACD</b>: đường MACD = EMA nhanh − EMA chậm; đường tín hiệu = EMA của đường MACD; cột = MACD − tín hiệu. MACD cắt lên đường tín hiệu (cột chuyển dương) thường được xem là đà tăng mạnh lên, cắt xuống là đà giảm. MACD trên 0 là EMA nhanh nằm trên EMA chậm.</li>
-<li>Chỉ báo tính trên các nến đã tải (tối đa 500 nến khi mở, cộng thêm nến mới khi cập nhật trực tiếp). Nến đầu tiên chưa đủ dữ liệu thì chưa có giá trị. Chỉ báo chỉ để tham khảo, không phải tín hiệu mua bán.</li>
-</ul>
-</details>
 <div class="err" id="lerr"></div>
 </section>
 <section class="card">
@@ -555,6 +554,11 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-temp
 </section>
 </div>
 </main>
+<!-- Màn hình chỉ báo (giống MT5): danh sách theo cửa sổ → thêm chỉ báo → thuộc tính -->
+<div id="indS" class="sheet" hidden role="dialog" aria-label="Chỉ báo">
+<div class="shd"><button class="cb" id="indBack" aria-label="Quay lại"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="indT">Chỉ báo</b><button class="sa" id="indAct">Sửa</button></div>
+<div class="sbd" id="indB"></div>
+</div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -1655,44 +1659,180 @@ function tick(t){L.tk=t;const ch=t.o>0?(t.c/t.o-1)*100:0;$('lchg').innerHTML=`<s
 /* ----- Vẽ biểu đồ nến ----- */
 let G=null;
 function paint(){if(L.raf)return;L.raf=requestAnimationFrame(()=>{L.raf=0;drawC()})}
-/* ----- Chỉ báo kỹ thuật: MA, EMA, Bollinger (trên biểu đồ giá) · Khối lượng, RSI, MACD (khung riêng) ----- */
-const IND=[['ma','MA','#f59e0b'],['ema','EMA','#0ea5e9'],['bb','Bollinger','#8b93a6'],['vol','Khối lượng','#94a3b8'],['rsi','RSI','#a855f7'],['macd','MACD','#0ea5e9']];
-const IDEF={ma1:20,ma2:50,ema1:9,ema2:21,bbn:20,bbk:2,rsi:14,mf:12,ms:26,mg:9};
-const IC={ma1:'#f59e0b',ma2:'#a855f7',ema1:'#0ea5e9',ema2:'#ec4899',bb:'#8b93a6',rsi:'#a855f7',macd:'#0ea5e9',sig:'#f59e0b'};
-const IP={on:{ma:true,vol:true},...IDEF};
-try{const v=JSON.parse(localStorage.getItem('tl_ind')||'{}');if(v.on&&typeof v.on=='object')IP.on=v.on;for(const k in IDEF)if(v[k]>0)IP[k]=+v[k]}catch(e){}
-const keepI=()=>{try{localStorage.setItem('tl_ind',JSON.stringify(IP))}catch(e){}};
-function sma(a,n){const o=Array(a.length).fill(null);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=n)s-=a[i-n];if(i>=n-1)o[i]=s/n}return o}
+/* ----- Chỉ báo kỹ thuật kiểu MT5 -----
+   Danh sách chỉ báo đang dùng (IL), mỗi chỉ báo: {id, t: loại, p: thông số, cs: màu từng đường, lv: các mức}.
+   Chỉ báo “cửa sổ chính” vẽ đè lên biểu đồ giá; “cửa sổ phụ” vẽ thành khung riêng bên dưới. */
+const PAL=['#f59e0b','#a855f7','#0ea5e9','#ec4899','#22c55e','#ef4444','#eab308','#14b8a6','#94a3b8','#e5e7eb'];
+const MAM=[['sma','Đơn giản (SMA)'],['ema','Hàm mũ (EMA)'],['smma','Làm mượt (SMMA)'],['lwma','Trọng số tuyến tính (LWMA)']];
+const APL=[['c','Giá đóng'],['o','Giá mở'],['h','Giá cao'],['l','Giá thấp'],['m','Trung vị (cao + thấp) ÷ 2'],['t','Điển hình (cao + thấp + đóng) ÷ 3']];
+const MAN={sma:'SMA',ema:'EMA',smma:'SMMA',lwma:'LWMA'};
+const fv=v=>v>=1e9?fmt(v/1e9,2)+' tỷ':v>=1e6?fmt(v/1e6,2)+' tr':v>=1e3?fmt(v/1e3,1)+' N':fmt(v,2);
+const fn=v=>{const a=Math.abs(v);return a>=1e6?fv(v):fmt(v,a>=100?2:a>=1?3:5)};
+/* ---- Hàm tính chung ---- */
+function sma(a,n){return ma(a,n,'sma')}
 /* EMA khởi đầu bằng trung bình đơn giản của n giá trị đầu tiên; bỏ qua các giá trị chưa có ở đầu dãy */
 function ema(a,n){const o=Array(a.length).fill(null),k=2/(n+1);let s=0,c=0,e=null;
  for(let i=0;i<a.length;i++){const v=a[i];if(v==null)continue;if(e==null){s+=v;c++;if(c==n){e=s/n;o[i]=e}}else{e=v*k+e*(1-k);o[i]=e}}return o}
-/* RSI theo cách làm mượt của Wilder */
-function rsiOf(a,n){const o=Array(a.length).fill(null);let g=0,l=0;
+/* Trung bình động theo phương pháp: sma, ema, smma (Wilder), lwma (trọng số tuyến tính) */
+function ma(a,n,m){if(m=='ema')return ema(a,n);const o=Array(a.length).fill(null);
+ if(m=='smma'){let s=0,c=0,e=null;for(let i=0;i<a.length;i++){const v=a[i];if(v==null)continue;if(e==null){s+=v;c++;if(c==n){e=s/n;o[i]=e}}else{e=(e*(n-1)+v)/n;o[i]=e}}return o}
+ let run=0,s=0;for(let i=0;i<a.length;i++){if(a[i]==null){run=0;s=0;continue}run++;
+  if(m=='lwma'){if(run<n)continue;let t=0,w=0;for(let k=0;k<n;k++){t+=a[i-k]*(n-k);w+=n-k}o[i]=t/w}
+  else{s+=a[i];if(run>n)s-=a[i-n];if(run>=n)o[i]=s/n}}return o}
+const src=(C,ap)=>C.map(b=>ap=='o'?b.o:ap=='h'?b.h:ap=='l'?b.l:ap=='m'?(b.h+b.l)/2:ap=='t'?(b.h+b.l+b.c)/3:b.c);
+const nul=n=>Array(n).fill(null);
+/* Cao nhất / thấp nhất của n nến tính đến nến i (gồm nến i) */
+const hh=(C,i,n)=>{let v=-Infinity;for(let k=Math.max(0,i-n+1);k<=i;k++)if(C[k].h>v)v=C[k].h;return v};
+const ll=(C,i,n)=>{let v=Infinity;for(let k=Math.max(0,i-n+1);k<=i;k++)if(C[k].l<v)v=C[k].l;return v};
+function wilder(a,n){/* làm mượt Wilder, khởi đầu bằng trung bình n giá trị đầu */return ma(a,n,'smma')}
+function stdev(a,m,n){const o=nul(a.length);for(let i=n-1;i<a.length;i++){if(m[i]==null)continue;let q=0;for(let k=i-n+1;k<=i;k++)q+=(a[k]-m[i])**2;o[i]=Math.sqrt(q/n)}return o}
+function rsiOf(a,n){const o=nul(a.length);let g=0,l=0;
  for(let i=1;i<a.length;i++){const d=a[i]-a[i-1],u=d>0?d:0,w=d<0?-d:0;
   if(i<=n){g+=u;l+=w;if(i==n){g/=n;l/=n;o[i]=l==0?(g==0?50:100):100-100/(1+g/l)}}
   else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n;o[i]=l==0?(g==0?50:100):100-100/(1+g/l)}}return o}
-function calcInd(C){const c=C.map(b=>b.c),I={};
- if(IP.on.ma){I.ma1=sma(c,IP.ma1);I.ma2=sma(c,IP.ma2)}
- if(IP.on.ema){I.ema1=ema(c,IP.ema1);I.ema2=ema(c,IP.ema2)}
- if(IP.on.bb){const n=IP.bbn,m=sma(c,n);I.bbm=m;I.bbu=Array(c.length).fill(null);I.bbd=Array(c.length).fill(null);
-  for(let i=n-1;i<c.length;i++){let q=0;for(let j=i-n+1;j<=i;j++)q+=(c[j]-m[i])**2;const sd=Math.sqrt(q/n);I.bbu[i]=m[i]+IP.bbk*sd;I.bbd[i]=m[i]-IP.bbk*sd}}
- if(IP.on.rsi)I.rsi=rsiOf(c,IP.rsi);
- if(IP.on.macd){const f=ema(c,IP.mf),sl=ema(c,IP.ms),m=c.map((_,i)=>f[i]!=null&&sl[i]!=null?f[i]-sl[i]:null),sg=ema(m,IP.mg);
-  I.macd=m;I.sig=sg;I.hist=m.map((v,i)=>v!=null&&sg[i]!=null?v-sg[i]:null)}
- return I}
-const fv=v=>v>=1e9?fmt(v/1e9,2)+' tỷ':v>=1e6?fmt(v/1e6,2)+' tr':v>=1e3?fmt(v/1e3,1)+' N':fmt(v,2);
-function indUI(){$('lind').innerHTML=IND.map(([k,t,c])=>`<button data-i="${k}" class="${IP.on[k]?'on':''}"><i style="background:${c}"></i>${t}</button>`).join('')+'<button data-cfg="1" aria-label="Thông số chỉ báo">⚙</button>';
- for(const k in IDEF)$('li_'+k).value=IP[k]}
-$('lind').onclick=e=>{if(e.target.closest('button[data-cfg]')){const d=$('lindD');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});return}const b=e.target.closest('button[data-i]');if(!b)return;IP.on[b.dataset.i]=!IP.on[b.dataset.i];keepI();indUI();paint()};
-for(const k in IDEF)$('li_'+k).onchange=()=>{let v=parseFloat($('li_'+k).value);
- if(k=='bbk')v=v>0?Math.min(5,Math.max(.1,v)):IDEF[k];else v=v>0?Math.min(500,Math.max(k=='bbn'||k=='rsi'?2:1,Math.round(v))):IDEF[k];
- IP[k]=v;$('li_'+k).value=v;keepI();paint()};
-$('li_def').onclick=()=>{Object.assign(IP,IDEF);keepI();indUI();paint()};
-indUI();
+const PER=(k,l,v)=>({k,l,v,min:1,max:500,int:1});
+const P_MA={k:'m',l:'Phương pháp MA',t:'sel',o:MAM,v:'sma'},P_AP={k:'ap',l:'Giá áp dụng',t:'sel',o:APL,v:'c'};
+/* ---- Định nghĩa chỉ báo: tên, nhóm, cửa sổ, mô tả, thông số, màu, mức, khoảng cố định, công thức ----
+   calc trả về: L (đường: d, c, n tên, dash), F (tô giữa hai đường), D (chấm), Hs (cột), lv (mức) */
+const DEF={
+ ma:{n:'Moving Average',g:'trend',w:'main',d:'Đường trung bình động: làm mượt giá để thấy xu hướng. Giá trên đường thường là xu hướng tăng, dưới là giảm; đường nhanh cắt lên đường chậm thường được xem là dấu hiệu tăng.',
+  p:[PER('n','Chu kỳ',20),P_MA,P_AP],c:[['Đường','#f59e0b']],s:p=>MAN[p.m]+'('+p.n+')',
+  calc:(C,p,cs)=>({L:[{d:ma(src(C,p.ap),p.n,p.m),c:cs[0],n:MAN[p.m]+p.n}]})},
+ bb:{n:'Bollinger Bands',g:'trend',w:'main',d:'Đường giữa là SMA; hai dải cách đường giữa một số lần độ lệch chuẩn. Dải co hẹp là giá tích lũy, dải mở rộng là biến động tăng.',
+  p:[PER('n','Chu kỳ',20),{k:'k',l:'Độ lệch chuẩn',v:2,min:.1,max:10},P_AP],c:[['Dải','#8b93a6']],s:p=>'('+p.n+', '+fmt(p.k,2)+')',
+  calc:(C,p,cs)=>{const a=src(C,p.ap),m=ma(a,p.n,'sma'),sd=stdev(a,m,p.n),u=m.map((v,i)=>v==null?null:v+p.k*sd[i]),dn=m.map((v,i)=>v==null?null:v-p.k*sd[i]);
+   return{F:[{a:u,b:dn,c:cs[0]}],L:[{d:u,c:cs[0],n:'BB trên',w:1},{d:m,c:cs[0],n:'giữa',dash:1,w:1},{d:dn,c:cs[0],n:'dưới',w:1}]}}},
+ env:{n:'Envelopes',g:'trend',w:'main',d:'Hai đường cách đường trung bình động một tỷ lệ % cố định. Giá chạm đường trên/dưới cho biết giá đang lệch xa trung bình.',
+  p:[PER('n','Chu kỳ',14),P_MA,{k:'dev',l:'Độ lệch (%)',v:.1,min:.01,max:50},P_AP],c:[['Đường trên','#3b82f6'],['Đường dưới','#ef4444']],s:p=>'('+p.n+', '+fmt(p.dev,2)+'%)',
+  calc:(C,p,cs)=>{const m=ma(src(C,p.ap),p.n,p.m);return{L:[{d:m.map(v=>v==null?null:v*(1+p.dev/100)),c:cs[0],n:'Env trên'},{d:m.map(v=>v==null?null:v*(1-p.dev/100)),c:cs[1],n:'dưới'}]}}},
+ sar:{n:'Parabolic SAR',g:'trend',w:'main',d:'Các chấm dưới giá khi xu hướng tăng, trên giá khi xu hướng giảm; chấm đổi phía là dấu hiệu đảo chiều. Hay dùng làm mức cắt lỗ dời theo giá.',
+  p:[{k:'st',l:'Bước',v:.02,min:.001,max:1},{k:'mx',l:'Tối đa',v:.2,min:.01,max:1}],c:[['Chấm','#e5e7eb']],s:p=>'('+fmt(p.st,3)+', '+fmt(p.mx,2)+')',
+  calc:(C,p,cs)=>{const o=nul(C.length);if(C.length<3)return{D:[{d:o,c:cs[0],n:'SAR'}]};
+   let up=C[1].c>=C[0].c,af=p.st,ep=up?Math.max(C[0].h,C[1].h):Math.min(C[0].l,C[1].l),sar=up?Math.min(C[0].l,C[1].l):Math.max(C[0].h,C[1].h);
+   for(let i=2;i<C.length;i++){sar=sar+af*(ep-sar);
+    if(up){sar=Math.min(sar,C[i-1].l,C[i-2].l);if(C[i].l<sar){up=false;sar=ep;ep=C[i].l;af=p.st}else if(C[i].h>ep){ep=C[i].h;af=Math.min(p.mx,af+p.st)}}
+    else{sar=Math.max(sar,C[i-1].h,C[i-2].h);if(C[i].h>sar){up=true;sar=ep;ep=C[i].h;af=p.st}else if(C[i].l<ep){ep=C[i].l;af=Math.min(p.mx,af+p.st)}}
+    o[i]=sar}return{D:[{d:o,c:cs[0],n:'SAR'}]}}},
+ ichi:{n:'Ichimoku Kinko Hyo',g:'trend',w:'main',d:'Tenkan (nhanh), Kijun (chậm), mây (Senkou A–B, dời về trước) và Chikou (giá đóng dời về sau). Giá trên mây thường là xu hướng tăng, dưới mây là giảm. Phần mây vượt quá nến cuối không vẽ.',
+  p:[PER('t','Tenkan-sen',9),PER('k','Kijun-sen',26),PER('b','Senkou Span B',52)],c:[['Tenkan','#ef4444'],['Kijun','#3b82f6'],['Chikou','#22c55e'],['Senkou A','#f59e0b'],['Senkou B','#a855f7']],s:p=>'('+p.t+', '+p.k+', '+p.b+')',
+  calc:(C,p,cs)=>{const N=C.length,mid=(i,n)=>i>=n-1?(hh(C,i,n)+ll(C,i,n))/2:null,T=nul(N),K=nul(N),A=nul(N),Bs=nul(N),Ch=nul(N);
+   for(let i=0;i<N;i++){T[i]=mid(i,p.t);K[i]=mid(i,p.k);if(i+p.k<N){if(T[i]!=null&&K[i]!=null)A[i+p.k]=(T[i]+K[i])/2;const b=mid(i,p.b);if(b!=null)Bs[i+p.k]=b}if(i-p.k>=0)Ch[i-p.k]=C[i].c}
+   return{F:[{a:A,b:Bs,c:cs[3],c2:cs[4]}],L:[{d:T,c:cs[0],n:'Tenkan'},{d:K,c:cs[1],n:'Kijun'},{d:Ch,c:cs[2],n:'Chikou',w:1},{d:A,c:cs[3],n:'A',w:1},{d:Bs,c:cs[4],n:'B',w:1}]}}},
+ don:{n:'Kênh Donchian',g:'trend',w:'main',d:'Đường trên là giá cao nhất, đường dưới là giá thấp nhất của N nến; giá phá kênh là tín hiệu breakout (cách vào lệnh của PP8).',
+  p:[PER('n','Chu kỳ',20)],c:[['Kênh','#14b8a6']],s:p=>'('+p.n+')',
+  calc:(C,p,cs)=>{const N=C.length,u=nul(N),dn=nul(N),m=nul(N);for(let i=p.n-1;i<N;i++){u[i]=hh(C,i,p.n);dn[i]=ll(C,i,p.n);m[i]=(u[i]+dn[i])/2}
+   return{L:[{d:u,c:cs[0],n:'Donchian trên'},{d:m,c:cs[0],n:'giữa',dash:1,w:1},{d:dn,c:cs[0],n:'dưới'}]}}},
+ rsi:{n:'Relative Strength Index',g:'osc',w:'sub',d:'Chỉ số sức mạnh tương đối (0–100). Trên 70 thường được xem là quá mua, dưới 30 là quá bán.',
+  p:[PER('n','Chu kỳ',14),P_AP],c:[['Đường','#a855f7']],lv:'30, 70',rng:[0,100],s:p=>'RSI('+p.n+')',
+  calc:(C,p,cs)=>({L:[{d:rsiOf(src(C,p.ap),p.n),c:cs[0],n:'RSI '+p.n}]})},
+ macd:{n:'MACD',g:'osc',w:'sub',d:'MACD = EMA nhanh − EMA chậm; tín hiệu = EMA của MACD; cột = MACD − tín hiệu. MACD cắt lên tín hiệu thường được xem là đà tăng mạnh lên.',
+  p:[PER('f','EMA nhanh',12),PER('s','EMA chậm',26),PER('g','Đường tín hiệu',9),P_AP],c:[['MACD','#0ea5e9'],['Tín hiệu','#f59e0b']],lv:'0',s:p=>'MACD('+p.f+', '+p.s+', '+p.g+')',
+  calc:(C,p,cs)=>{const a=src(C,p.ap),f=ema(a,p.f),sl=ema(a,p.s),m=a.map((_,i)=>f[i]!=null&&sl[i]!=null?f[i]-sl[i]:null),sg=ema(m,p.g);
+   return{Hs:{d:m.map((v,i)=>v!=null&&sg[i]!=null?v-sg[i]:null),n:'Cột'},L:[{d:m,c:cs[0],n:'MACD'},{d:sg,c:cs[1],n:'Tín hiệu'}]}}},
+ sto:{n:'Stochastic Oscillator',g:'osc',w:'sub',d:'Vị trí giá đóng trong biên độ cao–thấp của K nến (0–100). Trên 80 thường được xem là quá mua, dưới 20 là quá bán; %K cắt %D là tín hiệu đổi chiều.',
+  p:[PER('k','%K',5),PER('d','%D',3),PER('sl','Làm chậm',3)],c:[['%K','#14b8a6'],['%D','#ef4444']],lv:'20, 80',rng:[0,100],s:p=>'Stoch('+p.k+', '+p.d+', '+p.sl+')',
+  calc:(C,p,cs)=>{const N=C.length,K=nul(N);for(let i=p.k+p.sl-2;i<N;i++){let a=0,b=0;for(let j=i-p.sl+1;j<=i;j++){const l=ll(C,j,p.k);a+=C[j].c-l;b+=hh(C,j,p.k)-l}K[i]=b>0?a/b*100:50}
+   return{L:[{d:K,c:cs[0],n:'%K'},{d:ma(K,p.d,'sma'),c:cs[1],n:'%D',dash:1}]}}},
+ cci:{n:'Commodity Channel Index',g:'osc',w:'sub',d:'Độ lệch của giá điển hình so với trung bình của nó. Trên +100 là mạnh lên bất thường, dưới −100 là yếu đi bất thường.',
+  p:[PER('n','Chu kỳ',14)],c:[['Đường','#14b8a6']],lv:'-100, 100',s:p=>'CCI('+p.n+')',
+  calc:(C,p,cs)=>{const tp=src(C,'t'),m=ma(tp,p.n,'sma'),o=nul(C.length);for(let i=p.n-1;i<C.length;i++){let md=0;for(let k=i-p.n+1;k<=i;k++)md+=Math.abs(tp[k]-m[i]);md/=p.n;o[i]=md>0?(tp[i]-m[i])/(.015*md):0}
+   return{L:[{d:o,c:cs[0],n:'CCI '+p.n}]}}},
+ adx:{n:'Average Directional Movement Index',g:'osc',w:'sub',d:'ADX đo độ mạnh xu hướng (không phân biệt chiều): trên 25 thường là có xu hướng rõ. +DI trên −DI là phe tăng mạnh hơn, ngược lại là phe giảm.',
+  p:[PER('n','Chu kỳ',14)],c:[['ADX','#14b8a6'],['+DI','#a3e635'],['−DI','#fcd34d']],lv:'25',s:p=>'ADX('+p.n+')',
+  calc:(C,p,cs)=>{const N=C.length,tr=nul(N),pd=nul(N),md=nul(N);for(let i=1;i<N;i++){const u=C[i].h-C[i-1].h,d=C[i-1].l-C[i].l;pd[i]=u>d&&u>0?u:0;md[i]=d>u&&d>0?d:0;tr[i]=Math.max(C[i].h-C[i].l,Math.abs(C[i].h-C[i-1].c),Math.abs(C[i].l-C[i-1].c))}
+   const T=wilder(tr,p.n),P=wilder(pd,p.n),M=wilder(md,p.n),pi=T.map((t,i)=>t?P[i]/t*100:null),mi=T.map((t,i)=>t?M[i]/t*100:null),dx=pi.map((v,i)=>v!=null&&mi[i]!=null&&v+mi[i]>0?Math.abs(v-mi[i])/(v+mi[i])*100:null);
+   return{L:[{d:wilder(dx,p.n),c:cs[0],n:'ADX'},{d:pi,c:cs[1],n:'+DI',dash:1},{d:mi,c:cs[2],n:'−DI',dash:1}],min0:1}}},
+ atr:{n:'Average True Range',g:'osc',w:'sub',d:'Biên độ dao động thật trung bình (làm mượt Wilder). Càng cao giá càng biến động mạnh; hay dùng để đặt cắt lỗ (ví dụ PP8: 2 × ATR).',
+  p:[PER('n','Chu kỳ',14)],c:[['Đường','#94a3b8']],s:p=>'ATR('+p.n+')',
+  calc:(C,p,cs)=>{const tr=C.map((b,i)=>i?Math.max(b.h-b.l,Math.abs(b.h-C[i-1].c),Math.abs(b.l-C[i-1].c)):b.h-b.l);return{L:[{d:wilder(tr,p.n),c:cs[0],n:'ATR '+p.n}],min0:1}}},
+ mom:{n:'Momentum',g:'osc',w:'sub',d:'Giá hiện tại so với giá N nến trước (×100). Trên 100 là giá đang cao hơn trước, dưới 100 là thấp hơn.',
+  p:[PER('n','Chu kỳ',14),P_AP],c:[['Đường','#0ea5e9']],lv:'100',s:p=>'Momentum('+p.n+')',
+  calc:(C,p,cs)=>{const a=src(C,p.ap);return{L:[{d:a.map((v,i)=>i>=p.n&&a[i-p.n]?v/a[i-p.n]*100:null),c:cs[0],n:'Momentum '+p.n}]}}},
+ wpr:{n:"Williams' Percent Range",g:'osc',w:'sub',d:'Vị trí giá đóng so với đỉnh của N nến (−100 đến 0). Trên −20 thường là quá mua, dưới −80 là quá bán.',
+  p:[PER('n','Chu kỳ',14)],c:[['Đường','#0ea5e9']],lv:'-80, -20',rng:[-100,0],s:p=>'%R('+p.n+')',
+  calc:(C,p,cs)=>{const o=nul(C.length);for(let i=p.n-1;i<C.length;i++){const h=hh(C,i,p.n),l=ll(C,i,p.n);o[i]=h>l?(h-C[i].c)/(h-l)*-100:-50}return{L:[{d:o,c:cs[0],n:'%R '+p.n}]}}},
+ sd:{n:'Standard Deviation',g:'osc',w:'sub',d:'Độ lệch chuẩn của giá quanh đường trung bình: đo mức biến động. Tăng là giá dao động mạnh hơn.',
+  p:[PER('n','Chu kỳ',20),P_MA,P_AP],c:[['Đường','#3b82f6']],s:p=>'StdDev('+p.n+')',
+  calc:(C,p,cs)=>{const a=src(C,p.ap);return{L:[{d:stdev(a,ma(a,p.n,p.m),p.n),c:cs[0],n:'StdDev '+p.n}],min0:1}}},
+ ao:{n:'Awesome Oscillator',g:'osc',w:'sub',d:'SMA 5 − SMA 34 của giá trung vị. Cột xanh là đà tăng mạnh lên so với nến trước, cột đỏ là yếu đi.',
+  p:[],c:[],lv:'0',s:()=>'AO',
+  calc:(C,p,cs)=>{const a=src(C,'m'),f=ma(a,5,'sma'),s=ma(a,34,'sma');return{Hs:{d:a.map((_,i)=>f[i]!=null&&s[i]!=null?f[i]-s[i]:null),chg:1,n:'AO'}}}},
+ bulls:{n:'Bulls Power',g:'osc',w:'sub',d:'Giá cao nhất − EMA: sức mạnh phe mua. Dương và tăng dần là phe mua đang mạnh.',
+  p:[PER('n','Chu kỳ',13)],c:[],lv:'0',s:p=>'Bulls('+p.n+')',
+  calc:(C,p,cs)=>{const e=ema(C.map(b=>b.c),p.n);return{Hs:{d:C.map((b,i)=>e[i]==null?null:b.h-e[i]),n:'Bulls '+p.n}}}},
+ bears:{n:'Bears Power',g:'osc',w:'sub',d:'Giá thấp nhất − EMA: sức mạnh phe bán. Âm và giảm dần là phe bán đang mạnh.',
+  p:[PER('n','Chu kỳ',13)],c:[],lv:'0',s:p=>'Bears('+p.n+')',
+  calc:(C,p,cs)=>{const e=ema(C.map(b=>b.c),p.n);return{Hs:{d:C.map((b,i)=>e[i]==null?null:b.l-e[i]),n:'Bears '+p.n}}}},
+ vol:{n:'Volumes',g:'vol',w:'sub',d:'Khối lượng giao dịch của mỗi nến (xanh: nến tăng, đỏ: nến giảm). Giá đi kèm khối lượng lớn thường đáng tin hơn.',
+  p:[],c:[],s:()=>'Khối lượng',calc:(C,p,cs)=>({Hs:{d:C.map(b=>b.v>=0?b.v:null),bar:1,n:'Khối lượng'},min0:1,vf:1})},
+ obv:{n:'On Balance Volume',g:'vol',w:'sub',d:'Cộng dồn khối lượng: nến đóng tăng thì cộng, đóng giảm thì trừ. OBV tăng cùng giá là xu hướng được khối lượng ủng hộ.',
+  p:[],c:[['Đường','#0ea5e9']],s:()=>'OBV',
+  calc:(C,p,cs)=>{const o=nul(C.length);let v=0;for(let i=0;i<C.length;i++){const x=C[i].v>=0?C[i].v:0;if(i)v+=C[i].c>C[i-1].c?x:C[i].c<C[i-1].c?-x:0;o[i]=v}return{L:[{d:o,c:cs[0],n:'OBV'}],vf:1}}}};
+const GRP=[['trend','Xu hướng'],['osc','Dao động'],['vol','Khối lượng']];
+/* ---- Danh sách chỉ báo đang dùng (lưu trên máy) ---- */
+let IL=null,IDN=1;
+const defP=t=>{const o={};for(const q of DEF[t].p)o[q.k]=q.v;return o};
+const mkI=(t,p,cs)=>({id:IDN++,t,p:{...defP(t),...(p||{})},cs:cs||DEF[t].c.map(x=>x[1]),lv:DEF[t].lv||''});
+try{const v=JSON.parse(localStorage.getItem('tl_ind2')||'null');if(Array.isArray(v))IL=v.filter(x=>x&&DEF[x.t]).map(x=>({...mkI(x.t),...x,p:{...defP(x.t),...x.p}}))}catch(e){}
+if(!IL){/* Chuyển từ cách lưu cũ (bật/tắt MA, EMA, BB, KL, RSI, MACD) sang danh sách mới */
+ let o={on:{ma:true,vol:true},ma1:20,ma2:50,ema1:9,ema2:21,bbn:20,bbk:2,rsi:14,mf:12,ms:26,mg:9};try{const v=JSON.parse(localStorage.getItem('tl_ind')||'{}');if(v.on)o={...o,...v}}catch(e){}
+ IL=[];if(o.on.ma)IL.push(mkI('ma',{n:o.ma1},['#f59e0b']),mkI('ma',{n:o.ma2},['#a855f7']));if(o.on.ema)IL.push(mkI('ma',{n:o.ema1,m:'ema'},['#0ea5e9']),mkI('ma',{n:o.ema2,m:'ema'},['#ec4899']));
+ if(o.on.bb)IL.push(mkI('bb',{n:o.bbn,k:o.bbk}));if(o.on.vol)IL.push(mkI('vol'));if(o.on.rsi)IL.push(mkI('rsi',{n:o.rsi}));if(o.on.macd)IL.push(mkI('macd',{f:o.mf,s:o.ms,g:o.mg}))}
+IDN=Math.max(1,...IL.map(x=>x.id||0))+1;IL.forEach(x=>{if(!x.id)x.id=IDN++});
+const keepI=()=>{try{localStorage.setItem('tl_ind2',JSON.stringify(IL))}catch(e){}};
+const lvOf=x=>String(x.lv||'').split(/[;,\s]+/).map(parseFloat).filter(isFinite);
+/* Kết quả tính được giữ lại theo dữ liệu nến, để kéo/phóng biểu đồ không phải tính lại */
+const ICH=new Map();
+function calcI(x,C){const z=C[C.length-1],k=JSON.stringify([x.t,x.p,x.cs])+'|'+C.length+'|'+C[0].t+'|'+z.t+'|'+z.c+'|'+z.h+'|'+z.l+'|'+z.v;
+ const h=ICH.get(x.id);if(h&&h.k===k)return h.r;let r;try{r=DEF[x.t].calc(C,x.p,x.cs)}catch(e){r={}}ICH.set(x.id,{k,r});return r}
+
+/* ---- Màn hình chỉ báo (giống MT5): danh sách → thêm → thuộc tính ---- */
+const IS={pg:'list',win:'main',edit:false,cur:null,isNew:false,back:'list'};
+const chev='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const plus='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg>';
+const dot=c=>`<i class="sw" style="background:${c}"></i>`;
+const nm=x=>DEF[x.t].n+' <small>'+esc2(DEF[x.t].s(x.p))+'</small>';
+const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function indOpen(){IS.pg='list';IS.edit=false;$('indS').hidden=false;document.documentElement.classList.add('nos');indR()}
+function indClose(){$('indS').hidden=true;document.documentElement.classList.remove('nos');paint()}
+function indR(){const B=$('indB'),act=$('indAct');let h='';
+ if(IS.pg=='list'){$('indT').textContent='Chỉ báo';act.textContent=IS.edit?'Xong':'Sửa';act.className='sa';act.hidden=false;act.style.visibility=IL.length?'':'hidden';
+  const row=x=>`<div class="ir">${IS.edit?`<button class="del" data-del="${x.id}" aria-label="Xóa ${esc2(DEF[x.t].n)}">−</button>`:''}<button class="it" data-id="${x.id}">${(x.cs[0]?dot(x.cs[0]):dot('var(--mu)'))}<span>${nm(x)}</span>${chev}</button></div>`;
+  const M=IL.filter(x=>DEF[x.t].w=='main'),S=IL.filter(x=>DEF[x.t].w=='sub');
+  h+=`<section class="grp"><button class="gh" data-add="main"><span>Cửa sổ chính</span>${plus}</button>${M.map(row).join('')}</section>`;
+  S.forEach((x,i)=>{h+=`<section class="grp"><div class="gh"><span>Cửa sổ phụ ${i+1}</span></div>${row(x)}</section>`});
+  h+=`<section class="grp"><button class="gh" data-add="sub"><span>Cửa sổ phụ mới</span>${plus}</button></section>`;
+  h+='<p class="hint">Bấm ⊕ ở tiêu đề cửa sổ để thêm chỉ báo. Bấm vào một chỉ báo để sửa thuộc tính.</p><p class="hint">Chỉ báo tính trên các nến đã tải (tối đa 500 nến khi mở, cộng thêm nến mới khi cập nhật trực tiếp); những nến đầu chưa đủ dữ liệu thì chưa có giá trị. Nguồn giá: dữ liệu công khai của Binance, chỉ đọc. Chỉ báo chỉ để tham khảo, không phải tín hiệu mua bán.</p>'}
+ else if(IS.pg=='add'){$('indT').textContent='Thêm chỉ báo';act.style.visibility='hidden';
+  for(const [g,gn] of GRP){const ks=Object.keys(DEF).filter(k=>DEF[k].g==g&&(IS.win=='main'?DEF[k].w=='main':DEF[k].w=='sub'));if(!ks.length)continue;
+   h+=`<h3 class="gt">${gn}</h3><section class="grp">${ks.map(k=>`<button class="it" data-new="${k}"><span>${DEF[k].n}<small class="ds">${DEF[k].d}</small></span>${chev}</button>`).join('')}</section>`}}
+ else{const x=IS.cur,D=DEF[x.t];$('indT').textContent='Thuộc tính';act.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';act.className='sa ok';act.style.visibility='';act.setAttribute('aria-label','Áp dụng');
+  h+=`<h3 class="gt">${D.n}</h3>`;
+  if(D.p.length)h+='<section class="grp">'+D.p.map(q=>`<label class="pr"><span>${q.l}</span>${q.t=='sel'?`<select data-p="${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==x.p[q.k]?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input data-p="${q.k}" type="number" step="any" inputmode="decimal" value="${x.p[q.k]}">`}</label>`).join('')+'</section>';
+  if(D.lv!=null)h+=`<h3 class="gt">Mức</h3><section class="grp"><label class="pr"><span>Các mức (cách nhau bằng dấu phẩy)</span><input id="ind_lv" value="${esc2(x.lv)}" inputmode="text"></label></section>`;
+  if(D.c.length)h+='<h3 class="gt">Màu</h3><section class="grp">'+D.c.map((c,i)=>`<div class="pr"><span>${c[0]}</span><div class="pal" data-ci="${i}">${PAL.map(p=>`<button class="${p==x.cs[i]?'on':''}" data-c="${p}" style="background:${p}" aria-label="Màu ${p}"></button>`).join('')}</div></div>`).join('')+'</section>';
+  h+=`<p class="hint">${D.d}</p>`;
+  if(!IS.isNew)h+=`<section class="grp"><button class="it danger" data-del="${x.id}">Xóa chỉ báo</button></section>`}
+ B.innerHTML=h;B.scrollTop=0}
+/* Đọc thông số đang nhập ở màn thuộc tính */
+function readProp(){const x=IS.cur,D=DEF[x.t];
+ for(const q of D.p){const el=$('indB').querySelector(`[data-p="${q.k}"]`);if(!el)continue;
+  if(q.t=='sel')x.p[q.k]=el.value;else{let v=parseFloat(el.value);if(!isFinite(v))v=q.v;v=Math.min(q.max,Math.max(q.min,v));if(q.int)v=Math.round(v);x.p[q.k]=v}}
+ const lv=$('ind_lv');if(lv)x.lv=lvOf({lv:lv.value}).join(', ')}
+$('indB').onclick=e=>{const t=e.target;
+ const add=t.closest('[data-add]');if(add){IS.win=add.dataset.add;IS.pg='add';indR();return}
+ const nw=t.closest('[data-new]');if(nw){IS.cur=mkI(nw.dataset.new);IS.isNew=true;IS.pg='prop';indR();return}
+ const del=t.closest('[data-del]');if(del){IL=IL.filter(x=>x.id!=+del.dataset.del);keepI();IS.pg='list';if(!IL.length)IS.edit=false;indR();paint();return}
+ const it=t.closest('[data-id]');if(it){const x=IL.find(x=>x.id==+it.dataset.id);if(!x)return;IS.cur=JSON.parse(JSON.stringify(x));IS.isNew=false;IS.pg='prop';indR();return}
+ const pc=t.closest('.pal button');if(pc){const i=+pc.parentNode.dataset.ci;IS.cur.cs[i]=pc.dataset.c;pc.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b==pc))}};
+$('indAct').onclick=()=>{if(IS.pg=='list'){IS.edit=!IS.edit;indR();return}
+ if(IS.pg=='prop'){readProp();const x=IS.cur;if(IS.isNew)IL.push(x);else{const i=IL.findIndex(y=>y.id==x.id);if(i>=0)IL[i]=x}keepI();ICH.delete(x.id);IS.pg='list';indR();paint()}};
+$('indBack').onclick=()=>{if(IS.pg=='list')indClose();else if(IS.pg=='prop'&&IS.isNew){IS.pg='add';indR()}else{IS.pg='list';indR()}};
 
 function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clientWidth;if(!W)return;
- /* Mỗi khung chỉ báo riêng (khối lượng, RSI, MACD) nằm dưới biểu đồ giá, cao thêm SUBH */
- const subs=['vol','rsi','macd'].filter(k=>IP.on[k]),SUBH=W<420?80:96,want=Math.round(Math.min(innerHeight*.6,420))+subs.length*SUBH;
+ const ins=IL.filter(x=>DEF[x.t]),mains=ins.filter(x=>DEF[x.t].w=='main'),subs=ins.filter(x=>DEF[x.t].w=='sub');
+ /* Mỗi cửa sổ phụ nằm dưới biểu đồ giá, cao thêm SUBH */
+ const SUBH=W<420?80:96,want=Math.round(Math.min(innerHeight*.6,420))+subs.length*SUBH;
  if(cv.style.height!==want+'px')cv.style.height=want+'px';
  const H=cv.clientHeight;if(!H)return;
  const d=devicePixelRatio||1;cv.width=W*d;cv.height=H*d;const g=cv.getContext('2d');g.scale(d,d);
@@ -1702,12 +1842,11 @@ function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clien
  const n=Math.max(15,Math.min(L.view,500)),end=C.length-L.off,st=Math.max(0,end-n),vis=C.slice(st,end),sh=n-vis.length;
  /* Cột trục giá bên phải nới theo độ dài con số để không bị cắt */
  let mxp=0;for(const b of vis)if(b.h>mxp)mxp=b.h;const R=Math.max(W<420?54:66,Math.ceil(g.measureText(fmt(mxp*1.05,dp(mxp))).width)+12),T=10,Bt=22,cw=W-R,ch=H-T-Bt-subs.length*SUBH,pb=T+ch,bot=H-Bt;
- const I=calcInd(C),OV=[];
- if(IP.on.ma)OV.push(['MA'+IP.ma1,I.ma1,IC.ma1],['MA'+IP.ma2,I.ma2,IC.ma2]);
- if(IP.on.ema)OV.push(['EMA'+IP.ema1,I.ema1,IC.ema1],['EMA'+IP.ema2,I.ema2,IC.ema2]);
- if(IP.on.bb)OV.push(['BB trên',I.bbu,IC.bb],['BB giữa',I.bbm,IC.bb],['BB dưới',I.bbd,IC.bb]);
+ const RS=new Map();for(const x of ins)RS.set(x.id,calcI(x,C));
+ /* Thang giá: gồm cả các đường của chỉ báo cửa sổ chính */
  let lo=Infinity,hi=-Infinity;for(const b of vis){if(b.l<lo)lo=b.l;if(b.h>hi)hi=b.h}
- for(const o of OV)for(let i=st;i<end;i++){const v=o[1][i];if(v!=null){if(v<lo)lo=v;if(v>hi)hi=v}}
+ const ext=a=>{for(let i=st;i<end;i++){const v=a[i];if(v!=null&&isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v}}};
+ for(const x of mains){const r=RS.get(x.id);(r.L||[]).forEach(l=>ext(l.d));(r.F||[]).forEach(f=>{ext(f.a);ext(f.b)});(r.D||[]).forEach(l=>ext(l.d))}
  if(L.last&&L.off==0){lo=Math.min(lo,L.last);hi=Math.max(hi,L.last)}
  if(hi==lo){hi*=1.001;lo*=.999}const pd=(hi-lo)*.07;hi+=pd;lo-=pd;
  const y=v=>T+ch*(1-(v-lo)/(hi-lo)),bw=cw/n,x=i=>(i+sh+.5)*bw,dc=dp(hi);
@@ -1718,14 +1857,16 @@ function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clien
  g.textAlign='center';
  vis.forEach((b,i)=>{if((st+i)%every)return;const xx=Math.round(x(i))+.5;g.strokeStyle=gv('--bd');g.beginPath();g.moveTo(xx,T);g.lineTo(xx,bot);g.stroke();g.fillText(lab(b.t),xx,H-Bt/2)});
  const bd=Math.max(1,Math.min(14,bw*.7)),up=gv('--up'),dn=gv('--dn');
- /* Dải Bollinger tô nền mờ, vẽ trước nến */
- const line=(arr,c,yf,w)=>{g.strokeStyle=c;g.lineWidth=w||1.4;g.beginPath();let on=false;for(let i=0;i<vis.length;i++){const v=arr[st+i];if(v==null){on=false;continue}const xx=x(i),yy=yf(v);on?g.lineTo(xx,yy):g.moveTo(xx,yy);on=true}g.stroke();g.lineWidth=1};
+ const line=(arr,c,yf,w,dash)=>{g.strokeStyle=c;g.lineWidth=w||1.4;if(dash)g.setLineDash([4,3]);g.beginPath();let on=false;for(let i=0;i<vis.length;i++){const v=arr[st+i];if(v==null||!isFinite(v)){on=false;continue}const xx=x(i),yy=yf(v);on?g.lineTo(xx,yy):g.moveTo(xx,yy);on=true}g.stroke();g.lineWidth=1;g.setLineDash([])};
+ /* Tô giữa hai đường (Bollinger, mây Ichimoku): từng đoạn, màu theo đường nào ở trên */
+ const fill=(f,yf)=>{for(let i=0;i+1<vis.length;i++){const a0=f.a[st+i],b0=f.b[st+i],a1=f.a[st+i+1],b1=f.b[st+i+1];if([a0,b0,a1,b1].some(v=>v==null))continue;
+   g.beginPath();g.moveTo(x(i),yf(a0));g.lineTo(x(i+1),yf(a1));g.lineTo(x(i+1),yf(b1));g.lineTo(x(i),yf(b0));g.closePath();g.globalAlpha=f.c2?.16:.1;g.fillStyle=f.c2&&a0<b0?f.c2:f.c;g.fill();g.globalAlpha=1}};
  g.save();g.beginPath();g.rect(0,T,cw,ch);g.clip();
- if(IP.on.bb){const P=[];for(let i=0;i<vis.length;i++){const u=I.bbu[st+i];if(u!=null)P.push(i)}
-  if(P.length>1){g.beginPath();P.forEach((i,j)=>{const yy=y(I.bbu[st+i]);j?g.lineTo(x(i),yy):g.moveTo(x(i),yy)});for(let j=P.length-1;j>=0;j--)g.lineTo(x(P[j]),y(I.bbd[st+P[j]]));g.closePath();g.globalAlpha=.1;g.fillStyle=IC.bb;g.fill();g.globalAlpha=1}}
+ for(const xi of mains)(RS.get(xi.id).F||[]).forEach(f=>fill(f,y));
  vis.forEach((b,i)=>{const c=b.c>=b.o?up:dn,xx=x(i);g.strokeStyle=g.fillStyle=c;g.beginPath();g.moveTo(Math.round(xx)+.5,y(b.h));g.lineTo(Math.round(xx)+.5,y(b.l));g.stroke();
   const y1=y(Math.max(b.o,b.c)),y2=y(Math.min(b.o,b.c));g.fillRect(xx-bd/2,y1,bd,Math.max(1,y2-y1))});
- for(const o of OV){if(o[0]=='BB giữa')g.setLineDash([4,3]);line(o[1],o[2],y,o[0].startsWith('BB')?1:1.4);g.setLineDash([])}
+ for(const xi of mains){const r=RS.get(xi.id);(r.L||[]).forEach(l=>line(l.d,l.c,y,l.w,l.dash));
+  (r.D||[]).forEach(l=>{g.fillStyle=l.c;for(let i=0;i<vis.length;i++){const v=l.d[st+i];if(v==null)continue;g.beginPath();g.arc(x(i),y(v),Math.max(1.2,Math.min(2.5,bw*.25)),0,7);g.fill()}})}
  g.restore();
  if(L.last){const yy=Math.round(y(L.last))+.5,z=C[C.length-1],c=z&&z.c<z.o?dn:up;g.setLineDash([4,3]);g.strokeStyle=c;g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.setLineDash([]);
   if(yy>=T&&yy<=T+ch){g.fillStyle=c;g.fillRect(cw,yy-9,R,18);g.fillStyle='#fff';g.textAlign='left';g.fillText(fmt(L.last,dc),cw+5,yy)}}
@@ -1733,31 +1874,26 @@ function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clien
  const ci=L.cross>=0&&L.cross<vis.length?st+L.cross:end-1;
  const tag=(items,x0,y0,maxW)=>{let xx=x0,yy=y0;g.textAlign='left';for(const [t,c] of items){const w=g.measureText(t).width+8;if(xx+w>x0+maxW&&xx>x0){xx=x0;yy+=15}
    g.globalAlpha=.82;g.fillStyle=gv('--card');g.fillRect(xx-2,yy-7,w,14);g.globalAlpha=1;g.fillStyle=c;g.fillText(t,xx+2,yy);xx+=w+2}return yy};
+ const val=(a,f)=>{const v=a?a[ci]:null;return v==null||!isFinite(v)?'–':f(v)};
  let ly=T+8;
- if(OV.length){const it=[];
-  if(IP.on.ma)it.push(['MA'+IP.ma1+' '+(I.ma1[ci]==null?'–':fmt(I.ma1[ci],dc)),IC.ma1],['MA'+IP.ma2+' '+(I.ma2[ci]==null?'–':fmt(I.ma2[ci],dc)),IC.ma2]);
-  if(IP.on.ema)it.push(['EMA'+IP.ema1+' '+(I.ema1[ci]==null?'–':fmt(I.ema1[ci],dc)),IC.ema1],['EMA'+IP.ema2+' '+(I.ema2[ci]==null?'–':fmt(I.ema2[ci],dc)),IC.ema2]);
-  if(IP.on.bb)it.push(['BB('+IP.bbn+','+fmt(IP.bbk,1)+') '+(I.bbu[ci]==null?'–':fmt(I.bbd[ci],dc)+' – '+fmt(I.bbu[ci],dc)),gv('--mu')]);
-  ly=tag(it,66,T+8,cw-72)+15}
- /* Khung chỉ báo riêng */
- subs.forEach((k,j)=>{const top=pb+j*SUBH,y0=top+20,y1=top+SUBH-4,hh=y1-y0;
+ const it=[];for(const xi of mains){const r=RS.get(xi.id);(r.L||[]).forEach(l=>it.push([l.n+' '+val(l.d,v=>fmt(v,dc)),l.c]));(r.D||[]).forEach(l=>it.push([l.n+' '+val(l.d,v=>fmt(v,dc)),l.c]))}
+ if(it.length)ly=tag(it,66,T+8,cw-72)+15;
+ /* Cửa sổ phụ */
+ subs.forEach((xi,j)=>{const r=RS.get(xi.id),D=DEF[xi.t],top=pb+j*SUBH,y0=top+20,y1=top+SUBH-4,hh2=y1-y0;
   g.strokeStyle=gv('--bd');g.beginPath();g.moveTo(0,top+.5);g.lineTo(W,top+.5);g.stroke();
-  const sc=(v,a,b)=>y1-hh*(v-a)/(b-a||1);
-  if(k=='vol'){let mx=0;for(const b of vis)if(b.v>mx)mx=b.v;
-   vis.forEach((b,i)=>{if(!(b.v>0)||!mx)return;const h=hh*b.v/mx;g.globalAlpha=.55;g.fillStyle=b.c>=b.o?up:dn;g.fillRect(x(i)-bd/2,y1-h,bd,h);g.globalAlpha=1});
-   g.fillStyle=gv('--mu');g.textAlign='left';if(mx)g.fillText(fv(mx),cw+5,y0+4);
-   const b=C[ci];tag([['Khối lượng '+(b&&b.v!=null?fv(b.v):'–'),gv('--tx')]],6,top+10,cw-12)}
-  else if(k=='rsi'){for(const lv of [30,50,70]){const yy=Math.round(sc(lv,0,100))+.5;g.strokeStyle=lv==50?gv('--bd'):gv('--mu');g.setLineDash(lv==50?[]:[3,3]);g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.setLineDash([]);
-    if(lv!=50){g.fillStyle=gv('--mu');g.textAlign='left';g.fillText(String(lv),cw+5,yy)}}
-   line(I.rsi,IC.rsi,v=>sc(v,0,100));const v=I.rsi[ci];
-   tag([['RSI '+IP.rsi+' '+(v==null?'–':fmt(v,1))+(v>=70?' · quá mua':v!=null&&v<=30?' · quá bán':''),IC.rsi]],6,top+10,cw-12)}
-  else{let m=0;for(let i=st;i<end;i++)for(const a of [I.macd,I.sig,I.hist]){const v=a[i];if(v!=null&&Math.abs(v)>m)m=Math.abs(v)}if(!m)m=1;m*=1.1;
-   const zy=Math.round(sc(0,-m,m))+.5;g.strokeStyle=gv('--bd');g.beginPath();g.moveTo(0,zy);g.lineTo(cw,zy);g.stroke();
-   vis.forEach((b,i)=>{const v=I.hist[st+i];if(v==null)return;const yy=sc(v,-m,m);g.globalAlpha=.5;g.fillStyle=v>=0?up:dn;g.fillRect(x(i)-bd/2,Math.min(yy,zy),bd,Math.max(1,Math.abs(yy-zy)));g.globalAlpha=1});
-   line(I.macd,IC.macd,v=>sc(v,-m,m));line(I.sig,IC.sig,v=>sc(v,-m,m));
-   const md=dp(m*50);g.fillStyle=gv('--mu');g.textAlign='left';g.fillText(fmt(m/1.1,md),cw+5,y0+4);g.fillText('0',cw+5,zy);
-   const a=I.macd[ci],s2=I.sig[ci],h=I.hist[ci],F=v=>v==null?'–':fmt(v,md);
-   tag([['MACD('+IP.mf+','+IP.ms+','+IP.mg+') '+F(a),IC.macd],['Tín hiệu '+F(s2),IC.sig],['Cột '+F(h),h==null?gv('--mu'):h>=0?up:dn]],6,top+10,cw-12)}});
+  const lv=lvOf(xi);let a=Infinity,b=-Infinity;
+  if(D.rng){a=D.rng[0];b=D.rng[1]}else{const e2=arr=>{for(let i=st;i<end;i++){const v=arr[i];if(v!=null&&isFinite(v)){if(v<a)a=v;if(v>b)b=v}}};(r.L||[]).forEach(l=>e2(l.d));if(r.Hs)e2(r.Hs.d);
+   if(r.min0||r.Hs)a=Math.min(a,0);if(r.Hs&&!r.min0)b=Math.max(b,0);lv.forEach(v=>{if(v>=a-(b-a)*.5&&v<=b+(b-a)*.5){a=Math.min(a,v);b=Math.max(b,v)}});if(!(b>a)){a=isFinite(a)?a-1:0;b=isFinite(b)?b+1:1}const pp=(b-a)*.08;b+=pp;if(!r.min0)a-=pp}
+  const sc=v=>y1-hh2*(v-a)/(b-a||1),ff=r.vf?fv:fn;
+  for(const v of lv){if(v<a||v>b)continue;const yy=Math.round(sc(v))+.5;g.strokeStyle=gv('--mu');g.setLineDash([3,3]);g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.setLineDash([]);g.fillStyle=gv('--mu');g.textAlign='left';g.fillText(fmt(v,2),cw+5,yy)}
+  g.save();g.beginPath();g.rect(0,top+1,cw,SUBH-1);g.clip();
+  if(r.Hs){const zy=sc(Math.max(a,Math.min(b,0)));vis.forEach((bb,i)=>{const v=r.Hs.d[st+i];if(v==null)return;const yy=sc(v);
+    g.globalAlpha=.6;g.fillStyle=r.Hs.bar?(bb.c>=bb.o?up:dn):r.Hs.chg?((r.Hs.d[st+i-1]??v)<=v?up:dn):(v>=0?up:dn);g.fillRect(x(i)-bd/2,Math.min(yy,zy),bd,Math.max(1,Math.abs(yy-zy)));g.globalAlpha=1})}
+  (r.L||[]).forEach(l=>line(l.d,l.c,sc,l.w,l.dash));
+  g.restore();
+  g.fillStyle=gv('--mu');g.textAlign='left';if(!D.rng)g.fillText(ff(b),cw+5,y0+4);
+  const lg=[[D.s(xi.p),gv('--tx')]];if(r.Hs)lg.push([r.Hs.n+' '+val(r.Hs.d,ff),gv('--mu')]);(r.L||[]).forEach(l=>lg.push([l.n+' '+val(l.d,ff),l.c]));
+  tag(lg,6,top+10,cw-12)});
  if(L.cross>=0&&L.cross<vis.length){const b=vis[L.cross],xx=Math.round(x(L.cross))+.5;g.strokeStyle=gv('--mu');g.setLineDash([2,3]);g.beginPath();g.moveTo(xx,T);g.lineTo(xx,bot);g.stroke();g.setLineDash([]);
   const D=new Date(b.t),p=v=>String(v).padStart(2,'0'),ts=p(D.getDate())+'/'+p(D.getMonth()+1)+' '+p(D.getHours())+':'+p(D.getMinutes()),
    ln=[ts,'Mở '+fmt(b.o,dc),'Cao '+fmt(b.h,dc),'Thấp '+fmt(b.l,dc),'Đóng '+fmt(b.c,dc),(b.c>=b.o?'+':'')+fmt((b.c/b.o-1)*100,2)+'%'],bwd=128,bx=xx>cw/2?8:cw-bwd-8,by=Math.min(ly-4,Math.max(T+4,pb-ln.length*16-12));
@@ -1846,7 +1982,7 @@ $('lcn').onchange=()=>{K.n=+$('lcn').value;keepK();corr(true)};
 /* Khung thời gian: bấm nút góc trên để mở hàng chọn, chọn xong tự đóng. Chỉ báo: bấm ƒx để mở/đóng hàng chỉ báo */
 const pop=(b,r,on)=>{r.hidden=!on;b.classList.toggle('on',on);b.setAttribute('aria-expanded',on)};
 $('ltfB').onclick=()=>pop($('ltfB'),$('ltf'),$('ltf').hidden);
-$('lindB').onclick=()=>pop($('lindB'),$('lind'),$('lind').hidden);
+$('lindB').onclick=indOpen;
 $('ltf').onclick=e=>{const b=e.target.closest('button');if(!b)return;pop($('ltfB'),$('ltf'),false);if(b.dataset.tf==L.tf)return;L.tf=b.dataset.tf;keep();load()};
 $('lsel').onchange=()=>{L.sym=$('lsel').value;keep();load();renderPick()};
 const go=()=>{const v=$('lcus').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{5,20}$/.test(v)){$('lerr').textContent='Mã không hợp lệ. Ví dụ: ADAUSDT, DOGEUSDT.';return}L.sym=v;$('lcus').value='';keep();load();renderPick()};
@@ -2162,7 +2298,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.11';
+const APP_VER='2026-11-29.12';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
