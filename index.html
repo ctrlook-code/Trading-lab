@@ -154,7 +154,7 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 .tab .bd{position:absolute;top:6px;left:calc(50% + 7px);width:8px;height:8px;border-radius:50%;background:var(--up)}
 /* Tab Lab: tóm tắt thiết lập → điều khiển → kết quả nổi bật → các mục bấm để mở */
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:5px 0;font-size:14px}.kv span{color:var(--mu);flex:none}.kv b{text-align:right;font-weight:600;min-width:0}
-.btns{display:flex;gap:8px;margin-top:12px}.btns>button:first-child{flex:1}
+.btns{display:flex;gap:8px;margin-top:12px}.btns>button:first-child{flex:1}#labSum .btns>#setupB:only-child{flex:none;margin-left:auto}
 .lbl{display:block;font-size:10.5px;color:var(--mu);letter-spacing:.07em;text-transform:uppercase}
 .big{font:700 32px/1.15 var(--num);letter-spacing:-.01em;margin:6px 0 8px;font-variant-numeric:tabular-nums}
 .hsub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--mu);margin-bottom:10px}
@@ -171,6 +171,7 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 .ctl .row{margin-top:10px}.ctl .row button{flex:1 1 90px;padding:10px 8px}.ctl .st{margin-top:0}
 .spdL{flex:1 1 100%!important;flex-direction:row!important;align-items:center;gap:10px!important}.spdL select{flex:1;padding:9px 8px}
 details.more{margin-top:10px}
+.runB{margin:0 0 10px}.runB button{width:100%;padding:14px}
 /* Màn hình chỉ báo kiểu MT5 */
 html.nos,html.nos body{overflow:hidden}
 .sheet{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
@@ -487,7 +488,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
  <label id="b_fW" hidden>Từ ngày<input id="b_from" type="date"></label>
  <label id="b_tW" hidden>Đến ngày<input id="b_to" type="date"></label>
 </div>
-<div class="row"><button id="b_load">Tải lịch sử giá vào Lab</button></div>
+<div class="row"><button class="s" id="b_load">Chỉ tải dữ liệu</button></div>
 <div class="st" id="b_stat" hidden></div>
 <div class="err" id="b_err"></div>
 <label style="margin-top:14px">Hoặc dãy giá tự nhập, hoặc dữ liệu từ bên thứ 3 (CSV)<textarea id="csv" placeholder="Dãy giá: 100, 100.5, 101.2, 100.8 ...&#10;hoặc CSV: time,open,high,low,close"></textarea></label>
@@ -504,6 +505,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="grid" id="params" style="margin-top:10px"></div>
 <label style="margin-top:10px">Chế độ<select id="mode"><option value="auto">Tự động: chạy theo dữ liệu giá</option><option value="man">Bấm tay: lên/xuống từng mắc lưới</option></select></label>
 </section>
+<div class="runB" id="labRunBot"></div>
 </div>
 
 <section class="card ctl" id="labCtl">
@@ -1077,11 +1079,14 @@ window.tlHdr=t=>{curTab=t;$('ttl').textContent=TABN[t]||'Trading Lab';const c=$(
  c.textContent=x;c.hidden=!x};
 window.tlHdrRef=()=>tlHdr(curTab);
 /* ----- Tóm tắt thiết lập của Lab ----- */
-function setupShow(on){$('labSetup').hidden=!on;$('setupB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập'}
+function setupShow(on){$('labSetup').hidden=!on;$('setupB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập';
+ if(on)$('labRunBot').appendChild($('reset'));else $('setupB').parentNode.insertBefore($('reset'),$('setupB'))}
 function labSum(){const k=$('method').value,m=METHODS[k];let p={};try{p=readP()}catch(e){}
  $('sumM').textContent=m.name.split(' (')[0]+' · '+(m.lbl?m.lbl(p):'lưới '+p.step+(p.mode=='pct'?'%':''));
  const man=$('mode').value=='man',raw=$('csv').value.trim(),n=S&&bars.length?bars.length:0;
  $('sumData').textContent=man?'Bấm tay'+(n?' · '+n+' nến':''):window.tlSrc?window.tlSrc+(n?' · '+n+' nến':''):raw?'Dữ liệu tự nhập'+(n?' · '+n+' nến':''):'Chưa có dữ liệu';
+ /* Khung điều khiển chỉ hiện khi đã có mô phỏng */
+ $('labCtl').hidden=!S;
  if(curTab=='lab'&&window.tlHdr)tlHdr('lab')}
 window.tlLabSum=labSum;
 /* Đường tổng tài sản nhỏ trong khung kết quả */
@@ -1108,11 +1113,16 @@ function renderM(){const m=METHODS[$('method').value];renderNotes();
 $('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum()};
 curM=$('method').value;renderM();labSum();
 $('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('stat').textContent='Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.';labSum()};
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('csv').value=r.result;window.tlSrc=null;labSum()};r.readAsText(f)};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('csv').value=r.result;window.tlSrc=null;window.tlSrcFrom=null;labSum()};r.readAsText(f)};
 /* Nút chính: đặt lại với thông số đang chọn rồi chạy (chế độ tự động); thu gọn phần thiết lập */
-$('reset').onclick=()=>{reset();labSum();if(!S)return;setupShow(false);if($('mode').value=='auto')play();scrollTo({top:0,behavior:'smooth'})};
+$('reset').onclick=async()=>{const b=$('reset');if(b.disabled)return;
+ /* Chế độ tự động: chưa có dữ liệu, hoặc đã đổi sản phẩm/khung/số nến so với lần tải trước → tải từ Binance trước */
+ if($('mode').value=='auto'&&window.tlLabLoad){const raw=$('csv').value.trim();
+  if(!raw||(window.tlSrcFrom=='lab'&&window.tlLabKey()!==window.tlLoadedKey)){const t=b.textContent;b.disabled=true;b.textContent='Đang tải dữ liệu…';let ok=false;
+   try{ok=await tlLabLoad()}finally{b.disabled=false;b.textContent=t}if(!ok)return}}
+ reset();labSum();if(!S)return;setupShow(false);if($('mode').value=='auto')play();scrollTo({top:0,behavior:'smooth'})};
 $('setupB').onclick=()=>setupShow($('labSetup').hidden);
-$('csv').addEventListener('input',()=>{window.tlSrc=null;labSum()});$('params').addEventListener('input',labSum);
+$('csv').addEventListener('input',()=>{window.tlSrc=null;window.tlSrcFrom=null;labSum()});$('params').addEventListener('input',labSum);
 $('d_ch').addEventListener('toggle',()=>{if($('d_ch').open)charts()});$('d_lad').addEventListener('toggle',()=>{if($('d_lad').open&&S)ladder()});
 $('play').onclick=play;$('pause').onclick=stop;$('nxt').onclick=()=>{stop();bar()};
 $('up').onclick=()=>move(1);$('dn').onclick=()=>move(-1);$('undo').onclick=undo;
@@ -1124,7 +1134,7 @@ $('logx').onclick=()=>{if(!need())return;const L=S.log||[];if(!L.length){err('Ch
 $('clr').onclick=()=>{saved=[];renderCmp()};
 addEventListener('resize',()=>{charts();if(S&&!$('res').hidden)spark($('h_sp'),S.eq)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',charts);
-renumSaved();renderParams();renderCmp();labSum();
+renumSaved();renderParams();renderCmp();labSum();setupShow(true);
 </script>
 
 <script>
@@ -1153,6 +1163,9 @@ async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+p
   if(!r.ok){const t=await r.text().catch(()=>'');throw Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':''))}return await r.json()}catch(x){e=x}}throw e}
 const kl=k=>k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));
 function msg(t){const s=$('stat');s.hidden=!t;s.textContent=t||''}
+/* Khóa của bộ dữ liệu đang chọn (sản phẩm, khung, khoảng); nút Chạy mô phỏng tự tải lại khi khóa đổi */
+const keyB=()=>[B.sym,B.tf,B.rg,B.rg=='d'?B.from+'~'+B.to:Math.max(10,Math.min(CAP,Math.round(B.n)||500))].join('|');
+window.tlLabKey=()=>{readB();return keyB()};window.tlLabLoad=()=>load();
 async function load(){readB();const g=++gen;$('err').textContent='';
  const sym=B.sym,tf=B.tf,base=`/api/v3/klines?symbol=${sym}&interval=${tf}`;let out=[],cut=false;
  try{
@@ -1161,20 +1174,20 @@ async function load(){readB();const g=++gen;$('err').textContent='';
    if(!(f>0)||!(t>0))throw Error('Hãy chọn đủ “Từ ngày” và “Đến ngày”.');
    if(f>t)throw Error('“Từ ngày” phải trước “Đến ngày” và không sau hôm nay.');
    let s=f;$('load').disabled=true;msg('Đang tải '+sym+' khung '+TFN(tf)+'…');
-   while(s<=t){const k=await getJ(base+`&startTime=${s}&endTime=${t}&limit=1000`);if(g!==gen)return;
+   while(s<=t){const k=await getJ(base+`&startTime=${s}&endTime=${t}&limit=1000`);if(g!==gen)return false;
     if(!k.length)break;out=out.concat(kl(k));s=k[k.length-1][0]+1;msg('Đang tải '+sym+' khung '+TFN(tf)+'… '+out.length+' nến');
     if(out.length>=CAP){cut=out.length>CAP||s<=t;out=out.slice(0,CAP);break}
     if(k.length<1000)break}}
   else{
    const n=Math.max(10,Math.min(CAP,Math.round(B.n)||500));$('n').value=n;B.n=n;keep();
    let end=0;$('load').disabled=true;msg('Đang tải '+sym+' khung '+TFN(tf)+'…');
-   while(out.length<n){const lim=Math.min(1000,n-out.length),k=await getJ(base+`&limit=${lim}`+(end?`&endTime=${end}`:''));if(g!==gen)return;
+   while(out.length<n){const lim=Math.min(1000,n-out.length),k=await getJ(base+`&limit=${lim}`+(end?`&endTime=${end}`:''));if(g!==gen)return false;
     if(!k.length)break;out=kl(k).concat(out);end=k[0][0]-1;msg('Đang tải '+sym+' khung '+TFN(tf)+'… '+out.length+'/'+n+' nến');
     if(k.length<lim)break}}
   out=out.filter(b=>b.o>0&&b.h>0&&b.l>0&&b.c>0);
   if(out.length<2)throw Error('Binance không có đủ nến cho sản phẩm và khoảng thời gian này.')}
- catch(e){if(g!==gen)return;$('load').disabled=false;msg('');
-  $('err').textContent='Không tải được dữ liệu. '+(e instanceof TypeError?'Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng. ':'')+'Chi tiết: '+e.message;return}
+ catch(e){if(g!==gen)return false;$('load').disabled=false;msg('');window.tlLoadedKey=null;
+  $('err').textContent='Không tải được dữ liệu. '+(e instanceof TypeError?'Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng. ':'')+'Chi tiết: '+e.message;return false}
  $('load').disabled=false;
  /* Điền nến vào ô dữ liệu của Lab rồi đặt lại mô phỏng với phương pháp và thông số đang chọn */
  D('csv').value='time,open,high,low,close,volume\n'+out.map(b=>[ts(b.t),b.o,b.h,b.l,b.c,b.v].join(',')).join('\n');
@@ -1183,7 +1196,7 @@ async function load(){readB();const g=++gen;$('err').textContent='';
  const ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
  msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+(ch>0?'+':'')+fmt(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+'\nNến cuối có thể chưa đóng (đang chạy).');
  $('stat').style.whiteSpace='pre-line';
- reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf);if(window.tlLabSum)tlLabSum()}
+ reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf);if(window.tlLabSum)tlLabSum();window.tlLoadedKey=keyB();window.tlSrcFrom='lab';return true}
 $('tf').innerHTML=LIVE_TF.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
 opts();$('tf').value=B.tf;if(!$('tf').value)$('tf').value='1h';$('rg').value=B.rg=='d'?'d':'n';$('n').value=B.n||500;$('from').value=B.from;$('to').value=B.to;rg();
 $('rg').onchange=()=>{rg();readB()};
@@ -1570,7 +1583,7 @@ function toLab(r,k){const p=params(k,meta.step),B=r.B,q=v=>String(v).padStart(2,
  D('method').value=k;D('method').onchange();
  for(const [n,v] of Object.entries(p)){const el=D('p_'+n);if(el)el.value=v}
  if(window.tlShow)window.tlShow('lab');reset();
- D('stat').textContent='Đã nạp '+B.length+' nến '+r.sym+' khung '+TFN[meta.tf]+' từ tab Lọc sản phẩm · '+SN(k)+' · lưới '+fmt(meta.step,4)+'%. Bấm “▶ Chạy mô phỏng” (tốc độ “Tức thì”) để chạy hết, kết quả sẽ khớp với bảng chạy thử.';window.tlSrc=r.sym+' · '+TFN[meta.tf];if(window.tlLabSum)tlLabSum();
+ D('stat').textContent='Đã nạp '+B.length+' nến '+r.sym+' khung '+TFN[meta.tf]+' từ tab Lọc sản phẩm · '+SN(k)+' · lưới '+fmt(meta.step,4)+'%. Bấm “▶ Chạy mô phỏng” (tốc độ “Tức thì”) để chạy hết, kết quả sẽ khớp với bảng chạy thử.';window.tlSrc=r.sym+' · '+TFN[meta.tf];window.tlSrcFrom='loc';if(window.tlLabSum)tlLabSum();
  scrollTo({top:0})}
 
 /* ----- Sự kiện ----- */
@@ -2304,7 +2317,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.14';
+const APP_VER='2026-11-29.15';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
