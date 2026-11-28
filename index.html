@@ -211,7 +211,7 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-temp
 .pc .res{margin-left:auto;font:700 17px/1.2 var(--num);white-space:nowrap}
 .pc .bar{height:3px;background:var(--bd);border-radius:2px;margin:9px 0 7px 24px;overflow:hidden}.pc .bar i{display:block;height:100%}.pc .bar i.pos{background:var(--up)}.pc .bar i.neg{background:var(--dn)}
 .pc .mt{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;color:var(--mu);margin-left:24px}
-.zr button{flex:0 0 52px!important}.zr button#lnow{flex:1 1 auto!important}
+.nowb{position:absolute;right:6px;bottom:28px;z-index:2;padding:5px 7px}
 details.more>summary{list-style:none}details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:'›';display:inline-block;margin-left:6px;transition:transform .15s}details.more[open]>summary::after{transform:rotate(90deg)}details.more>summary{cursor:pointer;color:var(--ac);font-size:13px;font-weight:600}
 </style>
@@ -294,10 +294,9 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="cw">
 <canvas id="lc"></canvas>
 <div class="ov tl"><button class="ovb" id="ltfB" aria-label="Khung thời gian" aria-expanded="false"></button><div class="ovr" id="ltf" hidden></div></div>
+<button class="ovb ic nowb" id="lnow" aria-label="Về nến hiện tại" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l6 6-6 6M12 6l6 6-6 6M20 5v14"/></svg></button>
 <div class="ov bl"><button class="ovb ic" id="lindB" aria-label="Chỉ báo" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4.5c-1.8-.4-3.2.4-3.6 2.4L5.6 19.5c-.4 2-1.8 2.6-3.1 2"/><path d="M4.5 10.5h6.5"/><path d="M14 11l6.5 8.5M20.5 11L14 19.5"/></svg></button></div>
 </div>
-<div class="row zr"><button class="s" id="lzi" aria-label="Phóng to">＋</button><button class="s" id="lzo" aria-label="Thu nhỏ">－</button><button class="s" id="lnow">⏭ Về hiện tại</button></div>
-<p class="cap" style="margin-top:8px">Kéo ngang để xem nến cũ · chạm vào nến để xem chi tiết · góc trên: khung thời gian · ƒx góc dưới: chỉ báo.</p>
 <div class="err" id="lerr"></div>
 </section>
 <section class="card">
@@ -1850,7 +1849,7 @@ function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clien
  if(L.last&&L.off==0){lo=Math.min(lo,L.last);hi=Math.max(hi,L.last)}
  if(hi==lo){hi*=1.001;lo*=.999}const pd=(hi-lo)*.07;hi+=pd;lo-=pd;
  const y=v=>T+ch*(1-(v-lo)/(hi-lo)),bw=cw/n,x=i=>(i+sh+.5)*bw,dc=dp(hi);
- G={st,sh,bw,vis,cw};
+ G={st,sh,bw,vis,cw};$('lnow').hidden=L.off<=0;$('lnow').style.right=(R+6)+'px';
  g.strokeStyle=gv('--bd');g.lineWidth=1;g.fillStyle=gv('--mu');g.textAlign='left';
  for(let j=0;j<=4;j++){const v=lo+(hi-lo)*(j+.5)/5,yy=Math.round(y(v))+.5;g.beginPath();g.moveTo(0,yy);g.lineTo(cw,yy);g.stroke();g.fillText(fmt(v,dc),cw+5,yy)}
  const day=L.tf=='1d',lab=t=>{const D=new Date(t),p=v=>String(v).padStart(2,'0');return day?p(D.getDate())+'/'+p(D.getMonth()+1):p(D.getHours())+':'+p(D.getMinutes())},every=Math.max(1,Math.round(80/bw));
@@ -1902,15 +1901,24 @@ function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clien
 
 /* ----- Thao tác chạm / chuột ----- */
 {const cv=$('lc');let P=null;
- cv.addEventListener('pointerdown',e=>{P={x:e.clientX,y:e.clientY,off:L.off,mv:false,id:e.pointerId}});
- cv.addEventListener('pointermove',e=>{if(!G)return;
+ /* Hai ngón tay: khoảng cách giữa hai ngón tăng → phóng to (ít nến hơn), giảm → thu nhỏ; giữ cạnh phải biểu đồ cố định */
+ const PT=new Map();let Z=null,zEnd=0;const dist=()=>{const a=[...PT.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
+ cv.addEventListener('pointerdown',e=>{PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PT.size>=2){P=null;Z={d:dist(),v:L.view};L.cross=-1;return}
+  P={x:e.clientX,y:e.clientY,off:L.off,mv:false,id:e.pointerId}});
+ cv.addEventListener('pointermove',e=>{if(!G)return;if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(Z&&PT.size>=2){const v=Math.max(20,Math.min(500,Math.round(Z.v*Z.d/dist())));if(v!==L.view){L.view=v;paint()}return}
   if(P&&P.id===e.pointerId){const dx=e.clientX-P.x;if(!P.mv&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(e.clientY-P.y)){P.mv=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}}
    if(P.mv){L.off=Math.max(0,Math.min(L.c.length-15,P.off+Math.round(dx/G.bw)));L.cross=-1;paint()}}
   else if(e.pointerType==='mouse'){L.cross=idx(e);paint()}});
- const endP=e=>{if(P&&!P.mv&&e.type==='pointerup'){const i=idx(e);L.cross=L.cross===i?-1:i;paint()}P=null};
+ const endP=e=>{PT.delete(e.pointerId);if(Z){if(PT.size<2){Z=null;zEnd=Date.now()}P=null;return}
+  if(P&&!P.mv&&e.type==='pointerup'&&Date.now()-zEnd>300){const i=idx(e);L.cross=L.cross===i?-1:i;paint()}P=null};
  cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
  cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!P){L.cross=-1;paint()}});
  cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15)},{passive:false});
+ /* Chặn trình duyệt tự phóng to cả trang khi chụm hai ngón trên biểu đồ (iPhone) */
+ cv.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+ for(const n of ['gesturestart','gesturechange'])cv.addEventListener(n,e=>e.preventDefault());
  function idx(e){const r=cv.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/G.bw)-G.sh;return e.clientX-r.left>G.cw||i<0||i>=G.vis.length?-1:i}}
 function zoom(f){L.view=Math.max(20,Math.min(500,Math.round(L.view*f)));L.cross=-1;paint()}
 
@@ -1987,7 +1995,7 @@ $('ltf').onclick=e=>{const b=e.target.closest('button');if(!b)return;pop($('ltfB
 $('lsel').onchange=()=>{L.sym=$('lsel').value;keep();load();renderPick()};
 const go=()=>{const v=$('lcus').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{5,20}$/.test(v)){$('lerr').textContent='Mã không hợp lệ. Ví dụ: ADAUSDT, DOGEUSDT.';return}L.sym=v;$('lcus').value='';keep();load();renderPick()};
 $('lgo').onclick=go;$('lcus').onkeydown=e=>{if(e.key==='Enter')go()};
-$('lzi').onclick=()=>zoom(1/1.4);$('lzo').onclick=()=>zoom(1.4);$('lnow').onclick=()=>{L.off=0;L.cross=-1;paint()};
+$('lnow').onclick=()=>{L.off=0;L.cross=-1;paint()};
 function show(t){if(!['lab','gop','loc','gia','bot'].includes(t))t='lab';const live=t==='gia';
  [['lab','tabLab','tbLab'],['gop','tabGop','tbGop'],['loc','tabLoc','tbLoc'],['gia','tabLive','tbLive'],['bot','tabBot','tbBot']].forEach(([k,p,b])=>{$(p).hidden=k!==t;$(b).classList.toggle('on',k===t)});
  try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}
@@ -2298,7 +2306,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.12';
+const APP_VER='2026-11-29.13';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
