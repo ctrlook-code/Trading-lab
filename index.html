@@ -370,7 +370,7 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 <div class="grid">
  <label>Nguồn danh sách<select id="f_src"><option value="top">Giao dịch nhiều nhất 24 giờ (Binance)</option><option value="list">Danh sách tự nhập</option></select></label>
  <label id="f_topW">Số sản phẩm<select id="f_top"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></label>
- <label>Khung nến<select id="f_tf"><option value="1h">H1</option><option value="4h">H4</option><option value="1d">D1</option></select></label>
+ <label>Khung nến<select id="f_tf"><option value="15m">M15</option><option value="1h">H1</option><option value="4h">H4</option><option value="1d">D1</option></select></label>
  <label>Số nến (50–1000)<input id="f_n" type="number" min="50" max="1000" step="1" inputmode="numeric"></label>
  <label>Khoảng cách lưới (% của giá khởi tạo)<input id="f_step" type="number" step="any" min="0" inputmode="decimal"></label>
 </div>
@@ -449,7 +449,7 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 <label>Hoặc tải file CSV / TXT<input id="file" type="file" accept=".csv,.txt"></label>
 <label>Giá khởi tạo (chế độ bấm tay)<input id="p0" type="number" step="any" placeholder="Bỏ trống = giá đầu của dữ liệu"></label>
 </div>
-<p class="cap" style="margin-top:8px">Dãy giá: các số cách nhau bằng dấu phẩy, khoảng trắng hoặc xuống dòng. CSV nhận diện cột theo tên open, high, low, close; không có tiêu đề thì 5 cột = thời gian,O,H,L,C, 4 cột = O,H,L,C, 1–2 cột = giá đóng cửa. Tải từ Binance ở trên sẽ tự điền nến vào ô này.</p>
+<p class="cap" style="margin-top:8px">Dãy giá: các số cách nhau bằng dấu phẩy, khoảng trắng hoặc xuống dòng. CSV nhận diện cột theo tên open, high, low, close, volume (khối lượng, không bắt buộc); không có tiêu đề thì 6 cột = thời gian,O,H,L,C,khối lượng, 5 cột = thời gian,O,H,L,C, 4 cột = O,H,L,C, 1–2 cột = giá đóng cửa. Tải từ Binance ở trên sẽ tự điền nến vào ô này.</p>
 </section>
 
 <section class="card">
@@ -535,14 +535,14 @@ function parseData(txt){
   return v.map((c,i)=>({t:i+1,o:c,h:c,l:c,c}))}
  const rows=lines.map(l=>l.split(/[,;\t]/).map(s=>s.trim()));
  let head=null;if(rows[0].some(x=>/[a-z]/i.test(x)))head=rows.shift().map(s=>s.toLowerCase());
- const ix=k=>head?head.findIndex(h=>h.startsWith(k)):-1,io=ix('op'),ih=ix('hi'),il=ix('lo'),ic=ix('cl'),f=parseFloat,out=[];
- for(const r of rows){let o,h,l,c,n=r.length;
+ const ix=k=>head?head.findIndex(h=>h.startsWith(k)):-1,io=ix('op'),ih=ix('hi'),il=ix('lo'),ic=ix('cl'),iv=ix('vol'),f=parseFloat,out=[];
+ for(const r of rows){let o,h,l,c,n=r.length,v=head?(iv>=0?f(r[iv]):NaN):n>=6?f(r[5]):NaN;
   if(head&&ic>=0){c=f(r[ic]);o=io>=0?f(r[io]):c;h=ih>=0?f(r[ih]):Math.max(o,c);l=il>=0?f(r[il]):Math.min(o,c)}
   else if(n>=5){o=f(r[1]);h=f(r[2]);l=f(r[3]);c=f(r[4])}
   else if(n==4){o=f(r[0]);h=f(r[1]);l=f(r[2]);c=f(r[3])}
   else{c=f(r[n-1]);o=h=l=c}
   if([o,h,l,c].some(x=>!(x>0)))continue;
-  out.push({t:out.length+1,o,h,l,c})}
+  const b={t:out.length+1,o,h,l,c};if(v>=0)b.v=v;out.push(b)}
  if(out.length<2)throw Error('Không đọc được dữ liệu giá hợp lệ.');
  return out}
 
@@ -687,57 +687,75 @@ METHODS.bothgrid.notes=['Giao dịch CFD: cho phép bán khống (SELL) và gi�
    Cắt lỗ ở giá thấp nhất (BUY) / cao nhất (SELL) của nến breakout; chốt lời = rr × khoảng cắt lỗ; khối lượng theo % rủi ro của số dư.
    Nến hiện tại lấy theo s.cb (số thứ tự nến, Lab và tab Lọc sản phẩm gán trước khi đưa giá vào). */
 function makeBreakout(p,a){
- const n=Math.round(p.n),m=Math.round(p.m),dr=(p.drop||0)/100,rr=p.rr,rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL';
+ const n=Math.round(p.n),m=Math.round(p.m),dr=(p.drop||0)/100,ef=Math.round(p.ema||0),msl=(p.minsl||0)/100,hold=Math.round(p.hold||0),vk=p.vol||0,VN=20,rr=p.rr,rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL';
  if(!(p.capital>0))throw Error('Vốn tài khoản phải lớn hơn 0.');
  if(!(p.risk>0)||p.risk>100)throw Error('Rủi ro mỗi lệnh phải trong khoảng 0–100%.');
  if(!(rr>0))throw Error('Hệ số chốt lời phải lớn hơn 0.');
  if(!(n>=2&&n<=50))throw Error('Số nến của nhịp giảm/tăng phải từ 2 đến 50.');
  if(!(m>=1&&m<=50))throw Error('Số nến để phá vỡ phải từ 1 đến 50.');
  if(!(dr>=0))throw Error('Mức giảm/tăng tối thiểu không được âm.');
+ if(!(ef>=0&&ef<=1000))throw Error('Số nến EMA lọc xu hướng phải từ 0 (tắt) đến 1000.');
+ if(!(msl>=0)||!(hold>=0)||!(vk>=0))throw Error('Khoảng cắt lỗ tối thiểu, số nến giữ lệnh và hệ số khối lượng không được âm.');
  if(!(cf>=0))throw Error('Chi phí không được âm.');
  const s={a,st:a,p:{...p,cap:p.capital},x:a,open:new Map(),pr:[],eq:[],rl:[],ev:[],real:0,cyc:0,peak:0,dd:0,maxOpen:0,maxNot:0,not:0,worst:0,fl:0,noLad:1,cb:0};
- let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,sig=0,skip=0;
+ let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,sig=0,skip=0,tx=0,EM=null,EB=null;
  const BB=()=>s.B||bars,up=b=>b.c>b.o,dn=b=>b.c<b.o,flP=(P,x)=>(x-P.e)*P.d*P.q-P.q*P.e*cf;
  const upd=x=>{let f=0;for(const P of s.open.values())f+=flP(P,x);s.fl=f;const e=s.real+f;
   s.peak=Math.max(s.peak,e);s.dd=Math.max(s.dd,s.peak-e);s.worst=Math.min(s.worst,f);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,s.not);return e};
  /* Mẫu tại nến đã đóng j: 1 = phá đỉnh sau nhịp giảm (mua), −1 = phá đáy sau nhịp tăng (bán), 0 = không có */
+ /* EMA của giá đóng để lọc xu hướng (tính một lần cho bộ dữ liệu đang chạy) */
+ const emaAt=j=>{const B=BB();if(EB!==B||EM.length<B.length){EB=B;EM=[];const k=2/(ef+1);let sm=0,e=null;
+   for(let i=0;i<B.length;i++){const c=B[i].c;if(e==null){sm+=c;if(i==ef-1)e=sm/ef}else e=c*k+e*(1-k);EM.push(e)}}return EM[j]};
  const pat=j=>{const B=BB();if(j<Math.max(n,m))return 0;const g=B[j],o0=B[j-n].o,c1=B[j-1].c,hc=p.lvl=='c';
   let hi=-Infinity,lo=Infinity;for(let i=1;i<=m;i++){const b=B[j-i];hi=Math.max(hi,hc?b.c:b.h);lo=Math.min(lo,hc?b.c:b.l)}
-  if(c1<o0&&(o0-c1)>=o0*dr&&g.c>hi)return 1;
-  if(c1>o0&&(c1-o0)>=o0*dr&&g.c<lo)return -1;
-  return 0};
+  let d=0;if(c1<o0&&(o0-c1)>=o0*dr&&g.c>hi)d=1;else if(c1>o0&&(c1-o0)>=o0*dr&&g.c<lo)d=-1;
+  if(!d)return 0;
+  /* Lọc xu hướng: mua khi giá đóng nến breakout trên EMA, bán khi dưới EMA */
+  if(ef>0){const e=emaAt(j);if(e==null||(d>0?!(g.c>e):!(g.c<e)))return 0}
+  /* Lọc khối lượng: khối lượng nến breakout ≥ hệ số × trung bình 20 nến trước */
+  if(vk>0){if(j<VN)return 0;let sv=0;for(let i=1;i<=VN;i++){const v=B[j-i].v;if(!(v>=0))throw Error('Lọc khối lượng cần dữ liệu có cột khối lượng (volume). Hãy tải lại nến từ Binance ở mục 1, hoặc đặt hệ số khối lượng = 0.');sv+=v}
+   if(!(g.v>=vk*sv/VN))return 0}
+  return d};
  const enter=(d,g,j,i)=>{const e=BB()[j].o,sl=d>0?g.l:g.h,r=(e-sl)*d,bal=p.capital+s.real;sig++;
   const no=t=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t})};
   if(!(r>E*e))return no('giá mở nến sau đã vượt mức cắt lỗ');
+  if(msl>0&&r<e*msl)return no('khoảng cắt lỗ '+fmt(r/e*100,2)+'% hẹp hơn mức tối thiểu '+fmt(msl*100,2)+'%');
   if(p.max>0&&s.open.size>=p.max)return no('đã đủ '+p.max+' lệnh mở');
   if(!(bal>0))return no('số dư tài khoản không còn dương');
-  const R=bal*rk,q=R/r,tp=e+d*rr*r;id++;s.open.set(id,{e,d,q,sl,tp,R});s.not+=q*e;s.ev.push({i,x:e,o:d>0?1:0});
+  const R=bal*rk,q=R/r,tp=e+d*rr*r;id++;s.open.set(id,{e,d,q,sl,tp,R,ce:j});s.not+=q*e;s.ev.push({i,x:e,o:d>0?1:0});
   LG(s,{i,t:W(d),x:e,q,n:'#'+id+' · cắt lỗ '+fmt(sl,6)+' · chốt lời '+fmt(tp,6)+' · rủi ro '+fmt(R)})};
  /* Giá đi liên tục giữa hai điểm, nên chỉ cần xét điểm cuối: chạm mức nào thì khớp đúng tại mức đó */
  const exits=(x,i)=>{for(const [k,P] of [...s.open]){const hs=P.d>0?x<=P.sl:x>=P.sl,ht=P.d>0?x>=P.tp:x<=P.tp;if(!hs&&!ht)continue;
-  const y=ht?P.tp:P.sl,pl=flP(P,y);s.real+=pl;s.cyc++;s.not-=P.q*P.e;s.open.delete(k);
+  shut(k,P,ht?P.tp:P.sl,(ht?'Chốt lời ':'Cắt lỗ ')+W(P.d),i)}};
+ const shut=(k,P,y,t,i)=>{const pl=flP(P,y);s.real+=pl;s.cyc++;s.not-=P.q*P.e;s.open.delete(k);
   if(pl>0){win++;gw+=pl}else{loss++;gl-=pl}s.ev.push({i,x:y,o:P.d>0?0:1});
-  LG(s,{i,t:(ht?'Chốt lời ':'Cắt lỗ ')+W(P.d),x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)});upd(y)}};
+  LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)});upd(y)};
  s.feed=x=>{const i=s.pr.length;
   if(i){if(!s.cb)throw Error('PP7 cần dữ liệu nến: chọn chế độ “Tự động” và nạp nến có giá mở, cao, thấp, đóng.');
    const c=s.cb-1,B=BB();
+   /* Thoát theo thời gian: lệnh đã giữ đủ số nến thì đóng ở giá đóng của nến cuối cùng (giá hiện tại trước khi sang nến mới) */
+   if(c>cur&&hold>0)for(const [k,P] of [...s.open])if(c>=P.ce+hold){tx++;shut(k,P,s.x,'Hết thời gian '+W(P.d),i)}
    if(c>cur){if(cur>=0)for(let j=cur;j<c;j++){const d=pat(j);if(d&&!(p.side=='buy'&&d<0)&&!(p.side=='sell'&&d>0)&&B[j+1])enter(d,B[j],j+1,i)}cur=c}
    exits(x,i)}
   const e=upd(x);s.x=x;s.pr.push(x);s.eq.push(e);s.rl.push(s.real)};
- s.extra=()=>{const t=win+loss;return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],['Tín hiệu',fmt(sig,0),''],['Bỏ qua tín hiệu',fmt(skip,0),''],['Lệnh đã đóng (thắng / thua)',fmt(t,0)+' ('+win+' / '+loss+')',''],['Tỷ lệ thắng',t?fmt(win/t*100,1)+'%':'–',''],['Tỷ lệ thắng cần để hòa vốn',fmt(100/(1+rr),1)+'%',''],['Hệ số lợi nhuận (lãi ÷ lỗ)',gl>0?fmt(gw/gl,2):gw>0?'∞':'–',''],['Lãi/lỗ theo % vốn ban đầu',fmt((s.real+s.fl)/p.capital*100,2)+'%',cls(s.real+s.fl)]]};
+ s.extra=()=>{const t=win+loss;return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],['Tín hiệu',fmt(sig,0),''],['Bỏ qua tín hiệu',fmt(skip,0),''],['Đóng do hết thời gian',hold>0?fmt(tx,0):'tắt',''],['Lệnh đã đóng (thắng / thua)',fmt(t,0)+' ('+win+' / '+loss+')',''],['Tỷ lệ thắng',t?fmt(win/t*100,1)+'%':'–',''],['Tỷ lệ thắng cần để hòa vốn',fmt(100/(1+rr),1)+'%',''],['Hệ số lợi nhuận (lãi ÷ lỗ)',gl>0?fmt(gw/gl,2):gw>0?'∞':'–',''],['Lãi/lỗ theo % vốn ban đầu',fmt((s.real+s.fl)/p.capital*100,2)+'%',cls(s.real+s.fl)]]};
  const rows=()=>[...s.open].sort((u,v)=>v[0]-u[0]).slice(0,40);
  s.ladHTML=()=>{const L=rows();return`<div class="lr now"><span>▶ Giá hiện tại</span><b>${fmt(s.x,6)}</b><em>${L.length} lệnh đang mở</em></div>`+L.map(([k,P])=>{const f=flP(P,s.x);return`<div class="lr op"><span>#${k} ${W(P.d)}</span><b>${fmt(P.e,6)}</b><em>cắt lỗ ${fmt(P.sl,6)} · chốt lời ${fmt(P.tp,6)} · <i class="${cls(f)}" style="font-style:normal">${fmt(f)}</i></em></div>`}).join('')};
  s.openHTML=()=>{const L=rows();return L.length?'<table><tr><th>Lệnh</th><th>Giá vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Số lượng</th><th>Thả nổi</th></tr>'+L.map(([k,P])=>{const f=flP(P,s.x);return`<tr><td>#${k} ${W(P.d)}</td><td>${fmt(P.e,6)}</td><td>${fmt(P.sl,6)}</td><td>${fmt(P.tp,6)}</td><td>${fmt(P.q,4)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>'};
  s.feed(a);return s}
 METHODS.revbo={name:'Reversal Breakout',tag:'Mẫu nến · phá đỉnh sau nhịp giảm · cần dữ liệu nến',spot:false,
- desc:'Sau một nhịp giảm nhỏ (vài nến, tăng giảm xen kẽ nhưng tổng thể giảm), xuất hiện nến có giá đóng vượt mức cao nhất của mấy nến trước đó: mua ở giá mở nến kế tiếp. Cắt lỗ ở giá thấp nhất của nến breakout, chốt lời bằng 2 lần khoảng cắt lỗ (đổi được). Khối lượng sao cho chạm cắt lỗ thì mất 2% số dư. Có thể bật thêm chiều bán (phá đáy sau nhịp tăng).',
- make:makeBreakout,lbl:p=>'giảm '+p.n+' nến'+(p.drop>0?' ≥ '+p.drop+'%':'')+' · phá '+p.m+' nến'+(p.lvl=='c'?' (giá đóng)':'')+' · rủi ro '+p.risk+'% · 1:'+p.rr+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='buy'?(p.side=='both'?' · mua và bán':' · chỉ bán'):''),params:[
+ desc:'Sau một nhịp giảm nhỏ (vài nến, tăng giảm xen kẽ nhưng tổng thể giảm), xuất hiện nến có giá đóng vượt mức cao nhất của mấy nến trước đó: mua ở giá mở nến kế tiếp. Cắt lỗ ở giá thấp nhất của nến breakout, chốt lời bằng 2 lần khoảng cắt lỗ (đổi được). Khối lượng sao cho chạm cắt lỗ thì mất 2% số dư. Bộ lọc cho giao dịch ngắn hạn: chỉ mua khi giá trên EMA 200 (bật sẵn), bỏ tín hiệu có khoảng cắt lỗ quá hẹp, đóng lệnh sau số nến định trước, yêu cầu khối lượng lớn. Có thể bật thêm chiều bán (phá đáy sau nhịp tăng).',
+ make:makeBreakout,lbl:p=>'giảm '+p.n+' nến'+(p.drop>0?' ≥ '+p.drop+'%':'')+' · phá '+p.m+' nến'+(p.lvl=='c'?' (giá đóng)':'')+' · 1:'+p.rr+(p.ema>0?' · EMA'+p.ema:'')+(p.minsl>0?' · cắt lỗ ≥ '+p.minsl+'%':'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến':'')+(p.vol>0?' · KL ≥ '+p.vol+'×':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='buy'?(p.side=='both'?' · mua và bán':' · chỉ bán'):''),params:[
  {k:'side',l:'Chiều giao dịch',t:'sel',o:[['buy','Chỉ mua (phá đỉnh sau nhịp giảm)'],['both','Mua và bán'],['sell','Chỉ bán (phá đáy sau nhịp tăng)']],v:'buy'},
  {k:'n',l:'Số nến của nhịp giảm (trước nến breakout)',v:5},
  {k:'drop',l:'Mức giảm tối thiểu của nhịp giảm (%, 0 = chỉ cần giảm)',v:0},
  {k:'m',l:'Số nến trước đó mà giá đóng phải vượt',v:3},
  {k:'lvl',l:'Mức cần vượt của các nến đó',t:'sel',o:[['h','Giá cao nhất (đỉnh nến)'],['c','Giá đóng cao nhất']],v:'h'},
  {k:'rr',l:'Chốt lời = số lần khoảng cắt lỗ',v:2},
+ {k:'ema',l:'Lọc xu hướng: chỉ mua khi giá trên EMA (số nến, 0 = tắt)',v:200},
+ {k:'minsl',l:'Khoảng cắt lỗ tối thiểu (% giá vào, 0 = không lọc)',v:0},
+ {k:'hold',l:'Thoát theo thời gian: đóng lệnh sau số nến (0 = tắt)',v:0},
+ {k:'vol',l:'Lọc khối lượng: nến breakout ≥ hệ số × trung bình 20 nến (0 = tắt)',v:0},
  {k:'capital',l:'Vốn tài khoản ban đầu',v:10000},
  {k:'risk',l:'Rủi ro mỗi lệnh (% số dư)',v:2},
  {k:'max',l:'Tối đa lệnh mở cùng lúc (0 = không giới hạn)',v:0},
@@ -747,6 +765,10 @@ METHODS.revbo.notes=['Chỉ chạy ở chế độ Tự động với dữ liệ
  'Nến breakout: giá đóng cao hơn giá cao nhất (hoặc giá đóng cao nhất, tùy lựa chọn) của M nến ngay trước nó (mặc định 3). M nến này nằm trong nhịp giảm nếu M ≤ N.',
  'Tín hiệu xét khi nến breakout đã đóng, vào lệnh mua tại giá mở của nến kế tiếp. Nếu giá mở đó đã thấp hơn hoặc bằng mức cắt lỗ thì bỏ tín hiệu.',
  'Cắt lỗ đặt ở giá thấp nhất của nến breakout. Chốt lời = giá vào + hệ số × (giá vào − cắt lỗ), mặc định hệ số 2. Lệnh khớp đúng tại mức cắt lỗ hoặc chốt lời, không tính trượt giá.',
+ 'Lọc xu hướng (bật sẵn, EMA 200 nến): chỉ mua khi giá đóng của nến breakout nằm trên EMA của giá đóng, tức là nhịp giảm nhỏ chỉ là điều chỉnh trong xu hướng tăng. Chiều bán thì giá phải nằm dưới EMA. EMA cần đủ số nến mới có giá trị, nên những nến đầu dữ liệu chưa có tín hiệu. Đặt 0 để tắt. Ở khung M15, EMA 200 ≈ 2 ngày; ở H1 ≈ 8 ngày.',
+ 'Khoảng cắt lỗ tối thiểu: bỏ tín hiệu nếu (giá vào − cắt lỗ) nhỏ hơn mức này tính theo % giá vào. Cắt lỗ quá hẹp làm phí chiếm phần lớn rủi ro; nên đặt ít nhất 3–5 lần “chi phí mỗi lệnh”.',
+ 'Thoát theo thời gian: lệnh giữ đủ số nến (tính cả nến vào lệnh) mà chưa chạm cắt lỗ hay chốt lời thì đóng ở giá đóng của nến cuối cùng đó. Ví dụ 8 ở khung M15 = tối đa 2 giờ. Đặt 0 để tắt.',
+ 'Lọc khối lượng: khối lượng nến breakout phải ít nhất bằng hệ số × khối lượng trung bình 20 nến trước nó (ví dụ 1,5). Cần dữ liệu có cột khối lượng: nến tải từ Binance (mục 1 của Lab và tab Lọc sản phẩm) đã có sẵn; CSV tự nhập cần cột “volume”. Đặt 0 để tắt.',
  'Chiều bán (nếu bật): sau nhịp tăng nhỏ, nến có giá đóng thấp hơn giá thấp nhất (hoặc giá đóng thấp nhất) của M nến trước thì bán ở giá mở nến kế tiếp; cắt lỗ ở giá cao nhất của nến breakout. Cần bán khống (CFD).',
  'Khối lượng = (số dư × % rủi ro) ÷ khoảng cắt lỗ, với số dư = vốn ban đầu + lãi/lỗ đã chốt (lãi kép). Khối lượng không làm tròn theo lô của sàn. Mỗi tín hiệu mở một lệnh mới; dùng “Tối đa lệnh mở” để giới hạn, ví dụ 1 để chỉ giữ một lệnh mỗi lúc.',
  'Trong một nến, giá giả định đi O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Nếu một nến chạm cả cắt lỗ lẫn chốt lời thì kết quả phụ thuộc giả định này; dữ liệu khung nhỏ hơn cho kết quả sát hơn.',
@@ -903,7 +925,7 @@ function rg(){const d=$('rg').value=='d';$('nW').hidden=d;$('fW').hidden=!d;$('t
 function readB(){B.sym=$('sym').value;B.tf=$('tf').value;B.rg=$('rg').value;B.n=parseFloat($('n').value);B.from=$('from').value;B.to=$('to').value;keep()}
 async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});
   if(!r.ok){const t=await r.text().catch(()=>'');throw Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':''))}return await r.json()}catch(x){e=x}}throw e}
-const kl=k=>k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]}));
+const kl=k=>k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));
 function msg(t){const s=$('stat');s.hidden=!t;s.textContent=t||''}
 async function load(){readB();const g=++gen;$('err').textContent='';
  const sym=B.sym,tf=B.tf,base=`/api/v3/klines?symbol=${sym}&interval=${tf}`;let out=[],cut=false;
@@ -929,7 +951,7 @@ async function load(){readB();const g=++gen;$('err').textContent='';
   $('err').textContent='Không tải được dữ liệu. '+(e instanceof TypeError?'Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng. ':'')+'Chi tiết: '+e.message;return}
  $('load').disabled=false;
  /* Điền nến vào ô dữ liệu của Lab rồi đặt lại mô phỏng với phương pháp và thông số đang chọn */
- D('csv').value='time,open,high,low,close\n'+out.map(b=>[ts(b.t),b.o,b.h,b.l,b.c].join(',')).join('\n');
+ D('csv').value='time,open,high,low,close,volume\n'+out.map(b=>[ts(b.t),b.o,b.h,b.l,b.c,b.v].join(',')).join('\n');
  D('mode').value='auto';D('mode').onchange();
  const a=out[0].o,z=out[out.length-1],c=dp(a);let hi=-Infinity,lo=Infinity;for(const b of out){if(b.h>hi)hi=b.h;if(b.l<lo)lo=b.l}
  const ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
@@ -1130,12 +1152,12 @@ window.tlGop={books:()=>DB.books,plan,lq,acct,rnd,name:m=>MS[m].name,
 (()=>{
 const $=id=>document.getElementById('f_'+id),D=id=>document.getElementById(id);
 const REST=['https://data-api.binance.vision','https://api.binance.com'];
-const TFN={'1h':'H1','4h':'H4','1d':'D1'};
+const TFN={'15m':'M15','1h':'H1','4h':'H4','1d':'D1'};
 const NET='Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng.';
 const DEF_LIST='BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT, AVAXUSDT, DOTUSDT, LTCUSDT, TRXUSDT, PAXGUSDT';
 /* Gợi ý cho từng phương pháp: loại sản phẩm hợp và bộ lọc xu hướng mặc định */
 const HINT={
- revbo:{tr:'all',t:'Phương pháp mẫu nến, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm hay có nhịp điều chỉnh giảm ngắn rồi bật lên mạnh (phá đỉnh rõ ràng). Kết quả chạy thử dùng thông số mặc định của Lab.'},
+ revbo:{tr:'all',t:'Phương pháp mẫu nến, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm đang tăng, hay có nhịp điều chỉnh giảm ngắn rồi bật lên mạnh (phá đỉnh rõ ràng). Giao dịch ngắn hạn: thử khung M15 hoặc H1. Kết quả chạy thử dùng thông số mặc định của Lab (lọc EMA 200 bật, chưa tính phí).'},
  buygrid:{tr:'side',t:'Sản phẩm đi ngang, giá dao động lên xuống nhiều lần quanh một vùng (chạm mắc nhiều). Kém khi giá giảm kéo dài vì ôm nhiều lệnh lỗ.'},
  infinity:{tr:'side',t:'Sản phẩm đi ngang, giá cuối gần giá đầu, dao động đều. Kém khi giá giảm sâu kéo dài (hết tiền mặt) hoặc tăng một chiều mạnh (bán hết phần ban đầu sớm).'},
  momentum:{tr:'trend',t:'Sản phẩm có xu hướng rõ, đi một chiều mạnh (lên hoặc xuống). Kém khi giá đi ngang giật qua lại vì số lệnh mỗi mắc tăng dần.'},
@@ -1205,7 +1227,7 @@ async function start(){readF();const g=++run;$('err').textContent='';
  meta={tf:F.tf,n,step,fail:[],tot:L.length};let i=0,done=0;
  const work=async()=>{while(i<L.length&&g===run){const it=L[i++];
   try{const k=await getJ(`/api/v3/klines?symbol=${it.sym}&interval=${meta.tf}&limit=${n}`);if(g!==run)return;
-   const B=k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]})).filter(b=>b.o>0&&b.h>0&&b.l>0&&b.c>0);
+   const B=k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})).filter(b=>b.o>0&&b.h>0&&b.l>0&&b.c>0);
    if(B.length<30)throw Error('chỉ có '+B.length+' nến');
    if(it.vol==null){try{const t=await getJ('/api/v3/ticker/24hr?type=MINI&symbol='+it.sym);it.vol=+t.quoteVolume}catch(e){}}
    if(g!==run)return;const r={sym:it.sym,vol:it.vol,B};calc(r,step);R.push(r)}
@@ -1313,7 +1335,7 @@ function anRender(){const C=$('anC');if(!R.length||!meta){C.hidden=true;return}C
 
 /* ----- Đưa sản phẩm vào Lab mô phỏng với đúng thông số đã chạy thử ----- */
 function toLab(r,k){const p=params(k,meta.step),B=r.B,q=v=>String(v).padStart(2,'0'),ts=t=>{const d=new Date(t);return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes())};
- D('csv').value='time,open,high,low,close\n'+B.map(b=>[ts(b.t),b.o,b.h,b.l,b.c].join(',')).join('\n');
+ D('csv').value='time,open,high,low,close,volume\n'+B.map(b=>[ts(b.t),b.o,b.h,b.l,b.c,b.v].join(',')).join('\n');
  D('mode').value='auto';D('mode').onchange();
  D('method').value=k;D('method').onchange();
  for(const [n,v] of Object.entries(p)){const el=D('p_'+n);if(el)el.value=v}
@@ -1887,7 +1909,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.2';
+const APP_VER='2026-11-29.3';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
