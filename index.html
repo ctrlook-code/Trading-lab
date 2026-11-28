@@ -170,6 +170,11 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 .ctl .row{margin-top:10px}.ctl .row button{flex:1 1 90px;padding:10px 8px}.ctl .st{margin-top:0}
 .spdL{flex:1 1 100%!important;flex-direction:row!important;align-items:center;gap:10px!important}.spdL select{flex:1;padding:9px 8px}
 details.more{margin-top:10px}
+details.pk{margin:0 0 10px}details.pk>summary{color:var(--tx);font-size:14px}
+.cg>span{display:block;font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin:10px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:none;padding:6px 11px;font-size:13px;border-radius:999px;background:var(--bg);color:var(--mu);border:1px solid var(--bd)}
+.chips button.on{background:rgba(79,140,255,.15);color:var(--ac);border-color:var(--ac)}
+button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-template-columns:1fr 1fr}
 .sumS{display:flex;gap:22px;margin-bottom:12px}.sumS div{display:flex;flex-direction:column}.sumS b{font:700 20px/1.2 var(--num)}.sumS span{font-size:11.5px;color:var(--mu)}.sumS .acc{color:var(--ac)}
 .pl{display:flex;flex-direction:column;gap:8px}
 .pc{border:1px solid var(--bd);border-radius:10px;padding:11px 12px;background:var(--bg);cursor:pointer}
@@ -292,13 +297,13 @@ details.more{margin-top:10px}
 </section>
 <section class="card">
 <h2>Bản đồ tương quan</h2>
-<div class="grid">
+<details class="more pk" id="lcpickD"><summary id="lcpickS">Sản phẩm</summary><div class="row" style="margin-top:8px"><button class="s sm" id="lcall">Chọn hết</button><button class="s sm" id="lcnone">Bỏ hết</button></div><div id="lcpick"></div></details>
+<div class="grid g2">
  <label>Khung nến<select id="lctf"></select></label>
  <label>Số nến<select id="lcn"><option value="100">100</option><option value="200">200</option><option value="500">500</option><option value="1000">1000</option></select></label>
 </div>
 <div class="row"><button id="lcgo">Tính tương quan</button></div>
-<details class="more"><summary>Cách đọc bản đồ</summary><p class="cap" style="margin-top:6px">Tương quan giữa từng cặp sản phẩm trong danh sách (xếp theo lĩnh vực), tính trên mức thay đổi giá đóng cửa từ nến này sang nến kế tiếp. Xanh lá: cùng chiều · đỏ: nghịch chiều · màu càng đậm thì tương quan càng mạnh. Bảng lớn: vuốt ngang/dọc để xem hết, cột và hàng tên sản phẩm được ghim.</p></details>
-<div class="st" id="lcst">Mở tab này để tính tương quan.</div>
+<div class="st" id="lcst" hidden></div>
 <div id="lcw"><table id="lcm"></table></div>
 <div class="cleg" id="lcleg" hidden><span>−1 nghịch chiều</span><i></i><span>+1 cùng chiều</span></div>
 <div class="cap" id="lcinfo" style="margin-top:8px;text-align:center"></div>
@@ -1767,15 +1772,24 @@ function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clien
 function zoom(f){L.view=Math.max(20,Math.min(500,Math.round(L.view*f)));L.cross=-1;paint()}
 
 /* ----- Bản đồ tương quan giữa các sản phẩm trong danh sách ----- */
-const K={tf:'1h',n:500,done:false,busy:false,gen:0,syms:[],M:null,N:null,sel:null};
-try{const v=JSON.parse(localStorage.getItem('tl_corr')||'{}');if(TF.some(t=>t[0]==v.tf))K.tf=v.tf;if([100,200,500,1000].includes(+v.n))K.n=+v.n}catch(e){}
+const K={tf:'1h',n:500,done:false,busy:false,gen:0,syms:[],M:null,N:null,sel:null,pick:['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT'],cache:new Map(),pt:0};
+try{const v=JSON.parse(localStorage.getItem('tl_corr')||'{}');if(TF.some(t=>t[0]==v.tf))K.tf=v.tf;if([100,200,500,1000].includes(+v.n))K.n=+v.n;if(Array.isArray(v.pick))K.pick=v.pick.filter(s=>/^[A-Z0-9]{5,20}$/.test(s))}catch(e){}
 $('lctf').innerHTML=TF.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');$('lctf').value=K.tf;$('lcn').value=K.n;
-const keepK=()=>{try{localStorage.setItem('tl_corr',JSON.stringify({tf:K.tf,n:K.n}))}catch(e){}};
+const keepK=()=>{try{localStorage.setItem('tl_corr',JSON.stringify({tf:K.tf,n:K.n,pick:K.pick}))}catch(e){}};
 const short=s=>s.replace(/USDT$/,'')||s;
 const f2=v=>(v<0?'−':'')+Math.abs(v).toFixed(2).replace('.',',');
 const grp=s=>(SY.find(x=>x[0]==s)||[0,0,'x'])[2],grpName=g=>(LIVE_GR.find(x=>x[0]==g)||[0,0,'Mã khác'])[2];
-/* Danh sách = sản phẩm có sẵn (theo lĩnh vực) + mã khác đang xem */
-const corrSyms=()=>{const a=SY.map(s=>s[0]);if(!a.includes(L.sym))a.push(L.sym);return a};
+/* Danh sách = các mã bạn chọn, xếp theo lĩnh vực; mã ngoài danh sách có sẵn xếp cuối */
+const corrSyms=()=>{const a=SY.map(s=>s[0]).filter(s=>K.pick.includes(s));for(const s of K.pick)if(!a.includes(s))a.push(s);return a};
+/* Chọn sản phẩm: nút bật/tắt theo lĩnh vực; mã khác gồm mã đang xem và mã đã chọn trước đó */
+function renderPick(){const X=[...new Set([L.sym,...K.pick])].filter(s=>!SY.some(x=>x[0]==s)),bt=s=>`<button class="${K.pick.includes(s)?'on':''}" data-s="${s}">${short(s)}</button>`;
+ $('lcpick').innerHTML=LIVE_GR.map(g=>`<div class="cg"><span>${g[1]}</span><div class="chips">${SY.filter(s=>s[2]==g[0]).map(s=>bt(s[0])).join('')}</div></div>`).join('')+(X.length?`<div class="cg"><span>Mã khác</span><div class="chips">${X.map(bt).join('')}</div></div>`:'');
+ const c=corrSyms();$('lcpickS').textContent='Sản phẩm ('+c.length+'): '+(c.length?c.map(short).join(', '):'chưa chọn')}
+/* Đổi lựa chọn thì tính lại sau một chút (dữ liệu đã tải được giữ lại) */
+const pickChanged=()=>{keepK();renderPick();clearTimeout(K.pt);K.pt=setTimeout(()=>{if(!$('tabLive').hidden)corr(true)},700)};
+$('lcpick').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const v=b.dataset.s;K.pick=K.pick.includes(v)?K.pick.filter(x=>x!=v):K.pick.concat(v);pickChanged()};
+$('lcall').onclick=()=>{K.pick=[...new Set([...SY.map(s=>s[0]),...K.pick])];pickChanged()};
+$('lcnone').onclick=()=>{K.pick=[];pickChanged()};
 /* Hệ số tương quan Pearson trên tỷ suất log của giá đóng cửa, ghép theo thời gian mở nến */
 function rets(k){const m=new Map();for(let i=1;i<k.length;i++){const a=k[i-1].c,b=k[i].c;if(a>0&&b>0)m.set(k[i].t,Math.log(b/a))}return m}
 function pear(A,B){let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;const[P,Q]=A.size<=B.size?[A,B]:[B,A];
@@ -1783,18 +1797,22 @@ function pear(A,B){let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;const[P,Q]=A.size<=B.size
  if(n<10)return[NaN,n];const vx=sxx-sx*sx/n,vy=syy-sy*sy/n;if(vx<=0||vy<=0)return[NaN,n];
  return[Math.max(-1,Math.min(1,(sxy-sx*sy/n)/Math.sqrt(vx*vy))),n]}
 function word(r){const a=Math.abs(r);return(a>=.7?'mạnh':a>=.4?'vừa':a>=.2?'yếu':'gần như không có')+(a>=.2?(r>0?', cùng chiều':', nghịch chiều'):'')}
-async function corr(){const g=++K.gen;K.busy=true;K.done=true;K.sel=null;$('lcerr').textContent='';$('lcinfo').textContent='';
- const syms=corrSyms(),tfn=(TF.find(t=>t[0]==K.tf)||[0,K.tf])[1];$('lcst').textContent=`Đang tải ${K.n} nến ${tfn} của ${syms.length} sản phẩm…`;$('lcgo').disabled=true;
- const res=await Promise.all(syms.map(s=>getJ(`/api/v3/klines?symbol=${s}&interval=${K.tf}&limit=${K.n}`).then(k=>k.map(r=>({t:r[0],c:+r[4]})),e=>null)));
- if(g!==K.gen)return;K.busy=false;$('lcgo').disabled=false;
+async function corr(useCache){const g=++K.gen;K.done=true;K.sel=null;$('lcerr').textContent='';$('lcinfo').textContent='';
+ const syms=corrSyms(),tfn=(TF.find(t=>t[0]==K.tf)||[0,K.tf])[1],st=$('lcst');
+ if(syms.length<2){K.busy=false;K.M=null;$('lcm').innerHTML='';$('lcleg').hidden=true;st.hidden=false;st.textContent='Chọn ít nhất 2 sản phẩm để xem tương quan.';return}
+ if(!useCache)K.cache.clear();K.busy=true;
+ const key=s=>s+'|'+K.tf+'|'+K.n,need=syms.filter(s=>!K.cache.has(key(s)));
+ if(need.length){st.hidden=false;st.textContent=`Đang tải ${K.n} nến ${tfn} của ${need.length} sản phẩm…`;$('lcgo').disabled=true}
+ const got=await Promise.all(need.map(s=>getJ(`/api/v3/klines?symbol=${s}&interval=${K.tf}&limit=${K.n}`).then(k=>k.map(r=>({t:r[0],c:+r[4]})),e=>null)));
+ if(g!==K.gen)return;K.busy=false;$('lcgo').disabled=false;need.forEach((s,i)=>{if(got[i])K.cache.set(key(s),got[i])});
+ const res=syms.map(s=>K.cache.get(key(s))||null);
  const ok=[],R=[],bad=[];syms.forEach((s,i)=>{if(res[i]&&res[i].length>11){ok.push(s);R.push(rets(res[i]))}else bad.push(s)});
- if(ok.length<2){K.M=null;$('lcm').innerHTML='';$('lcleg').hidden=true;$('lcst').textContent='Không tính được tương quan.';
+ if(ok.length<2){K.M=null;$('lcm').innerHTML='';$('lcleg').hidden=true;st.hidden=false;st.textContent='Không tính được tương quan.';
   $('lcerr').textContent='Không lấy được đủ dữ liệu từ Binance. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages; nếu không, hãy kiểm tra mạng.';K.done=false;return}
  const n=ok.length,M=[],N=[];for(let i=0;i<n;i++){M.push([]);N.push([])}
  for(let i=0;i<n;i++){M[i][i]=1;N[i][i]=R[i].size;for(let j=i+1;j<n;j++){const[r,c]=pear(R[i],R[j]);M[i][j]=M[j][i]=r;N[i][j]=N[j][i]=c}}
  K.syms=ok;K.M=M;K.N=N;drawM();
- const D=new Date(),p=v=>String(v).padStart(2,'0');
- $('lcst').textContent=`Tương quan ${n} sản phẩm · ${K.n} nến ${tfn} gần nhất · cập nhật lúc ${p(D.getHours())}:${p(D.getMinutes())}. Chạm vào một ô để xem chi tiết.`;
+ st.hidden=true;
  if(bad.length)$('lcerr').textContent='Không lấy được dữ liệu của: '+bad.join(', ')+' (mã không có trên Binance hoặc lỗi mạng), đã bỏ khỏi bản đồ.'}
 function drawM(){const{syms:S2,M,N}=K;if(!M)return;const n=S2.length,gs=S2.map(grp),st=i=>i>0&&gs[i]!=gs[i-1],sl=K.sel||[];
  /* Hàng 1: tên lĩnh vực; hàng 2 (ghim): mã sản phẩm */
@@ -1813,14 +1831,14 @@ $('lcm').onclick=e=>{const td=e.target.closest('td[data-i]');if(!td||!K.M)return
  K.sel=[i,j];drawM();const a=short(K.syms[i]),b=short(K.syms[j]),r=K.M[i][j],ga=grpName(grp(K.syms[i])),gb=grpName(grp(K.syms[j]));
  $('lcinfo').innerHTML=i==j?`${a} với chính nó luôn là 1 · ${K.N[i][j]} nến có dữ liệu.`
   :`<b>${a} – ${b}: <span class="${r>=0?'pos':'neg'}">${f2(r)}</span></b> · tương quan ${word(r)} · tính trên ${K.N[i][j]} nến chung · ${ga==gb?'cùng lĩnh vực '+ga:ga+' với '+gb}.`};
-$('lcgo').onclick=corr;
-$('lctf').onchange=()=>{K.tf=$('lctf').value;keepK();corr()};
-$('lcn').onchange=()=>{K.n=+$('lcn').value;keepK();corr()};
+$('lcgo').onclick=()=>corr(false);renderPick();
+$('lctf').onchange=()=>{K.tf=$('lctf').value;keepK();corr(true)};
+$('lcn').onchange=()=>{K.n=+$('lcn').value;keepK();corr(true)};
 
 /* ----- Nút và chuyển tab ----- */
 $('ltf').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.tf==L.tf)return;L.tf=b.dataset.tf;keep();load()};
-$('lsel').onchange=()=>{L.sym=$('lsel').value;keep();load()};
-const go=()=>{const v=$('lcus').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{5,20}$/.test(v)){$('lerr').textContent='Mã không hợp lệ. Ví dụ: ADAUSDT, DOGEUSDT.';return}L.sym=v;$('lcus').value='';keep();load();if(K.M&&!K.busy&&!K.syms.includes(v))corr()};
+$('lsel').onchange=()=>{L.sym=$('lsel').value;keep();load();renderPick()};
+const go=()=>{const v=$('lcus').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{5,20}$/.test(v)){$('lerr').textContent='Mã không hợp lệ. Ví dụ: ADAUSDT, DOGEUSDT.';return}L.sym=v;$('lcus').value='';keep();load();renderPick()};
 $('lgo').onclick=go;$('lcus').onkeydown=e=>{if(e.key==='Enter')go()};
 $('lzi').onclick=()=>zoom(1/1.4);$('lzo').onclick=()=>zoom(1.4);$('lnow').onclick=()=>{L.off=0;L.cross=-1;paint()};
 function show(t){if(!['lab','gop','loc','gia','bot'].includes(t))t='lab';const live=t==='gia';
@@ -2133,7 +2151,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.9';
+const APP_VER='2026-11-29.10';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
