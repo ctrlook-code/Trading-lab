@@ -10,30 +10,35 @@
 <meta name="theme-color" content="#000000">
 <title>Trading Lab</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#6b7480;--bd:#e1e5ea;--ac:#2563eb;--up:#16a34a;--dn:#dc2626;--wn:#b45309;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--card:#1a1f26;--tx:#e8ebef;--mu:#98a2b0;--bd:#2c333d;--ac:#6ea0ff;--up:#4ade80;--dn:#f87171;--wn:#fbbf24;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#111418;--card:#1a1f26;--tx:#e8ebef;--mu:#98a2b0;--bd:#2c333d;--ac:#6ea0ff;--up:#4ade80;--dn:#f87171;--wn:#fbbf24;color-scheme:dark}
-/* Nền trang màu đen (cả giao diện sáng và tối) để các khung nổi khối; --page/--ptx/--pmu chỉ dùng cho phần nằm trực tiếp trên nền trang */
+/* Giao diện hướng B: luôn tối, khung xám than viền mảnh, nhãn in hoa nhỏ, số dạng chữ đều cột */
+:root{--bg:#0b0d10;--card:#101317;--tx:#e9ecf1;--mu:#858d9a;--bd:#22272e;--ac:#4f8cff;--up:#34c46a;--dn:#f05252;--wn:#f5a524;
+ --num:"SF Mono",ui-monospace,Menlo,"DejaVu Sans Mono",monospace;--tbar:#0a0c0f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Nền trang màu đen để các khung nổi khối; --page/--ptx/--pmu chỉ dùng cho phần nằm trực tiếp trên nền trang */
 :root{--page:#000;--ptx:#f2f4f7;--pmu:#a3acb7}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--page);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:980px;margin:0 auto;padding:12px}
-h1{font-size:20px;margin:6px 0 2px;color:var(--ptx)}
-main>.sub,main>div>.sub{color:var(--pmu)}h2{font-size:15px;margin:0 0 10px}
+body{margin:0;background:var(--page);color:var(--tx);font:15px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:4px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+/* Đầu trang: tên app nhỏ + tên tab đang mở + nhãn trạng thái */
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:12px 2px 14px}
+.hd small{color:var(--pmu);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:26px;margin:2px 0 0;color:var(--ptx);letter-spacing:-.01em;line-height:1.15}
+.chip{flex:none;font-size:12.5px;padding:5px 10px;border-radius:999px;background:#161a20;color:#aeb6c2;font-weight:600;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main>.sub,main>div>.sub{color:var(--pmu);font-size:12.5px;margin:-6px 2px 12px}h2{font-size:15px;margin:0 0 10px}
 .sub{color:var(--mu);font-size:13px;margin:0 0 12px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mu)}
-input,select,textarea{font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px;width:100%;box-sizing:border-box}
+input,select,textarea{font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px;width:100%;box-sizing:border-box}
 textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 14px;background:var(--ac);color:#fff;cursor:pointer}
-button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}
-button.u{background:var(--up);color:#06210f}button.d{background:var(--dn);color:#fff}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 14px;background:var(--ac);color:#fff;cursor:pointer}
+button.s{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+button:disabled{opacity:.5}
+button.u{background:var(--up);color:#04150a}button.d{background:var(--dn);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .row button{flex:1 1 130px}
 .m{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .m div{background:var(--bg);border-radius:8px;padding:8px 10px}
-.m b{display:block;font-size:17px}.m span{font-size:12px;color:var(--mu)}
+.m b{display:block;font:600 16px/1.35 var(--num);margin-top:2px}.m span{font-size:10.5px;color:var(--mu);letter-spacing:.07em;text-transform:uppercase}
 .pos{color:var(--up)}.neg{color:var(--dn)}
 canvas{width:100%;height:200px;display:block}
 .cap{font-size:12px;color:var(--mu);margin:2px 0 8px}
@@ -60,7 +65,7 @@ ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .lr.now span{width:auto;min-width:64px}
 [hidden]{display:none!important}
 /* Thanh báo có bản mới */
-#upd{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:10px;align-items:center;max-width:560px;margin:0 auto;padding:10px 12px;background:var(--card);color:var(--tx);border:1px solid var(--ac);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+#upd{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:10px;align-items:center;max-width:560px;margin:0 auto;padding:10px 12px;background:var(--card);color:var(--tx);border:1px solid var(--ac);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
 #upd span{flex:1}#upd button{flex:none;padding:8px 12px}#upd button.s{border:0}
 /* Trợ lý gộp lệnh */
 .wn{color:var(--wn)}
@@ -77,16 +82,16 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 #tabGop .lr{padding:7px 10px}#tabGop .lr span{width:92px}#tabGop .lr b{flex:1;width:auto}#tabGop .lr em{flex:none;text-align:right;font-weight:600;color:inherit}
 #tabGop .lr em.pos{color:var(--up)}#tabGop .lr em.neg{color:var(--dn)}
 #tabGop .mcard{margin-top:10px;cursor:default}
-.tab{font-size:14px;padding:8px 6px}
 /* Tabs + Giá trực tuyến */
-.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;background:var(--page);padding:8px 0 10px}
-.tab{flex:1;min-height:44px;background:var(--card);color:var(--mu);border:1px solid var(--bd)}
-.tab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;justify-content:center;background:var(--tbar);border-top:1px solid #1b1f25;padding:6px max(6px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-right,0px))}
+.tab{flex:1;max-width:120px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#6d7480;border:0;border-radius:12px;padding:4px 2px;font-size:10.5px;font-weight:600;position:relative}
+.tab svg{width:22px;height:22px;flex:none}.tab span{white-space:nowrap}
+.tab.on{color:var(--ac)}
 .lhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .lsym{font-size:17px;font-weight:700}
 .ldot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mu);margin:0 4px 0 6px;vertical-align:1px}
 .ldot.ok{background:var(--up)}.ldot.warn{background:#f59e0b}.ldot.bad{background:var(--dn)}
-.lpx{text-align:left}.lpx b{font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lpx{text-align:left}.lpx b{font-family:var(--num);font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lpx .cap{margin:0}
 .tfs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px}
 .tfs button{flex:1 1 40px;white-space:nowrap;min-height:40px;padding:8px 6px;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
@@ -101,7 +106,6 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 #lindD{margin-top:10px;border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
 #lindD summary{cursor:pointer;font-weight:600;font-size:14px}
 #lindD .grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px}
-@media (max-width:440px){.tabs{gap:4px}.tab{font-size:13px;padding:6px 3px;line-height:1.25}}
 /* Lọc sản phẩm */
 label.chk{flex-direction:row;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--tx)}
 label.chk input{width:22px;height:22px;flex:none;margin:0}
@@ -140,21 +144,38 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 #tabBot .lg{border-bottom:1px solid var(--bd);padding:8px 2px;font-size:13px}
 #tabBot .lg time{color:var(--mu);font-size:12px;margin-right:6px}#tabBot .lg div{white-space:pre-line;margin-top:2px}
 #tabBot .lg button{margin-top:6px;padding:6px 10px}
-#botT{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;max-width:560px;max-height:60vh;overflow-y:auto;margin:0 auto;padding:12px;background:var(--card);color:var(--tx);border:2px solid var(--wn);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:14px}
+#botT{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:30;max-width:560px;max-height:60vh;overflow-y:auto;margin:0 auto;padding:12px;background:var(--card);color:var(--tx);border:2px solid var(--wn);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:14px}
 #botT b{display:block;margin-bottom:4px}#botT div{white-space:pre-line}#botT .row{margin-top:10px}#botT .row button{flex:1 1 100px;padding:8px 10px}
 /* Giữ tab để kéo đổi vị trí */
 .tab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .12s,box-shadow .12s}
-.tab.hold{transform:scale(1.06);box-shadow:0 6px 16px rgba(0,0,0,.25);position:relative;z-index:2}
+.tab.hold{transform:scale(1.08);background:var(--card);box-shadow:0 6px 16px rgba(0,0,0,.5);z-index:2}
 .tabs.drag .tab:not(.hold){opacity:.75}
-.tab .bd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);margin-left:4px;vertical-align:1px}
-@media (max-width:440px){.tab{font-size:12px;padding:6px 2px}}
+.tab .bd{position:absolute;top:6px;left:calc(50% + 7px);width:8px;height:8px;border-radius:50%;background:var(--up)}
+/* Tab Lab: tóm tắt thiết lập → điều khiển → kết quả nổi bật → các mục bấm để mở */
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:5px 0;font-size:14px}.kv span{color:var(--mu);flex:none}.kv b{text-align:right;font-weight:600;min-width:0}
+.btns{display:flex;gap:8px;margin-top:12px}.btns>button:first-child{flex:1}
+.lbl{display:block;font-size:10.5px;color:var(--mu);letter-spacing:.07em;text-transform:uppercase}
+.big{font:700 32px/1.15 var(--num);letter-spacing:-.01em;margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.hsub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--mu);margin-bottom:10px}
+.pill{font-weight:600;padding:3px 9px;border-radius:999px;background:#161a20;color:var(--tx)}.pill.pos{background:rgba(52,196,106,.12);color:var(--up)}.pill.neg{background:rgba(240,82,82,.12);color:var(--dn)}
+#h_sp{height:64px}
+.k4{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.k4 b{display:block;font:600 17px/1.3 var(--num);margin-top:3px;overflow-wrap:anywhere}
+.list{padding:0;overflow:hidden}.list details+details{border-top:1px solid var(--bd)}
+.list summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px;cursor:pointer;font-size:14.5px;font-weight:600}
+.list summary::-webkit-details-marker{display:none}
+.list summary::after{content:'›';color:var(--mu);font-size:20px;line-height:1;transition:transform .15s}
+.list details[open]>summary::after{transform:rotate(90deg)}
+.list summary i{font-style:normal;font-weight:400;color:var(--mu);font-size:13px;margin-left:auto}
+.list .dc{padding:0 14px 14px;min-width:0}
+.ctl .row{margin-top:10px}.ctl .row button{flex:1 1 90px;padding:10px 8px}.ctl .st{margin-top:0}
+.spdL{flex:1 1 100%!important;flex-direction:row!important;align-items:center;gap:10px!important}.spdL select{flex:1;padding:9px 8px}
+details.more{margin-top:10px}details.more>summary{cursor:pointer;color:var(--ac);font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
 <main>
-<h1>Trading Lab</h1>
-<p class="sub">Mô phỏng phương pháp, trợ lý đặt lệnh trên sàn gộp lệnh, lọc sản phẩm theo phương pháp, giá trực tuyến và robot nhắc lệnh. Giữ một tab rồi kéo để đổi vị trí.</p>
-<nav class="tabs"><button class="tab on" id="tbLab">Lab mô phỏng</button><button class="tab" id="tbGop">Trợ lý gộp lệnh</button><button class="tab" id="tbLoc">Lọc sản phẩm</button><button class="tab" id="tbLive">Giá trực tuyến</button><button class="tab" id="tbBot">Robot nhắc lệnh</button></nav>
+<header class="hd"><div><small>Trading Lab</small><h1 id="ttl">Lab mô phỏng</h1></div><span class="chip" id="tchip" hidden></span></header>
+<nav class="tabs" title="Giữ một tab rồi kéo để đổi vị trí"><button class="tab on" id="tbLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg><span>Lab</span></button><button class="tab" id="tbGop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Gộp lệnh</span></button><button class="tab" id="tbLoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span>Lọc</span></button><button class="tab" id="tbLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Giá</span></button><button class="tab" id="tbBot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span>Robot</span><i class="bd" hidden></i></button></nav>
 
 <div id="tabBot" hidden>
 <p class="sub">Robot theo dõi giá Binance trực tiếp và nhắc bạn khi giá chạm mắc cần đặt lệnh. Robot chỉ nhắc, không tự đặt lệnh, không tự sửa sổ.</p>
@@ -434,8 +455,16 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 </div>
 
 <div id="tabLab">
+<section class="card" id="labSum">
+<div class="kv"><span>Dữ liệu</span><b id="sumData">Chưa có dữ liệu</b></div>
+<div class="kv"><span>Phương pháp</span><b id="sumM"></b></div>
+<div class="btns"><button id="reset">▶ Chạy mô phỏng</button><button class="s" id="setupB">Ẩn thiết lập</button></div>
+<div class="err" id="err"></div>
+</section>
+
+<div id="labSetup">
 <section class="card">
-<h2>1. Dữ liệu giá</h2>
+<h2>Dữ liệu giá</h2>
 <p class="cap" style="margin-top:0">Lấy giá và lịch sử giá từ Binance cho các sản phẩm ở tab “Giá trực tuyến”</p>
 <div class="grid">
  <label>Sản phẩm<select id="b_sym"></select></label>
@@ -453,57 +482,61 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 <label>Hoặc tải file CSV / TXT<input id="file" type="file" accept=".csv,.txt"></label>
 <label>Giá khởi tạo (chế độ bấm tay)<input id="p0" type="number" step="any" placeholder="Bỏ trống = giá đầu của dữ liệu"></label>
 </div>
-<p class="cap" style="margin-top:8px">Dãy giá: các số cách nhau bằng dấu phẩy, khoảng trắng hoặc xuống dòng. CSV nhận diện cột theo tên open, high, low, close, volume (khối lượng, không bắt buộc); không có tiêu đề thì 6 cột = thời gian,O,H,L,C,khối lượng, 5 cột = thời gian,O,H,L,C, 4 cột = O,H,L,C, 1–2 cột = giá đóng cửa. Tải từ Binance ở trên sẽ tự điền nến vào ô này.</p>
+<details class="more"><summary>Định dạng dữ liệu tự nhập</summary><p class="cap" style="margin-top:6px">Dãy giá: các số cách nhau bằng dấu phẩy, khoảng trắng hoặc xuống dòng. CSV nhận diện cột theo tên open, high, low, close, volume (khối lượng, không bắt buộc); không có tiêu đề thì 6 cột = thời gian,O,H,L,C,khối lượng, 5 cột = thời gian,O,H,L,C, 4 cột = O,H,L,C, 1–2 cột = giá đóng cửa. Tải từ Binance ở trên sẽ tự điền nến vào ô này.</p></details>
 </section>
 
 <section class="card">
-<h2>2. Phương pháp và thông số</h2>
+<h2>Phương pháp và thông số</h2>
 <label>Phương pháp<select id="method"></select></label><div class="mcard" id="minfo" style="margin:10px 0;cursor:default"></div>
 <div class="grid" id="params" style="margin-top:10px"></div>
+<label style="margin-top:10px">Chế độ<select id="mode"><option value="auto">Tự động: chạy theo dữ liệu giá</option><option value="man">Bấm tay: lên/xuống từng mắc lưới</option></select></label>
 </section>
+</div>
 
-<section class="card">
-<h2>3. Điều khiển</h2>
-<label>Chế độ<select id="mode"><option value="auto">Tự động: chạy theo dữ liệu giá</option><option value="man">Bấm tay: lên/xuống từng mắc lưới</option></select></label>
-<div class="row"><button id="reset">Đặt lại với thông số này</button></div>
-<div class="row" id="ctA"><button id="play" class="u">▶ Chạy tự động</button><button id="pause" class="s">⏸ Dừng</button><button id="nxt" class="s">⏭ Tiến 1 nến</button>
-<label style="flex:1 1 130px">Tốc độ<select id="spd"><option value="700">Chậm</option><option value="250" selected>Vừa</option><option value="40">Nhanh</option></select></label></div>
+<section class="card ctl" id="labCtl">
+<div class="st" id="stat">Chọn dữ liệu và phương pháp, rồi bấm “▶ Chạy mô phỏng”.</div>
+<div class="row" id="ctA"><button id="play" class="s">▶ Chạy tiếp</button><button id="pause" class="s">⏸ Dừng</button><button id="nxt" class="s">⏭ 1 nến</button>
+<label class="spdL">Tốc độ<select id="spd"><option value="0" selected>Tức thì</option><option value="250">Từng nến · vừa</option><option value="40">Từng nến · nhanh</option><option value="700">Từng nến · chậm</option></select></label></div>
 <div class="row" id="ctM" hidden><button id="up" class="u">▲ Lên 1 mắc lưới</button><button id="dn" class="d">▼ Xuống 1 mắc lưới</button></div>
-<div class="row"><button id="undo" class="s">↶ Hoàn tác</button><button id="save" class="s">Lưu để so sánh</button></div>
-<div class="err" id="err"></div>
-<div class="st" id="stat">Nhập dữ liệu và thông số, rồi bấm “Đặt lại với thông số này” để bắt đầu.</div>
+<div class="row"><button id="undo" class="s">↶ Hoàn tác</button><button id="save" class="s">＋ Lưu để so sánh</button></div>
 </section>
 
-<section class="card" id="res" hidden>
-<h2>4. Kết quả</h2>
-<p class="cap">Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)</p>
+<div id="res" hidden>
+<section class="card">
+<span class="lbl">Tổng lãi/lỗ</span>
+<div class="big" id="h_tot">–</div>
+<div class="hsub"><span class="pill" id="h_pct"></span><span id="h_sub"></span></div>
+<canvas id="h_sp"></canvas>
+</section>
+<section class="card k4" id="h_k4"></section>
+<section class="card list">
+<details id="d_all"><summary>Tất cả số liệu</summary><div class="dc"><div class="m" id="metrics"></div></div></details>
+<details id="d_lad"><summary>Thang giá và lệnh đang mở<i id="d_ladN"></i></summary><div class="dc"><p class="cap">Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)</p>
 <div id="lad" style="margin-bottom:12px"></div>
-<div class="m" id="metrics"></div>
-<p class="cap" style="margin-top:12px">Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)</p>
+<p class="cap" style="margin-top:12px">Lệnh đang mở (Constant Value Grid: lô mua thêm đang giữ)</p>
+<div class="sc" id="open"></div></div></details>
+<details id="d_ch"><summary>Biểu đồ giá và tổng tài sản</summary><div class="dc"><p class="cap">Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)</p>
 <canvas id="c1"></canvas>
 <p class="cap" style="margin-top:12px">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá)</p>
-<canvas id="c2"></canvas>
-<p class="cap" style="margin-top:12px">Lệnh đang mở (Constant Value Grid: lô mua thêm đang giữ)</p>
-<div class="sc" id="open"></div>
-<p class="cap" style="margin-top:12px">Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel)</p>
+<canvas id="c2"></canvas></div></details>
+<details id="d_log"><summary>Nhật ký giao dịch<i id="d_logN"></i></summary><div class="dc"><p class="cap">Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel)</p>
 <div class="row" style="margin-top:0;margin-bottom:8px"><button class="s" id="logx">Hiện nhật ký dạng CSV để sao chép</button></div>
 <textarea id="logcsv" readonly hidden style="margin-bottom:8px"></textarea>
-<div class="sc" id="log" style="max-height:320px;overflow-y:auto"></div>
-<div id="tchWrap" hidden><p class="cap" style="margin-top:12px">Số lần giá chạm mỗi mắc lưới (Lên: giá đi lên tới mắc · Xuống: giá đi xuống tới mắc · không tính lần bắt đầu tại giá khởi tạo)</p><p class="st" id="tchSum"></p><div class="sc" id="tch"></div></div>
+<div class="sc" id="log" style="max-height:320px;overflow-y:auto"></div></div></details>
+<details id="tchWrap" hidden><summary>Số lần giá chạm mỗi mắc lưới</summary><div class="dc"><p class="cap">Số lần giá chạm mỗi mắc lưới (Lên: giá đi lên tới mắc · Xuống: giá đi xuống tới mắc · không tính lần bắt đầu tại giá khởi tạo)</p><p class="st" id="tchSum"></p><div class="sc" id="tch"></div></div></details>
 </section>
+</div>
 
 <section class="card">
-<h2>5. So sánh các kịch bản</h2>
+<h2>So sánh kịch bản</h2>
 <div class="sc"><table id="cmp"><thead><tr><th>Kịch bản</th><th>Đã chốt</th><th>Thả nổi</th><th>Tổng</th><th>Tổng % vốn</th><th>Lãi / vốn chiếm dụng tối đa</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Vốn chiếm dụng tối đa</th><th>Số lần cắt/bán</th></tr></thead><tbody></tbody></table></div>
-<p class="cap" id="cmpEmpty">Chưa có kịch bản nào. Chạy rồi nhấn “Lưu để so sánh”.</p>
-<p class="cap">“Tổng % vốn” = tổng lãi/lỗ chia vốn. Constant Value Grid lấy theo nguồn vốn; PP1: Buy grid chỉ có khi nhập “Vốn tham chiếu”, nếu không sẽ hiện “–”.</p>
-<p class="cap">“Lãi / vốn chiếm dụng tối đa” = tổng lãi/lỗ chia vốn chiếm dụng tối đa, dùng để so các phương pháp với nhau. Dòng “Chỉ giữ sản phẩm” là % thay đổi giá từ đầu đến cuối, sụt giảm tính theo % giá. Danh sách được lưu trên máy này.</p>
-<div class="row"><button class="s" id="clr">Xóa danh sách</button></div>
+<p class="cap" id="cmpEmpty">Chưa có kịch bản nào. Chạy mô phỏng rồi bấm “＋ Lưu để so sánh”.</p>
+<div class="row" style="align-items:center"><button class="s" id="clr" style="flex:none">Xóa danh sách</button></div>
+<details class="more"><summary>Giải thích các cột</summary><p class="cap" style="margin-top:6px">“Tổng % vốn” = tổng lãi/lỗ chia vốn. Constant Value Grid lấy theo nguồn vốn; PP1: Buy grid chỉ có khi nhập “Vốn tham chiếu”, nếu không sẽ hiện “–”.</p><p class="cap" style="margin-top:6px">“Lãi / vốn chiếm dụng tối đa” = tổng lãi/lỗ chia vốn chiếm dụng tối đa, dùng để so các phương pháp với nhau. Dòng “Chỉ giữ sản phẩm” là % thay đổi giá từ đầu đến cuối, sụt giảm tính theo % giá. Danh sách được lưu trên máy này.</p></details>
 </section>
 
-<section class="card">
-<h2 id="notesT">Giả định của phương pháp đang chọn</h2>
-<ul id="notes"></ul>
+<section class="card list">
+<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><ul id="notes"></ul></div></details>
 </section>
 </div>
 </main>
@@ -914,7 +947,7 @@ const COMMON=['Giao dịch spot: không đòn bẩy, không bán khống. Không
 METHODS.buygrid.notes=['Lệnh mua và lệnh cắt đều khớp đúng tại giá mắc lưới.','Mỗi mắc tối đa 1 lệnh. Giá chạm một mắc chưa có lệnh (đi lên hay đi xuống) thì mua 1 lệnh tại mắc đó; tại giá khởi tạo lúc bắt đầu chưa mua.','Quy tắc cắt: khi lệnh ở mắc cao nhất đang lỗ, cắt nó cùng số lệnh thấp nhất (lãi nhiều nhất) ít nhất sao cho tổng lãi/lỗ của nhóm cắt dương, lặp lại đến khi không cắt được nữa.','Không chốt lời riêng từng lệnh và không cắt lỗ theo giá.','Vốn chiếm dụng = tổng giá trị (giá vào × số lượng) các lệnh đang mở. “Vốn tham chiếu” chỉ dùng để tính % sụt giảm.','Chưa xác minh: giới hạn số lệnh hoặc vốn. Thông số “Tối đa lệnh mở” hiện chỉ dừng mua khi đạt giới hạn.'];
 METHODS.infinity.notes=['Số lượng sản phẩm ban đầu = vốn × tỷ lệ ÷ giá khởi tạo, mua tại giá khởi tạo.','Giá giảm một mắc: mua một lô. Giá hồi lên một mắc: bán lô ở mắc ngay phía dưới. Giá tăng trên giá khởi tạo: bán dần phần sản phẩm ban đầu.','Hết tiền mặt: chỉ mua phần còn đủ và dừng mua cho đến khi bán được.','Không có giá trần (giả định, chưa xác nhận).','Vốn chiếm dụng tối đa = phần vốn đã chuyển thành sản phẩm cao nhất (nguồn vốn trừ tiền mặt thấp nhất). “Lãi đã chốt” là lãi của các lô đã bán, phần còn lại là thả nổi.'];
 METHODS.momentum.notes=['Giao dịch CFD: cho phép bán khống (SELL). Chưa tính ký quỹ, đòn bẩy, phí, spread và phí qua đêm. Giả định vốn vô hạn, không giới hạn số lệnh mở.','Lệnh mở và cắt đều khớp đúng tại giá mắc lưới. Giá đi lên tới một mắc: nếu số BUY ở đó đã lớn hơn số SELL thì không mua; nếu chưa thì mua thêm cho số BUY hơn số SELL đúng một lệnh (chưa có gì thì mua 1). Giá đi xuống thì ngược lại với SELL. Mỗi lần giá chạm lại từ hướng ngược, mắc thêm lệnh nên số lệnh mỗi mắc tăng dần cho đến khi cắt toàn bộ.','Thứ tự tại mỗi mắc: xét cắt trước (tổng lãi/lỗ ròng của mọi lệnh đang mở lớn hơn 0 thì cắt toàn bộ), rồi mới áp quy tắc mở lệnh ở trên (sau khi cắt, mắc đó trống nên mở 1 lệnh).','Lúc bắt đầu tại giá khởi tạo chưa mở lệnh. Không chốt lời riêng từng lệnh, không cắt lỗ theo giá.','Vốn chiếm dụng = tổng (giá vào × số lượng) của mọi lệnh BUY và SELL đang mở (giá trị danh nghĩa, chưa bù trừ). “Tổng % vốn” chỉ có khi nhập vốn tham chiếu.','Chưa xác nhận: “tổng lớn hơn 0” hiện hiểu là lãi tối thiểu một khoảng lưới (vì mọi lệnh khớp đúng mắc). Quy tắc “hơn một lệnh” hiểu theo số lệnh. Số lệnh mỗi mắc tăng dần khi giá chạm lại nhiều lần. Tên phương pháp là tên tạm.'];
-function renderNotes(){const m=METHODS[$('method').value];$('notesT').textContent='Giả định · PP'+NO($('method').value)+': '+m.name;$('notes').innerHTML=(m.spot===false?COMMON.slice(1):COMMON).concat(m.notes||[]).map(t=>'<li>'+t+'</li>').join('')}
+function renderNotes(){const m=METHODS[$('method').value];$('notesT').textContent='Cách hoạt động · PP'+NO($('method').value)+': '+m.name.split(' (')[0];$('notes').innerHTML=(m.spot===false?COMMON.slice(1):COMMON).concat(m.notes||[]).map(t=>'<li>'+t+'</li>').join('')}
 
 
 /* ===== Điều khiển ===== */
@@ -932,7 +965,7 @@ function reset(){stop();err();
   S=trackTouch(METHODS[$('method').value].make(p,a));acts=[];di=0;
   dataLabel=man?'bấm tay':bars.length+' nến';view()}
  catch(e){S=null;err(e.message)}}
-function need(){if(!S){err('Hãy bấm “Đặt lại với thông số này” trước.');return false}err();return true}
+function need(){if(!S){err('Hãy bấm “▶ Chạy mô phỏng” trước.');return false}err();return true}
 function move(d){if(!need())return;
  try{const k=Math.round((S.x-S.a)/S.st)+d;S.feed(S.a+k*S.st);acts.push({n:1,b:0});view()}catch(e){err(e.message)}}
 function bar(q){if(!need())return false;
@@ -940,7 +973,10 @@ function bar(q){if(!need())return false;
  try{const b=bars[di++],pts=b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];let n=0;S.cb=di;
   for(const x of pts)if(Math.abs(x-S.x)>1e-12){S.feed(x);n++}
   acts.push({n,b:1});if(!q)view();return true}catch(e){stop();err(e.message);return false}}
-function play(){if(!need())return;stop();timer=setInterval(()=>{const b=Math.max(1,Math.ceil(bars.length/3000));let ok=true;for(let j=0;j<b;j++){ok=bar(true);if(!ok)break}if(S)view();if(!ok)stop()},+$('spd').value)}
+function play(){if(!need())return;stop();
+ /* Tốc độ “Tức thì”: chạy hết dữ liệu còn lại ngay một lần */
+ if(+$('spd').value===0){while(di<bars.length&&bar(true));if(S)view();return}
+ timer=setInterval(()=>{const b=Math.max(1,Math.ceil(bars.length/3000));let ok=true;for(let j=0;j<b;j++){ok=bar(true);if(!ok)break}if(S)view();if(!ok)stop()},+$('spd').value)}
 function undo(){if(!need())return;const A=acts.pop();if(!A){err('Không còn thao tác nào để hoàn tác.');return}
  stop();const pts=S.pr.slice(1,S.pr.length-A.n),pcs=S.pc.slice(1),p=S.p,a=S.a;
  S=trackTouch(METHODS[$('method').value].make(p,a));pts.forEach((x,j)=>{S.cb=pcs[j];S.feed(x)});if(A.b)di--;view()}
@@ -976,7 +1012,7 @@ function view(){
  $('stat').textContent='Giá hiện tại '+fmt(S.x,5)+(S.noLad?' · giá đầu dữ liệu '+fmt(S.a,5):' · mắc lưới '+fmt(Math.round((S.x-S.a)/S.st),0)+' so với giá khởi tạo '+fmt(S.a,5))+($('mode').value=='auto'?' · nến '+di+'/'+bars.length:'');
  const rows=[...S.open].sort((a,b)=>b[0]-a[0]).slice(0,40);
  $('open').innerHTML=S.openHTML?S.openHTML():S.noLot?'<p class="cap">Phương pháp này không tách từng lô. Xem số lượng đang giữ, giá vốn bình quân và tiền mặt ở phần số liệu phía trên.</p>':rows.length?'<table><tr><th>Mắc</th><th>Giá vào</th><th>Thả nổi</th></tr>'+rows.map(([k,P])=>{const f=(S.x-P.e)*(P.d||1)*(P.q||S.p.qty);return`<tr><td>${P.d?(P.d>0?'BUY':'SELL')+' · mắc '+P.k:k}</td><td>${fmt(P.e,5)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>';
- touches();logView();$('res').hidden=false;ladder();charts()}
+ touches();logView();$('res').hidden=false;hero(M);if($('d_lad').open)ladder();if($('d_ch').open)charts()}
 function infRow(k,pv,P){const a=S.a,st=S.st,x=S.x,V=S.V,px=j=>a+j*st,fl=v=>`<i class="${cls(v)}" style="font-style:normal">${fmt(v)}</i>`;let p=[],ini=0;
  if(k==0){p.push('mua '+fmt(V/a)+' SL ở giá này');ini=1}
  if(P)p.push('đã mua ở đây · '+fmt(P.q)+' SL · lãi/lỗ '+fl((x-P.e)*P.q));
@@ -1016,13 +1052,49 @@ function renderCmp(){const F=(v,d)=>v==null?'–':fmt(v,d),P=v=>v==null?'–':fm
  $('cmpEmpty').hidden=saved.length>0;try{localStorage.setItem('tl_saved',JSON.stringify(saved))}catch(e){}}
 
 $('method').innerHTML=Object.entries(METHODS).map(([k,v],i)=>`<option value="${k}">PP${i+1}: ${v.name}</option>`).join('');
+/* ----- Đầu trang: tên tab + nhãn phương pháp (tab Lab) ----- */
+const TABN={lab:'Lab mô phỏng',gop:'Trợ lý gộp lệnh',loc:'Lọc sản phẩm',gia:'Giá trực tuyến',bot:'Robot nhắc lệnh'};let curTab='lab';
+window.tlHdr=t=>{curTab=t;$('ttl').textContent=TABN[t]||'Trading Lab';const c=$('tchip');
+ if(t=='lab'){const k=$('method').value;c.hidden=false;c.textContent='PP'+NO(k)+' · '+METHODS[k].name.split(' (')[0]}else c.hidden=true};
+/* ----- Tóm tắt thiết lập của Lab ----- */
+function setupShow(on){$('labSetup').hidden=!on;$('setupB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập'}
+function labSum(){const k=$('method').value,m=METHODS[k];let p={};try{p=readP()}catch(e){}
+ $('sumM').textContent=m.name.split(' (')[0]+' · '+(m.lbl?m.lbl(p):'lưới '+p.step+(p.mode=='pct'?'%':''));
+ const man=$('mode').value=='man',raw=$('csv').value.trim(),n=S&&bars.length?bars.length:0;
+ $('sumData').textContent=man?'Bấm tay'+(n?' · '+n+' nến':''):window.tlSrc?window.tlSrc+(n?' · '+n+' nến':''):raw?'Dữ liệu tự nhập'+(n?' · '+n+' nến':''):'Chưa có dữ liệu';
+ if(curTab=='lab'&&window.tlHdr)tlHdr('lab')}
+window.tlLabSum=labSum;
+/* Đường tổng tài sản nhỏ trong khung kết quả */
+function spark(cv,d){const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H||d.length<2)return;const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;
+ const g=cv.getContext('2d');g.scale(r,r);const cs=getComputedStyle(document.documentElement),ac=cs.getPropertyValue('--ac').trim();
+ let lo=Infinity,hi=-Infinity;for(const v of d){if(v<lo)lo=v;if(v>hi)hi=v}if(hi==lo){hi+=1;lo-=1}
+ const sp=Math.max(1,Math.floor(d.length/600)),X=i=>i/(d.length-1)*(W-6)+2,Y=v=>3+(H-8)*(1-(v-lo)/(hi-lo));
+ g.beginPath();g.moveTo(X(0),H);for(let i=0;i<d.length;i+=sp)g.lineTo(X(i),Y(d[i]));g.lineTo(X(d.length-1),Y(d[d.length-1]));g.lineTo(X(d.length-1),H);g.closePath();
+ g.globalAlpha=.16;g.fillStyle=ac;g.fill();g.globalAlpha=1;
+ g.beginPath();for(let i=0;i<d.length;i+=sp)i?g.lineTo(X(i),Y(d[i])):g.moveTo(X(i),Y(d[i]));g.lineTo(X(d.length-1),Y(d[d.length-1]));g.strokeStyle=ac;g.lineWidth=2;g.stroke();
+ g.beginPath();g.arc(X(d.length-1),Y(d[d.length-1]),3.5,0,7);g.fillStyle=ac;g.fill()}
+function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
+ $('h_tot').textContent=sg(net);$('h_tot').className='big '+cls(net);
+ const pc=S.p.cap>0?[net/S.p.cap*100,' vốn']:S.maxNot>0?[net/S.maxNot*100,' / vốn chiếm dụng']:null;
+ $('h_pct').hidden=!pc;if(pc){$('h_pct').textContent=(pc[0]>0?'+':'')+fmt(pc[0],2)+'%'+pc[1];$('h_pct').className='pill '+cls(pc[0])}
+ $('h_sub').textContent='đã chốt '+sg(S.real)+' · thả nổi '+sg(S.fl)+($('mode').value=='auto'?' · nến '+di+'/'+bars.length:'');
+ const ex=S.extra?S.extra():[],f=re=>M.concat(ex).find(m=>re.test(m[0]));
+ const K=f(/^Tỷ lệ thắng$/)?[f(/^Sụt giảm tối đa/),f(/^Tỷ lệ thắng$/),f(/^Lệnh đã đóng/),f(/^Số dư tài khoản/)]:[f(/^Sụt giảm tối đa/),f(/^Vốn chiếm dụng tối đa/),M[5],M[7]];
+ $('h_k4').innerHTML=K.filter(Boolean).map(m=>`<div><span class="lbl">${m[0]}</span><b class="${/^Sụt giảm/.test(m[0])&&S.dd>0?'neg':m[2]}">${/^Sụt giảm/.test(m[0])&&S.dd>0?'−':''}${m[1]}</b></div>`).join('');
+ $('d_ladN').textContent=S.open.size?S.open.size+' lệnh':'';$('d_logN').textContent=(S.log||[]).length?fmt(S.log.length,0)+' dòng':'';
+ spark($('h_sp'),S.eq)}
 function renderM(){const m=METHODS[$('method').value];renderNotes();
  $('minfo').innerHTML='<b>PP'+NO($('method').value)+': '+m.name+'</b><small>'+m.tag+'</small><p>'+m.desc+'</p>'}
-$('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('stat').textContent='Đã chọn phương pháp mới. Bấm “Đặt lại với thông số này” để bắt đầu.';renderParams();renderM()};
-curM=$('method').value;renderM();
-$('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('stat').textContent='Bấm “Đặt lại với thông số này” để bắt đầu chế độ mới.'};
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('csv').value=r.result};r.readAsText(f)};
-$('reset').onclick=reset;$('play').onclick=play;$('pause').onclick=stop;$('nxt').onclick=()=>{stop();bar()};
+$('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum()};
+curM=$('method').value;renderM();labSum();
+$('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('stat').textContent='Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.';labSum()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('csv').value=r.result;window.tlSrc=null;labSum()};r.readAsText(f)};
+/* Nút chính: đặt lại với thông số đang chọn rồi chạy (chế độ tự động); thu gọn phần thiết lập */
+$('reset').onclick=()=>{reset();labSum();if(!S)return;setupShow(false);if($('mode').value=='auto')play();scrollTo({top:0,behavior:'smooth'})};
+$('setupB').onclick=()=>setupShow($('labSetup').hidden);
+$('csv').addEventListener('input',()=>{window.tlSrc=null;labSum()});$('params').addEventListener('input',labSum);
+$('d_ch').addEventListener('toggle',()=>{if($('d_ch').open)charts()});$('d_lad').addEventListener('toggle',()=>{if($('d_lad').open&&S)ladder()});
+$('play').onclick=play;$('pause').onclick=stop;$('nxt').onclick=()=>{stop();bar()};
 $('up').onclick=()=>move(1);$('dn').onclick=()=>move(-1);$('undo').onclick=undo;
 $('save').onclick=()=>{if(!need())return;const p=S.p,au=$('mode').value=='auto',lab=au?di+'/'+bars.length+' nến':'bấm tay';
  saved.push(snap(S,'PP'+NO($('method').value)+': '+METHODS[$('method').value].name.split(' (')[0]+' · '+(METHODS[$('method').value].lbl?METHODS[$('method').value].lbl(p):'lưới '+p.step+(p.mode=='pct'?'%':''))+' · '+lab));
@@ -1030,9 +1102,9 @@ $('save').onclick=()=>{if(!need())return;const p=S.p,au=$('mode').value=='auto',
 $('logx').onclick=()=>{if(!need())return;const L=S.log||[];if(!L.length){err('Chưa có giao dịch để xuất.');return}
  const T=$('logcsv');T.hidden=false;T.value=['Bước,Nến,Hành động,Giá,Số lượng,Lãi chốt,Ghi chú'].concat(L.map(e=>[e.i,e.c||'',e.t,e.x,e.q,e.pl??'',e.n||''].map(csvq).join(','))).join('\n');T.focus();T.select()};
 $('clr').onclick=()=>{saved=[];renderCmp()};
-addEventListener('resize',charts);
+addEventListener('resize',()=>{charts();if(S&&!$('res').hidden)spark($('h_sp'),S.eq)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',charts);
-renumSaved();renderParams();renderCmp();
+renumSaved();renderParams();renderCmp();labSum();
 </script>
 
 <script>
@@ -1091,7 +1163,7 @@ async function load(){readB();const g=++gen;$('err').textContent='';
  const ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
  msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+(ch>0?'+':'')+fmt(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+'\nNến cuối có thể chưa đóng (đang chạy).');
  $('stat').style.whiteSpace='pre-line';
- reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy tự động” để chạy. Đổi phương pháp hoặc thông số thì bấm “Đặt lại với thông số này”.'}
+ reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf);if(window.tlLabSum)tlLabSum()}
 $('tf').innerHTML=LIVE_TF.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
 opts();$('tf').value=B.tf;if(!$('tf').value)$('tf').value='1h';$('rg').value=B.rg=='d'?'d':'n';$('n').value=B.n||500;$('from').value=B.from;$('to').value=B.to;rg();
 $('rg').onchange=()=>{rg();readB()};
@@ -1150,7 +1222,7 @@ const MS={
  pp4:{name:'PP4: Buy grid · Mua khi hồi',tag:'Lưới · chỉ mua · spot · mua khi giá tăng',desc:'Như PP1 nhưng giá đi xuống chạm mắc thì không mua. Chỉ mua khi giá đi lên chạm mắc chưa có lệnh. Cách cắt giữ nguyên.',params:'grid'}};
 const PDEF={grid:[{k:'mode',l:'Kiểu khoảng cách lưới',t:'sel',o:[['pct','% của giá khởi tạo'],['abs','Số cố định (đơn vị giá)']],v:'pct'},{k:'step',l:'Khoảng cách lưới',v:1},{k:'qty',l:'Số lượng mỗi lệnh',v:100},{k:'max',l:'Tối đa lệnh mở (0 = không giới hạn)',v:0}],
  cvg:[{k:'mode',l:'Kiểu khoảng cách lưới',t:'sel',o:[['pct','% của giá khởi tạo'],['abs','Số cố định (đơn vị giá)']],v:'pct'},{k:'step',l:'Khoảng cách lưới',v:1},{k:'capital',l:'Nguồn vốn',v:100000000},{k:'split',l:'Tỷ lệ chia cho sản phẩm (%)',v:70}]};
-const COMMON=['Sàn gộp lệnh: bán bất kỳ X đơn vị nào trên sàn cũng như nhau. Sổ ảo ghi lại theo phương pháp lệnh nào đã đóng, lệnh nào còn giữ.','Lệnh gợi ý = số lượng sổ ảo cần có − số lượng thực tế đã khớp, làm tròn theo bước khối lượng. Phần khớp thiếu hoặc phần lẻ do làm tròn sẽ được bù ở lần sau.','Phương pháp chạy theo giá mắc lưới. Giá khớp thật chỉ dùng để tính lãi theo sàn và ghi vào lệnh ảo.','Lãi theo sàn tính bằng giá vốn trung bình như sàn. Lãi theo sổ ảo tính theo từng lệnh ở giá mắc. Hai số khác nhau là bình thường (trượt giá, làm tròn, cách chia lãi).','App chỉ biết những giá bạn nhập. Nếu giá đi qua lại nhiều mắc mà bạn không nhập, app coi như giá đi thẳng từ giá trước tới giá mới.','Hàng về: cộng số phiên làm việc (bỏ thứ 7, chủ nhật), chưa tính ngày lễ. Phương pháp bảo bán mà hàng chưa về đủ thì app báo chờ, không tự đổi quy tắc.','Chỉ giao dịch spot, không bán khống (PP3 Direction Grid không dùng được trên sàn gộp lệnh). Chưa tính phí, thuế.','Dữ liệu lưu trong trình duyệt của máy này. Nên sao lưu thường xuyên. Không phải lời khuyên tài chính.'];
+const COMMON=['Sàn gộp lệnh: bán bất kỳ X đơn vị nào trên sàn cũng như nhau. Sổ ảo ghi lại theo phương pháp lệnh nào đã đóng, lệnh nào còn giữ.','Lệnh gợi ý = số lượng sổ ảo cần có − số lượng thực tế đã khớp, làm tròn theo bước khối lượng. Phần khớp thiếu hoặc phần lẻ do làm tròn sẽ được bù ở lần sau.','Phương pháp chạy theo giá mắc lưới. Giá khớp thật chỉ dùng để tính lãi theo sàn và ghi vào lệnh ảo.','Lãi theo sàn tính bằng giá vốn trung bình như sàn. Lãi theo sổ ảo tính theo từng lệnh ở giá mắc. Hai số khác nhau là bình thường (trượt giá, làm tròn, cách chia lãi).','App chỉ biết những giá bạn nhập. Nếu giá đi qua lại nhiều mắc mà bạn không nhập, app coi như giá đi thẳng từ giá trước tới giá mới.','Hàng về: cộng số phiên làm việc (bỏ thứ 7, chủ nhật), chưa tính ngày lễ. Phương pháp bảo bán mà hàng chưa về đủ thì app báo chờ, không tự đổi quy tắc.','Chỉ giao dịch spot, không bán khống (PP2 Sell grid, PP3 Buy + Sell grid, PP5 Direction Grid, PP7, PP8 không dùng được trên sàn gộp lệnh). Chưa tính phí, thuế.','Dữ liệu lưu trong trình duyệt của máy này. Nên sao lưu thường xuyên. Không phải lời khuyên tài chính.'];
 const MNOTES={pp1:['Mỗi mắc tối đa 1 lệnh. Lúc bắt đầu tại giá khởi tạo chưa mua.','Cắt: lệnh cao nhất đang lỗ thì cắt cùng ít lệnh thấp nhất đang lãi nhất sao cho tổng dương, lặp đến khi hết cắt được. Không chốt lời riêng, không cắt lỗ.'],
  pp2:['Lúc tạo sổ, app báo mua phần sản phẩm ban đầu V ÷ giá khởi tạo.','Giá xuống chạm mắc k: mua lô k. Giá lên chạm mắc j: bán lô j−1. Hết tiền mặt (theo sổ) thì chỉ mua phần còn đủ.','Tiền mặt trong app là tiền mặt theo sổ (giá mắc), có thể lệch nhẹ với tiền thật trên sàn.'],
  pp4:['Giá đi xuống chạm mắc: không mua. Giá đi lên chạm mắc chưa có lệnh: mua 1 lệnh. Lúc bắt đầu chưa mua.','Cắt như PP1, xét ở mọi mắc kể cả khi giá đi xuống.']};
@@ -1475,7 +1547,7 @@ function toLab(r,k){const p=params(k,meta.step),B=r.B,q=v=>String(v).padStart(2,
  D('method').value=k;D('method').onchange();
  for(const [n,v] of Object.entries(p)){const el=D('p_'+n);if(el)el.value=v}
  if(window.tlShow)window.tlShow('lab');reset();
- D('stat').textContent='Đã nạp '+B.length+' nến '+r.sym+' khung '+TFN[meta.tf]+' từ tab Lọc sản phẩm · '+SN(k)+' · lưới '+fmt(meta.step,4)+'%. Bấm “▶ Chạy tự động” để chạy hết, kết quả sẽ khớp với bảng chạy thử.';
+ D('stat').textContent='Đã nạp '+B.length+' nến '+r.sym+' khung '+TFN[meta.tf]+' từ tab Lọc sản phẩm · '+SN(k)+' · lưới '+fmt(meta.step,4)+'%. Bấm “▶ Chạy mô phỏng” (tốc độ “Tức thì”) để chạy hết, kết quả sẽ khớp với bảng chạy thử.';window.tlSrc=r.sym+' · '+TFN[meta.tf];if(window.tlLabSum)tlLabSum();
  scrollTo({top:0})}
 
 /* ----- Sự kiện ----- */
@@ -1740,7 +1812,8 @@ function show(t){if(!['lab','gop','loc','gia','bot'].includes(t))t='lab';const l
  try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}
  try{localStorage.setItem('tl_tab',t)}catch(e){}
  if(live){if(!K.done&&!K.busy)corr();if(!L.started){L.started=true;load()}else{if(!L.ws&&!L.rt)conn(L.gen,0);paint()}}else if(t==='lab'){if(window.tlLabSyms)window.tlLabSyms(L.sym);if(S)charts()}
- if(window.tlBotView)window.tlBotView(t==='bot')}
+ if(window.tlBotView)window.tlBotView(t==='bot');
+ if(window.tlHdr)window.tlHdr(t)}
 window.tlShow=show;
 $('tbLab').onclick=()=>show('lab');$('tbGop').onclick=()=>show('gop');$('tbLoc').onclick=()=>show('loc');$('tbLive').onclick=()=>show('gia');$('tbBot').onclick=()=>show('bot');
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -1907,7 +1980,7 @@ function status(t,c){const S=syms(),now=Date.now();let ok='';
  if(C.on&&R.tgErr)t+=' · Telegram: '+R.tgErr;
  $b('statT').textContent=t;$b('dot').className='ldot '+(c||'');
  $b('on').textContent=C.on?'■ Tắt robot':'▶ Bật robot';$b('on').className=C.on?'x':'';
- const tb=document.getElementById('tbBot');tb.innerHTML='Robot nhắc lệnh'+(C.on?'<i class="bd" style="background:'+(c=='ok'?'var(--up)':c=='bad'?'var(--dn)':'#f59e0b')+'"></i>':'')}
+ const bd=document.querySelector('#tbBot .bd');if(bd){bd.hidden=!C.on;bd.style.background=c=='ok'?'var(--up)':c=='bad'?'var(--dn)':'var(--wn)'}}
 let lsT=0;const lazyStat=()=>{if(lsT)return;lsT=setTimeout(()=>{lsT=0;status()},1000)};
 
 /* ===== Hiển thị các nhắc ===== */
@@ -2044,7 +2117,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.7';
+const APP_VER='2026-11-29.8';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
