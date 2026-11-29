@@ -129,10 +129,9 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 #lcm th{padding:2px 4px;border:0;font-size:11px;color:var(--mu);font-weight:600;text-align:center;background:var(--card)}
 #lcm tr.hs th{position:sticky;top:0;z-index:2}
 #lcm th.r{position:sticky;left:0;z-index:1;box-shadow:3px 0 0 var(--card);text-align:right;padding-right:6px}#lcm tr.hs th.r{z-index:3}
-#lcm th.gh{color:var(--tx);font-size:10.5px;text-align:left;padding:2px 2px 0;border-bottom:2px solid var(--bd)}
 #lcm th.hl{color:var(--ac)}
 #lcm td{width:40px;min-width:38px;height:36px;padding:0;border:0;border-radius:5px;background-clip:padding-box;text-align:center;font-weight:600;cursor:pointer;color:var(--tx)}
-#lcm .g{border-left:6px solid transparent}#lcm tr.gt>*{border-top:6px solid transparent}#lcm th.gh.g{border-left-width:6px}
+#lcm .g{border-left:6px solid transparent}#lcm tr.gt>*{border-top:6px solid transparent}
 #lcm td.w{color:#fff}#lcm td.na{background:var(--bg);color:var(--mu);cursor:default}#lcm td.self{background:var(--bg);color:var(--mu)}
 #lcm td.on{outline:2px solid var(--ac);outline-offset:-1px}
 .cleg{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mu);margin:10px auto 0;max-width:320px}
@@ -1976,9 +1975,8 @@ async function corr(useCache){const g=++K.gen;K.done=true;K.sel=null;$('lcerr').
  st.hidden=true;
  if(bad.length)$('lcerr').textContent='Không lấy được dữ liệu của: '+bad.join(', ')+' (mã không có trên Binance hoặc lỗi mạng), đã bỏ khỏi bản đồ.'}
 function drawM(){const{syms:S2,M,N}=K;if(!M)return;const n=S2.length,gs=S2.map(grp),st=i=>i>0&&gs[i]!=gs[i-1],sl=K.sel||[];
- /* Hàng 1: tên lĩnh vực; hàng 2 (ghim): mã sản phẩm */
- let h='<tr><th class="r"></th>';for(let i=0;i<n;){let c=1;while(i+c<n&&gs[i+c]==gs[i])c++;h+=`<th class="gh${i?' g':''}" colspan="${c}">${grpName(gs[i])}</th>`;i+=c}
- h+='</tr><tr class="hs"><th class="r"></th>'+S2.map((s,j)=>`<th class="${st(j)?'g':''}${sl[1]==j?' hl':''}">${short(s)}</th>`).join('')+'</tr>';
+ /* Hàng đầu (ghim): mã sản phẩm; các nhóm lĩnh vực cách nhau bằng khe trống */
+ let h='<tr class="hs"><th class="r"></th>'+S2.map((s,j)=>`<th class="${st(j)?'g':''}${sl[1]==j?' hl':''}">${short(s)}</th>`).join('')+'</tr>';
  for(let i=0;i<n;i++){h+=`<tr${st(i)?' class="gt"':''}><th class="r${sl[0]==i?' hl':''}">${short(S2[i])}</th>`;
   for(let j=0;j<n;j++){const r=M[i][j],on=sl[0]==i&&sl[1]==j?' on':'',g=st(j)?' g':'';
    if(i==j){h+=`<td class="self${on}${g}" data-i="${i}" data-j="${j}">1</td>`;continue}
@@ -2316,7 +2314,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.17';
+const APP_VER='2026-11-29.18';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
