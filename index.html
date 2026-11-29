@@ -449,8 +449,9 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <details class="more" style="margin-bottom:6px"><summary>Tùy chọn phân tích</summary><div style="margin-top:8px"><div class="grid">
  <label>Số ngày của khung biên độ (N)<input id="f_an_n" type="number" min="2" max="365" step="1" inputmode="numeric"></label>
  <label>Chiều biên độ<select id="f_an_dir"><option value="all">Cả hai chiều</option><option value="up">Chỉ chiều tăng (đáy trước, đỉnh sau)</option></select></label>
- <label>Cách tính một đợt tăng<select id="f_an_wm"><option value="sw">Sóng tăng (theo ngưỡng đảo chiều)</option><option value="cnt">Chuỗi nến tăng liên tiếp (đóng &gt; mở)</option></select></label>
+ <label>Cách tính một sóng<select id="f_an_wm"><option value="sw">Sóng tăng/giảm (theo ngưỡng đảo chiều)</option><option value="cnt">Chuỗi nến tăng/giảm liên tiếp</option></select></label>
  <label id="f_an_wxW">Ngưỡng đảo chiều của sóng (%)<input id="f_an_wx" type="number" step="any" min="0" inputmode="decimal"></label>
+ <label>Ngưỡng ngày giảm mạnh (%)<input id="f_an_dx" type="number" step="any" min="0" inputmode="decimal"></label>
 </div>
 <label class="chk"><input type="checkbox" id="f_an_f"> Chỉ xét sản phẩm đạt bộ lọc </label>
 </div></details>
@@ -1401,7 +1402,7 @@ const HINT={
 /* Mã tiền mặt ổn định: bỏ khỏi danh sách “giao dịch nhiều nhất” */
 const STABLE=/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USDE|PYUSD|USD1|BFUSD|RLUSD|XUSD|AEUR|EUR|EURI|GBP|TRY|BRL|USDS|UST|USTC|PAX|SUSD|GUSD)$/;
 const KEYS=Object.keys(METHODS),NM=k=>'PP'+(KEYS.indexOf(k)+1),SN=k=>NM(k)+': '+METHODS[k].name.split(' (')[0];
-const F={m:'all',src:'top',top:'20',tf:'4h',n:500,step:1,list:DEF_LIST,tr:'all',tc:0,vol:0,sort:'bt',pos:false,all:false,an_n:20,an_dir:'all',an_wm:'sw',an_wx:5,an_f:false};
+const F={m:'all',src:'top',top:'20',tf:'4h',n:500,step:1,list:DEF_LIST,tr:'all',tc:0,vol:0,sort:'bt',pos:false,all:false,an_n:20,an_dir:'all',an_wm:'sw',an_wx:5,an_dx:5,an_f:false};
 try{const v=JSON.parse(localStorage.getItem('tl_loc')||'{}');if(v&&typeof v=='object')Object.assign(F,v)}catch(e){}
 /* Bản cũ bắt chọn phương pháp trước khi lọc: chuyển một lần sang mặc định “Tất cả” */
 if(!F.v2){F.m='all';F.tr='all';F.v2=1}
@@ -1415,10 +1416,10 @@ const stat=t=>{$('stat').textContent=t};
 
 /* ----- Đọc / ghi ô nhập ----- */
 function fill(){$('nM').textContent=KEYS.length;$('m').innerHTML='<option value="all">Tất cả phương pháp</option>'+KEYS.map(k=>`<option value="${k}">${esc(SN(k))}</option>`).join('');
- for(const k of ['m','src','top','tf','n','step','list','tr','tc','vol','sort','an_n','an_dir','an_wm','an_wx'])$(k).value=F[k];
+ for(const k of ['m','src','top','tf','n','step','list','tr','tc','vol','sort','an_n','an_dir','an_wm','an_wx','an_dx'])$(k).value=F[k];
  $('pos').checked=!!F.pos;$('all').checked=!!F.all;$('an_f').checked=!!F.an_f;src();minfo();anW();locSum()}
 function readF(){for(const k of ['m','src','top','tf','list','tr','sort','an_dir','an_wm'])F[k]=$(k).value;
- for(const k of ['n','step','tc','vol','an_n','an_wx'])F[k]=parseFloat($(k).value);F.pos=$('pos').checked;F.all=$('all').checked;F.an_f=$('an_f').checked;keep();locSum()}
+ for(const k of ['n','step','tc','vol','an_n','an_wx','an_dx'])F[k]=parseFloat($(k).value);F.pos=$('pos').checked;F.all=$('all').checked;F.an_f=$('an_f').checked;keep();locSum()}
 function anW(){$('an_wxW').hidden=$('an_wm').value!='sw'}
 function src(){const l=$('src').value=='list';$('listW').hidden=!l;$('topW').hidden=l}
 function minfo(){const k=$('m').value,m=METHODS[k],h=HINT[k];$('minfoD').hidden=!m;if(!m)return;
@@ -1513,68 +1514,81 @@ function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=t
 /* Gộp nến đã tải thành nến ngày (theo ngày UTC, giống nến D1 của Binance) */
 function daysOf(B){const M=[];for(const b of B){const d=Math.floor(b.t/864e5),z=M[M.length-1];
   if(z&&z.d==d){if(b.h>z.h)z.h=b.h;if(b.l<z.l)z.l=b.l;z.c=b.c}else M.push({d,t:b.t,o:b.o,h:b.h,l:b.l,c:b.c})}return M}
-/* Đợt tăng trên nến đã tải. cnt: chuỗi nến đóng > mở liên tiếp. sw: sóng tăng theo giá đóng, bắt đầu ở đáy, kết thúc khi giá đóng giảm ≥ x từ đỉnh */
-function upRuns(B,wm,x){const U=[];
- if(wm=='cnt'){let i0=-1;for(let i=0;i<=B.length;i++){const g=i<B.length&&B[i].c>B[i].o;
-   if(g&&i0<0)i0=i;else if(!g&&i0>=0){U.push({n:i-i0,g:B[i-1].c/B[i0].o-1,t:B[i0].t});i0=-1}}return U}
+/* Đợt tăng và đợt giảm trên nến đã tải.
+   cnt: chuỗi nến tăng (đóng > mở) hoặc nến giảm (đóng < mở) liên tiếp.
+   sw: sóng theo giá đóng; sóng tăng kết thúc khi giá đóng giảm ≥ x từ đỉnh, sóng giảm kết thúc khi giá đóng tăng ≥ x từ đáy */
+function waves(B,wm,x){const U=[],W=[];
+ if(wm=='cnt'){for(const[A,ok]of[[U,b=>b.c>b.o],[W,b=>b.c<b.o]]){let i0=-1;
+   for(let i=0;i<=B.length;i++){const g=i<B.length&&ok(B[i]);if(g&&i0<0)i0=i;else if(!g&&i0>=0){A.push({n:i-i0,g:B[i-1].c/B[i0].o-1});i0=-1}}}
+  return{U,W}}
  const c=B.map(b=>b.c);let dir=0,lo=0,hi=0;
  for(let i=1;i<c.length;i++){
   if(dir>=0&&c[i]>c[hi])hi=i;if(dir<=0&&c[i]<c[lo])lo=i;
-  if(dir==1){if(c[i]<=c[hi]*(1-x)){U.push({n:hi-lo,g:c[hi]/c[lo]-1,t:B[lo].t});dir=-1;lo=i}}
-  else if(dir==-1){if(c[i]>=c[lo]*(1+x)){dir=1;hi=i}}
+  if(dir==1){if(c[i]<=c[hi]*(1-x)){U.push({n:hi-lo,g:c[hi]/c[lo]-1});dir=-1;lo=i}}
+  else if(dir==-1){if(c[i]>=c[lo]*(1+x)){W.push({n:lo-hi,g:c[lo]/c[hi]-1});dir=1;hi=i}}
   else if(c[i]>=c[lo]*(1+x)){dir=1;hi=i}else if(c[i]<=c[hi]*(1-x)){dir=-1;lo=i}}
- if(dir==1&&hi>lo)U.push({n:hi-lo,g:c[hi]/c[lo]-1,t:B[lo].t,on:1});/* sóng đang chạy, chưa kết thúc */
- return U}
+ /* Sóng đang chạy, chưa kết thúc */
+ if(dir==1&&hi>lo)U.push({n:hi-lo,g:c[hi]/c[lo]-1});else if(dir==-1&&lo>hi)W.push({n:lo-hi,g:c[lo]/c[hi]-1});
+ return{U,W}}
+const avgW=A=>A.length?{k:A.length,n:A.reduce((s,u)=>s+u.n,0)/A.length,g:A.reduce((s,u)=>s+u.g,0)/A.length*100}:null;
 function anOf(r,o){const k=JSON.stringify(o);if(r._ak===k)return r._a;
- const D=daysOf(r.B),nd=D.length,N=Math.max(1,Math.min(o.n,nd)),a={nd,N};
- /* Biên độ lớn nhất trong N ngày: (đỉnh − đáy) ÷ đáy, đáy và đỉnh cách nhau dưới N ngày; nếu nhiều cặp cùng biên độ thì lấy cặp gần nhau nhất */
+ const D=daysOf(r.B),nd=D.length,N=Math.max(1,Math.min(o.n,nd)),a={nd,N,tr:trLabel(r.s)};
+ /* Biên độ lớn nhất từng gặp: (đỉnh − đáy) ÷ đáy, đáy và đỉnh cách nhau dưới N ngày; nhiều cặp cùng biên độ thì lấy cặp gần nhau nhất */
  let A=-1,bp=0,bq=0;
  for(let p=0;p<nd;p++)for(let q=Math.max(o.dir=='up'?p:0,p-N+1);q<Math.min(nd,p+N);q++){const v=D[q].h/D[p].l-1;
   if(v>A+1e-12||(v>=A-1e-12&&Math.abs(q-p)<Math.abs(bq-bp))){A=v;bp=p;bq=q}}
- a.amp={v:A*100,dn:Math.abs(bq-bp)+1,lo:D[bp],hi:D[bq],w:bq<bp?'dn':bq>bp?'up':'in'};
- /* Tăng trưởng mỗi ngày theo giá đóng ngày */
+ /* Biên độ thường gặp: trung vị biên độ của mọi khung N ngày liên tiếp (chiều tăng: đáy phải đứng trước đỉnh) */
+ const rg=(p0,p1)=>{let lo=Infinity,hi=0,v=0;for(let i=p0;i<=p1;i++){if(D[i].l<lo)lo=D[i].l;if(D[i].h>hi)hi=D[i].h;if(o.dir=='up')v=Math.max(v,D[i].h/lo-1)}return o.dir=='up'?v:hi/lo-1};
+ const V=[];for(let q=N-1;q<nd;q++)V.push(rg(q-N+1,q));V.sort((x,y)=>x-y);
+ const md=V.length%2?V[(V.length-1)/2]:(V[V.length/2-1]+V[V.length/2])/2;
+ a.amp={v:md*100,mx:A*100,dn:Math.abs(bq-bp)+1,lo:D[bp],hi:D[bq],w:bq<bp?'dn':bq>bp?'up':'in'};
+ /* Thay đổi giá đóng ngày: tăng trưởng, tỷ lệ ngày tăng, ngày tăng/giảm mạnh nhất, số ngày giảm mạnh */
  if(nd>=2){const ch=[];for(let i=1;i<nd;i++)ch.push(D[i].c/D[i-1].c-1);
-  const up=ch.filter(v=>v>0).length;let bi=0;ch.forEach((v,i)=>{if(v>ch[bi])bi=i});
-  a.gr={v:((D[nd-1].c/D[0].c)**(1/(nd-1))-1)*100,m:ch.reduce((s,v)=>s+v,0)/ch.length*100,tot:(D[nd-1].c/D[0].c-1)*100};
-  a.ud={v:up/ch.length*100,up,n:ch.length};
-  a.bd={v:ch[bi]*100,t:D[bi+1].t}}
+  let bi=0,wi=0;ch.forEach((v,i)=>{if(v>ch[bi])bi=i;if(v<ch[wi])wi=i});
+  a.gr={v:((D[nd-1].c/D[0].c)**(1/(nd-1))-1)*100,tot:(D[nd-1].c/D[0].c-1)*100,ud:ch.filter(v=>v>0).length/ch.length*100,bd:ch[bi]*100};
+  a.dw={v:ch.filter(v=>v<=-o.dx/100).length,n:ch.length,w:ch[wi]*100,wt:D[wi+1].t}}
  /* Biên độ trong ngày trung bình */
  {let s=0,mx=0,mt=0;for(const d of D){const v=d.h/d.l-1;s+=v;if(v>mx){mx=v;mt=d.t}}a.dr={v:s/nd*100,mx:mx*100,t:mt}}
+ /* Sụt giảm tối đa (cùng cách tính với thẻ kết quả) và thời gian giá hồi lại đỉnh trước đó */
+ {const B=r.B;let pk=-Infinity,pi=0,dd=0,p0=0,t0=0,pv=0;
+  B.forEach((b,i)=>{for(const y of PTS(b)){if(y>pk){pk=y;pi=i}const v=(pk-y)/pk;if(v>dd){dd=v;p0=pi;t0=i;pv=pk}}});
+  let ri=-1;if(dd>0)for(let i=t0+1;i<B.length;i++)if(B[i].h>=pv){ri=i;break}
+  a.dd={v:dd*100,pt:B[p0].t,tt:B[t0].t,rd:ri<0?null:(B[ri].t-B[p0].t)/864e5,od:(B[B.length-1].t-B[p0].t)/864e5}}
  /* Vị trí giá hiện tại trong biên độ N ngày gần nhất (0% = đáy, 100% = đỉnh) */
  {const W=D.slice(-N),lo=Math.min(...W.map(d=>d.l)),hi=Math.max(...W.map(d=>d.h)),c=D[nd-1].c;
   a.pos={v:hi>lo?(c-lo)/(hi-lo)*100:50,fl:(c/lo-1)*100,fh:(c/hi-1)*100}}
- /* Đợt tăng */
- {const U=upRuns(r.B,o.wm,o.wx/100);if(U.length){const sn=U.reduce((s,u)=>s+u.n,0),sg=U.reduce((s,u)=>s+u.g,0);
-  a.run={n:U.length,av:sn/U.length,mx:Math.max(...U.map(u=>u.n)),g:sg/U.length*100}}}
+ /* Sóng tăng so với sóng giảm */
+ {const{U,W}=waves(r.B,o.wm,o.wx/100),u=avgW(U),d=avgW(W);if(u&&d&&d.g<0)a.wv={u,d,r:u.g/-d.g}}
  r._ak=k;r._a=a;return a}
-/* Các mục phân tích: tiêu đề, giải thích, giá trị xếp hạng, chiều sắp xếp, cách hiện */
-function anCats(o,tf){const T=TFN[tf],dn=n=>n+' ngày',pc=(v,d=2)=>fmt(v,d)+'%',ws={up:'đáy trước, đỉnh sau',dn:'đỉnh trước, đáy sau',in:'trong cùng 1 ngày'};
+/* Các mục phân tích: nhóm, tiêu đề, giải thích, giá trị xếp hạng, chiều sắp xếp, cách hiện */
+function anCats(o,tf){const T=TFN[tf],dn=n=>fmt(n,0)+' ngày',pc=(v,d=2)=>fmt(v,d)+'%',ws={up:'đáy trước, đỉnh sau',dn:'đỉnh trước, đáy sau',in:'trong cùng 1 ngày'},sw=o.wm=='sw';
+ const wv=(x,s)=>(s>0?'+':'−')+pc(Math.abs(x.g),1)+' trong '+fmt(x.n,1)+' nến ('+x.k+(sw?' sóng':' chuỗi')+')';
  return[
- {t:'Biên độ thấp → cao lớn nhất trong '+o.n+' ngày',c:'(Giá cao nhất − giá thấp nhất) ÷ giá thấp nhất, đáy và đỉnh nằm trong cùng một khoảng '+o.n+' ngày'+(o.dir=='up'?', chỉ tính chiều tăng':'')+'. Kèm số ngày ít nhất để đạt biên độ đó.',
-  f:a=>a.amp.v,sh:a=>[pc(a.amp.v),'đạt trong '+dn(a.amp.dn)+' ('+ws[a.amp.w]+')'+(a.amp.w=='dn'?' · đỉnh '+dd2(a.amp.hi.t)+' → đáy '+dd2(a.amp.lo.t):' · đáy '+dd2(a.amp.lo.t)+' → đỉnh '+dd2(a.amp.hi.t))+(a.nd<o.n?' · chỉ có '+dn(a.nd)+' dữ liệu':'')]},
- {t:'Tăng trưởng giá trung bình mỗi ngày',c:'Tăng trưởng kép mỗi ngày theo giá đóng ngày trên toàn bộ dữ liệu: (giá cuối ÷ giá đầu)^(1 ÷ số ngày) − 1.',
-  f:a=>a.gr&&a.gr.v,sh:a=>[pct(a.gr.v,3),'trung bình cộng mỗi ngày '+pct(a.gr.m,3)+' · cả kỳ '+pct(a.gr.tot)+' · '+dn(a.nd)],cl:a=>cls(a.gr.v)},
- {t:'Số nến trung bình của một đợt tăng',c:(o.wm=='sw'?'Sóng tăng: từ đáy đến đỉnh, sóng kết thúc khi giá đóng giảm ≥ '+fmt(o.wx,2)+'% từ đỉnh.':'Chuỗi nến tăng liên tiếp (giá đóng > giá mở).')+' Đếm theo nến '+T+' đã tải.',
-  f:a=>a.run&&a.run.av,sh:a=>[fmt(a.run.av,1)+' nến','dài nhất '+a.run.mx+' nến · '+a.run.n+' đợt · tăng TB '+pc(a.run.g)+' mỗi đợt']},
- {t:'Mức tăng trung bình mỗi đợt tăng',c:'Cùng cách tính đợt tăng như mục trên, lấy trung bình % tăng từ đầu đến cuối mỗi đợt.',
-  f:a=>a.run&&a.run.g,sh:a=>['+'+pc(a.run.g),a.run.n+' đợt · trung bình '+fmt(a.run.av,1)+' nến '+T+' mỗi đợt'],cl:()=>'pos'},
- {t:'Biên độ trong ngày trung bình lớn nhất',c:'Trung bình (cao − thấp) ÷ thấp của từng ngày. Cao thì giá dao động mạnh trong ngày.',
+ {g:'Dao động',t:'Biên độ '+o.n+' ngày thường gặp',c:'Trung vị của biên độ (giá cao nhất − giá thấp nhất) ÷ giá thấp nhất, tính trên mọi khung '+o.n+' ngày liên tiếp'+(o.dir=='up'?', chỉ tính chiều tăng (đáy trước, đỉnh sau)':'')+'. Kèm biên độ lớn nhất từng gặp.',
+  f:a=>a.amp.v,sh:a=>[pc(a.amp.v),'lớn nhất '+pc(a.amp.mx,1)+' trong '+dn(a.amp.dn)+' ('+ws[a.amp.w]+')'+(a.amp.w=='dn'?' · đỉnh '+dd2(a.amp.hi.t)+' → đáy '+dd2(a.amp.lo.t):' · đáy '+dd2(a.amp.lo.t)+' → đỉnh '+dd2(a.amp.hi.t))+(a.nd<o.n?' · chỉ có '+dn(a.nd)+' dữ liệu':'')]},
+ {g:'Dao động',t:'Biên độ trong ngày trung bình',c:'Trung bình (cao − thấp) ÷ thấp của từng ngày. Cao thì giá dao động mạnh trong ngày.',
   f:a=>a.dr.v,sh:a=>[pc(a.dr.v),'ngày dao động mạnh nhất '+pc(a.dr.mx)+' (ngày '+dd2(a.dr.t)+')']},
- {t:'Tỷ lệ ngày tăng cao nhất',c:'Phần trăm số ngày có giá đóng cao hơn giá đóng ngày trước.',
-  f:a=>a.ud&&a.ud.v,sh:a=>[pc(a.ud.v,1),a.ud.up+'/'+a.ud.n+' ngày tăng']},
- {t:'Ngày tăng mạnh nhất',c:'Mức tăng lớn nhất của giá đóng ngày so với giá đóng ngày trước.',
-  f:a=>a.bd&&a.bd.v,sh:a=>[pct(a.bd.v),'ngày '+dd2(a.bd.t)],cl:a=>cls(a.bd.v)},
- {t:'Giá đang gần đáy '+o.n+' ngày nhất',c:'Vị trí giá hiện tại trong biên độ '+o.n+' ngày gần nhất: 0% = đang ở đáy, 100% = đang ở đỉnh. Xếp từ thấp lên cao.',
-  f:a=>a.pos.v,asc:1,sh:a=>[pc(a.pos.v,1),'cao hơn đáy '+pct(a.pos.fl)+' · thấp hơn đỉnh '+pct(a.pos.fh)]}]}
+ {g:'Xu hướng',t:'Tăng trưởng giá trung bình mỗi ngày',c:'Tăng trưởng kép mỗi ngày theo giá đóng ngày: (giá cuối ÷ giá đầu)^(1 ÷ số ngày) − 1.',
+  f:a=>a.gr&&a.gr.v,sh:a=>[pct(a.gr.v,3),'cả kỳ '+pct(a.gr.tot)+' · '+fmt(a.gr.ud,0)+'% số ngày tăng · ngày tăng mạnh nhất '+pct(a.gr.bd)],cl:a=>cls(a.gr.v)},
+ {g:'Xu hướng',t:'Tăng đều nhất',c:'Mức tăng cả kỳ ÷ sụt giảm tối đa. Cao nghĩa là tăng nhiều mà ít bị rơi sâu giữa chừng. Âm nghĩa là cả kỳ giảm.',
+  f:a=>a.gr&&a.gr.tot/Math.max(a.dd.v,.5),sh:a=>[fmt(a.gr.tot/Math.max(a.dd.v,.5),2)+' lần','cả kỳ '+pct(a.gr.tot)+' · sụt giảm tối đa '+pc(a.dd.v,1)],cl:a=>cls(a.gr.tot)},
+ {g:'Xu hướng',t:'Sóng tăng mạnh hơn sóng giảm',c:(sw?'Sóng tăng: từ đáy lên đỉnh; sóng giảm: từ đỉnh xuống đáy; đổi sóng khi giá đóng đi ngược ≥ '+fmt(o.wx,2)+'%.':'Chuỗi nến tăng (đóng > mở) hoặc chuỗi nến giảm (đóng < mở) liên tiếp.')+' Xếp theo mức tăng trung bình mỗi sóng tăng ÷ mức giảm trung bình mỗi sóng giảm. Đếm theo nến '+T+' đã tải.',
+  f:a=>a.wv&&a.wv.r,sh:a=>[fmt(a.wv.r,2)+' lần','tăng TB '+wv(a.wv.u,1)+' · giảm TB '+wv(a.wv.d,-1)],cl:a=>a.wv.r>=1?'pos':'neg'},
+ {g:'Rủi ro',t:'Sụt giảm tối đa thấp nhất',c:'Mức giảm lớn nhất tính từ đỉnh trước đó (giống “Sụt giảm” trên thẻ kết quả), kèm số ngày từ đỉnh đến khi giá hồi lại đỉnh. Xếp từ thấp lên cao.',
+  f:a=>a.dd.v,asc:1,sh:a=>[pc(a.dd.v,1),'đỉnh '+dd2(a.dd.pt)+' → đáy '+dd2(a.dd.tt)+' · '+(a.dd.v<=0?'chưa từng giảm':a.dd.rd!=null?'hồi lại đỉnh sau '+dn(a.dd.rd):'chưa hồi lại đỉnh (đã '+dn(a.dd.od)+')')]},
+ {g:'Rủi ro',t:'Ít ngày giảm mạnh nhất',c:'Số ngày giá đóng giảm từ '+fmt(o.dx,2)+'% trở lên so với ngày trước. Xếp từ ít đến nhiều; bằng nhau thì sản phẩm có ngày giảm mạnh nhất nhẹ hơn đứng trước.',
+  f:a=>a.dw&&a.dw.v-a.dw.w/1e4,asc:1,sh:a=>[a.dw.v+'/'+a.dw.n+' ngày','ngày giảm mạnh nhất '+pct(a.dw.w)+' ('+dd2(a.dw.wt)+')']},
+ {g:'Thời điểm',t:'Giá đang gần đáy '+o.n+' ngày nhất',c:'Vị trí giá hiện tại trong biên độ '+o.n+' ngày gần nhất: 0% = đang ở đáy, 100% = đang ở đỉnh. Xếp từ thấp lên cao. Giá gần đáy mà đang giảm mạnh thì cẩn thận bắt dao rơi.',
+  f:a=>a.pos.v,asc:1,sh:a=>[pc(a.pos.v,1),a.tr+' · cao hơn đáy '+pct(a.pos.fl)+' · thấp hơn đỉnh '+pct(a.pos.fh)]}]}
 function anRender(){const C=$('anC');if(!R.length||!meta){C.hidden=true;return}C.hidden=false;
- const o={n:Math.max(2,Math.min(365,Math.round(F.an_n)||20)),dir:F.an_dir=='up'?'up':'all',wm:F.an_wm=='cnt'?'cnt':'sw',wx:F.an_wx>0?F.an_wx:5};
+ const o={n:Math.max(2,Math.min(365,Math.round(F.an_n)||20)),dir:F.an_dir=='up'?'up':'all',wm:F.an_wm=='cnt'?'cnt':'sw',wx:F.an_wx>0?F.an_wx:5,dx:F.an_dx>0?F.an_dx:5};
  const L=(F.an_f?R.filter(pass):R).map(r=>({r,a:anOf(r,o)}));
  if(!L.length){$('anS').textContent='Không có sản phẩm nào đạt bộ lọc để phân tích. Hãy bỏ chọn “Chỉ xét sản phẩm đạt bộ lọc”.';$('an').innerHTML='';return}
  const nd=Math.max(...L.map(x=>x.a.nd)),B=L.find(x=>x.a.nd==nd).r.B;
  $('anS').innerHTML=esc('Phân tích '+L.length+' sản phẩm · '+nd+' ngày dữ liệu ('+dd2(B[0].t)+' → '+dd2(B[B.length-1].t)+') từ nến '+TFN[meta.tf]+'.')+
   (nd<o.n?' <span class="wn">'+esc('Dữ liệu ngắn hơn '+o.n+' ngày nên biên độ tính trên toàn bộ '+nd+' ngày. Hãy tăng số nến hoặc chọn khung D1 rồi lọc lại.')+'</span>':'');
  $('an').innerHTML=anCats(o,meta.tf).map(c=>{const T=L.filter(x=>{const v=c.f(x.a);return v!=null&&isFinite(v)}).sort((u,v)=>c.asc?c.f(u.a)-c.f(v.a):c.f(v.a)-c.f(u.a)).slice(0,3);
-  return'<div><h3>'+esc(c.t)+'</h3><p class="cap">'+esc(c.c)+'</p><ol>'+(T.length?T.map((x,i)=>{const h=c.sh(x.a);
+  return'<div><span class="lbl">'+esc(c.g)+'</span><h3>'+esc(c.t)+'</h3><p class="cap">'+esc(c.c)+'</p><ol>'+(T.length?T.map((x,i)=>{const h=c.sh(x.a);
    return`<li data-s="${esc(x.r.sym)}" class="${x.r.sym==selSym?'sel':''}"><i>${i+1}</i><span><b>${esc(x.r.sym)}</b><small>${esc(h[1])}</small></span><b class="${c.cl?c.cl(x.a):''}">${esc(h[0])}</b></li>`}).join('')
    :'<li class="no">Chưa đủ dữ liệu.</li>')+'</ol></div>'}).join('')}
 
@@ -1605,7 +1619,7 @@ $('tf').onchange=$('n').onchange=()=>{readF();if(R.length)stat('Khung nến ho�
 $('step').onchange=()=>{readF();if(!R.length||!meta)return;if(!(F.step>0)){$('err').textContent='Khoảng cách lưới phải lớn hơn 0.';return}
  $('err').textContent='';meta.step=F.step;R.forEach(r=>calc(r,F.step));stat('Đã chạy thử lại '+R.length+' sản phẩm với lưới '+fmt(F.step,4)+'% (dùng nến đã tải).');render()};
 $('tb').onclick=e=>{const t=e.target.closest('[data-s]');if(!t)return;selSym=selSym==t.dataset.s?null:t.dataset.s;render();if(selSym)$('detC').scrollIntoView({behavior:'smooth',block:'start'})};
-for(const k of ['an_n','an_wx'])$(k).addEventListener('input',()=>{readF();anRender()});
+for(const k of ['an_n','an_wx','an_dx'])$(k).addEventListener('input',()=>{readF();anRender()});
 for(const k of ['an_dir','an_wm','an_f'])$(k).onchange=()=>{anW();readF();anRender()};
 $('an').onclick=e=>{const t=e.target.closest('li[data-s]');if(!t)return;selSym=t.dataset.s;render();$('detC').scrollIntoView({behavior:'smooth',block:'start'})};
 $('detB').onclick=e=>{const b=e.target.closest('button[data-k]'),r=R.find(x=>x.sym==selSym);if(b&&r)toLab(r,b.dataset.k)};
@@ -2318,7 +2332,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.19';
+const APP_VER='2026-11-29.20';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
