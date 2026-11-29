@@ -154,7 +154,7 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 .tab .bd{position:absolute;top:6px;left:calc(50% + 7px);width:8px;height:8px;border-radius:50%;background:var(--up)}
 /* Tab Lab: tóm tắt thiết lập → điều khiển → kết quả nổi bật → các mục bấm để mở */
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:5px 0;font-size:14px}.kv span{color:var(--mu);flex:none}.kv b{text-align:right;font-weight:600;min-width:0}
-.btns{display:flex;gap:8px;margin-top:12px}.btns>button:first-child{flex:1}#labSum .btns>#setupB:only-child{flex:none;margin-left:auto}
+.btns{display:flex;gap:8px;margin-top:12px}.btns>button:first-child{flex:1}
 .lbl{display:block;font-size:10.5px;color:var(--mu);letter-spacing:.07em;text-transform:uppercase}
 .big{font:700 32px/1.15 var(--num);letter-spacing:-.01em;margin:6px 0 8px;font-variant-numeric:tabular-nums}
 .hsub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--mu);margin-bottom:10px}
@@ -171,7 +171,6 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 .ctl .row{margin-top:10px}.ctl .row button{flex:1 1 90px;padding:10px 8px}.ctl .st{margin-top:0}
 .spdL{flex:1 1 100%!important;flex-direction:row!important;align-items:center;gap:10px!important}.spdL select{flex:1;padding:9px 8px}
 details.more{margin-top:10px}
-.runB{margin:0 0 10px}.runB button{width:100%;padding:14px}
 /* Màn hình chỉ báo kiểu MT5 */
 html.nos,html.nos body{overflow:hidden}
 .sheet{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
@@ -469,13 +468,6 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 </div>
 
 <div id="tabLab">
-<section class="card" id="labSum">
-<div class="kv"><span>Dữ liệu</span><b id="sumData">Chưa có dữ liệu</b></div>
-<div class="kv"><span>Phương pháp</span><b id="sumM"></b></div>
-<div class="btns"><button id="reset">▶ Chạy mô phỏng</button><button class="s" id="setupB">Ẩn thiết lập</button></div>
-<div class="err" id="err"></div>
-</section>
-
 <div id="labSetup">
 <section class="card">
 <h2>Dữ liệu giá</h2>
@@ -505,8 +497,15 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="grid" id="params" style="margin-top:10px"></div>
 <label style="margin-top:10px">Chế độ<select id="mode"><option value="auto">Tự động: chạy theo dữ liệu giá</option><option value="man">Bấm tay: lên/xuống từng mắc lưới</option></select></label>
 </section>
-<div class="runB" id="labRunBot"></div>
 </div>
+
+<section class="card" id="labSum">
+<div class="kv"><span>Dữ liệu</span><b id="sumData">Chưa có dữ liệu</b></div>
+<div class="kv"><span>Phương pháp</span><b id="sumM"></b></div>
+<div class="btns"><button id="reset">▶ Chạy mô phỏng</button><button class="s" id="setupB">Ẩn thiết lập</button></div>
+<div class="err" id="err"></div>
+</section>
+
 
 <section class="card ctl" id="labCtl">
 <div class="st" id="stat">Chọn dữ liệu và phương pháp, rồi bấm “▶ Chạy mô phỏng”.</div>
@@ -1079,8 +1078,7 @@ window.tlHdr=t=>{curTab=t;$('ttl').textContent=TABN[t]||'Trading Lab';const c=$(
  c.textContent=x;c.hidden=!x};
 window.tlHdrRef=()=>tlHdr(curTab);
 /* ----- Tóm tắt thiết lập của Lab ----- */
-function setupShow(on){$('labSetup').hidden=!on;$('setupB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập';
- if(on)$('labRunBot').appendChild($('reset'));else $('setupB').parentNode.insertBefore($('reset'),$('setupB'))}
+function setupShow(on){$('labSetup').hidden=!on;$('setupB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập'}
 function labSum(){const k=$('method').value,m=METHODS[k];let p={};try{p=readP()}catch(e){}
  $('sumM').textContent=m.name.split(' (')[0]+' · '+(m.lbl?m.lbl(p):'lưới '+p.step+(p.mode=='pct'?'%':''));
  const man=$('mode').value=='man',raw=$('csv').value.trim(),n=S&&bars.length?bars.length:0;
@@ -2317,7 +2315,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.15';
+const APP_VER='2026-11-29.16';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
