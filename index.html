@@ -207,6 +207,7 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-temp
 .pc.fade{opacity:.45}.pc.sel{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
 .pc .t{display:flex;align-items:center;gap:8px;min-width:0}.pc .rk{color:var(--mu);font-size:12.5px;min-width:16px}
 .pc .tag{font-size:11.5px;padding:2px 7px;border-radius:6px;background:#161a20;color:var(--mu);white-space:nowrap}
+.pc .pm{margin-left:auto;font-size:12px;font-weight:700;color:var(--ac);white-space:nowrap}.pc .pm+.res{margin-left:6px}
 .pc .res{margin-left:auto;font:700 17px/1.2 var(--num);white-space:nowrap}
 .pc .bar{height:3px;background:var(--bd);border-radius:2px;margin:9px 0 7px 24px;overflow:hidden}.pc .bar i{display:block;height:100%}.pc .bar i.pos{background:var(--up)}.pc .bar i.neg{background:var(--dn)}
 .pc .mt{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;color:var(--mu);margin-left:24px}
@@ -390,12 +391,6 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <div id="f_setup">
 <section class="card">
-<h2>Phương pháp</h2>
-<label>Tìm sản phẩm cho phương pháp<select id="f_m"></select></label>
-<div class="mcard" id="f_minfo" style="margin-top:10px;cursor:default"></div>
-</section>
-
-<section class="card">
 <h2>Sản phẩm và dữ liệu</h2>
 <div class="grid">
  <label>Nguồn danh sách<select id="f_src"><option value="top">Giao dịch nhiều nhất 24 giờ (Binance)</option><option value="list">Danh sách tự nhập</option></select></label>
@@ -411,24 +406,25 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 
 <section class="card" id="f_sumC">
-<div class="kv"><span>Phương pháp</span><b id="f_sumM"></b></div>
 <div class="kv"><span>Dữ liệu</span><b id="f_sumD"></b></div>
 <div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop">Dừng</button><button class="s" id="f_setB">Ẩn thiết lập</button></div>
-<div class="st" id="f_stat">Chọn phương pháp và nguồn sản phẩm rồi bấm “▶ Bắt đầu lọc”.</div>
+<div class="st" id="f_stat">Chọn nguồn sản phẩm rồi bấm “▶ Bắt đầu lọc”. App chạy thử cả <span id="f_nM"></span> phương pháp trên từng sản phẩm.</div>
 <div class="err" id="f_err"></div>
 </section>
 
 <section class="card">
 <h2>Bộ lọc</h2>
+<label>Phương pháp<select id="f_m"></select></label>
+<details class="more" id="f_minfoD" style="margin-bottom:10px"><summary>Về phương pháp này</summary><div class="mcard" id="f_minfo" style="margin-top:8px;cursor:default"></div></details>
 <div class="grid">
  <label>Xu hướng giá<select id="f_tr"><option value="all">Tất cả</option><option value="side">Đi ngang (độ mạnh &lt; 0,7)</option><option value="sideup">Đi ngang hoặc tăng</option><option value="up">Đang tăng (độ mạnh ≥ 0,7)</option><option value="dn">Đang giảm (độ mạnh ≥ 0,7)</option><option value="trend">Có xu hướng rõ, lên hoặc xuống (độ mạnh ≥ 1)</option></select></label>
  <label>Số lần chạm mắc tối thiểu mỗi nến<input id="f_tc" type="number" step="any" min="0" inputmode="decimal"></label>
  <label>Giao dịch 24 giờ tối thiểu (triệu tiền mặt)<input id="f_vol" type="number" step="any" min="0" inputmode="decimal"></label>
  <label>Sắp xếp theo<select id="f_sort"><option value="bt">Kết quả chạy thử (cao → thấp)</option><option value="tc">Số lần chạm mắc mỗi nến</option><option value="vo">Biến động mỗi nến</option><option value="zl">Xu hướng yếu nhất trước</option><option value="zh">Xu hướng mạnh nhất trước</option><option value="vol">Giao dịch 24 giờ</option></select></label>
 </div>
-<label class="chk"><input type="checkbox" id="f_pos"> Chỉ giữ sản phẩm có lãi khi chạy thử phương pháp đang chọn</label>
+<label class="chk"><input type="checkbox" id="f_pos"> Chỉ giữ sản phẩm có lãi khi chạy thử phương pháp đang lọc</label>
 <label class="chk"><input type="checkbox" id="f_all"> Hiện cả sản phẩm không đạt bộ lọc (chữ mờ)</label>
-<p class="cap" style="margin-top:8px">Đổi phương pháp sẽ đặt lại bộ lọc xu hướng theo gợi ý của phương pháp đó. Bộ lọc áp dụng ngay, không cần tải lại.</p>
+<p class="cap" style="margin-top:8px">“Tất cả”: mỗi sản phẩm được xếp theo phương pháp cho kết quả cao nhất của nó. Chọn một phương pháp: các sản phẩm được xếp theo kết quả của phương pháp đó, và bộ lọc xu hướng đặt lại theo gợi ý của phương pháp. Bộ lọc áp dụng ngay, không cần tải lại.</p>
 </section>
 
 <section class="card" id="f_resC" hidden>
@@ -1405,9 +1401,11 @@ const HINT={
 /* Mã tiền mặt ổn định: bỏ khỏi danh sách “giao dịch nhiều nhất” */
 const STABLE=/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USDE|PYUSD|USD1|BFUSD|RLUSD|XUSD|AEUR|EUR|EURI|GBP|TRY|BRL|USDS|UST|USTC|PAX|SUSD|GUSD)$/;
 const KEYS=Object.keys(METHODS),NM=k=>'PP'+(KEYS.indexOf(k)+1),SN=k=>NM(k)+': '+METHODS[k].name.split(' (')[0];
-const F={m:KEYS[0],src:'top',top:'20',tf:'4h',n:500,step:1,list:DEF_LIST,tr:'side',tc:0,vol:0,sort:'bt',pos:false,all:false,an_n:20,an_dir:'all',an_wm:'sw',an_wx:5,an_f:false};
+const F={m:'all',src:'top',top:'20',tf:'4h',n:500,step:1,list:DEF_LIST,tr:'all',tc:0,vol:0,sort:'bt',pos:false,all:false,an_n:20,an_dir:'all',an_wm:'sw',an_wx:5,an_f:false};
 try{const v=JSON.parse(localStorage.getItem('tl_loc')||'{}');if(v&&typeof v=='object')Object.assign(F,v)}catch(e){}
-if(!METHODS[F.m])F.m=KEYS[0];
+/* Bản cũ bắt chọn phương pháp trước khi lọc: chuyển một lần sang mặc định “Tất cả” */
+if(!F.v2){F.m='all';F.tr='all';F.v2=1}
+if(F.m!='all'&&!METHODS[F.m])F.m='all';
 const keep=()=>{try{localStorage.setItem('tl_loc',JSON.stringify(F))}catch(e){}};
 let R=[],selSym=null,run=0,meta=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1416,14 +1414,14 @@ const dd2=t=>{const d=new Date(t),q=v=>String(v).padStart(2,'0');return q(d.getD
 const stat=t=>{$('stat').textContent=t};
 
 /* ----- Đọc / ghi ô nhập ----- */
-function fill(){$('m').innerHTML=KEYS.map(k=>`<option value="${k}">${esc(SN(k))}</option>`).join('');
+function fill(){$('nM').textContent=KEYS.length;$('m').innerHTML='<option value="all">Tất cả phương pháp</option>'+KEYS.map(k=>`<option value="${k}">${esc(SN(k))}</option>`).join('');
  for(const k of ['m','src','top','tf','n','step','list','tr','tc','vol','sort','an_n','an_dir','an_wm','an_wx'])$(k).value=F[k];
  $('pos').checked=!!F.pos;$('all').checked=!!F.all;$('an_f').checked=!!F.an_f;src();minfo();anW();locSum()}
 function readF(){for(const k of ['m','src','top','tf','list','tr','sort','an_dir','an_wm'])F[k]=$(k).value;
  for(const k of ['n','step','tc','vol','an_n','an_wx'])F[k]=parseFloat($(k).value);F.pos=$('pos').checked;F.all=$('all').checked;F.an_f=$('an_f').checked;keep();locSum()}
 function anW(){$('an_wxW').hidden=$('an_wm').value!='sw'}
 function src(){const l=$('src').value=='list';$('listW').hidden=!l;$('topW').hidden=l}
-function minfo(){const k=$('m').value,m=METHODS[k],h=HINT[k];
+function minfo(){const k=$('m').value,m=METHODS[k],h=HINT[k];$('minfoD').hidden=!m;if(!m)return;
  $('minfo').innerHTML='<b>'+esc(SN(k))+'</b><small>'+esc(m.tag)+'</small><p>'+esc(m.desc)+'</p>'+(h?'<p><span style="color:var(--tx);font-weight:600">Sản phẩm hợp:</span> '+esc(h.t)+'</p>':'')}
 
 /* ----- Đặc điểm giá: xu hướng, biến động, số lần chạm mắc, sụt giảm ----- */
@@ -1479,19 +1477,25 @@ function stop(){if(!meta||meta.tot==null){run++;return}run++;stat('Đã dừng. 
 
 /* ----- Bộ lọc, sắp xếp, hiển thị ----- */
 function trOk(s){const u=s.chg>0;switch(F.tr){case'side':return s.z<0.7;case'sideup':return s.z<0.7||u;case'up':return s.z>=0.7&&u;case'dn':return s.z>=0.7&&!u;case'trend':return s.z>=1;default:return true}}
-function pass(r){const b=r.bt[F.m];return trOk(r.s)&&r.s.tc>=(F.tc>0?F.tc:0)&&(!(F.vol>0)||(r.vol!=null&&r.vol>=F.vol*1e6))&&(!F.pos||(b&&b.rc>0))}
-const SK={bt:r=>{const b=r.bt[F.m];return b&&b.rc!=null?b.rc:-Infinity},tc:r=>r.s.tc,vo:r=>r.s.vo,zl:r=>-r.s.z,zh:r=>r.s.z,vol:r=>r.vol??-1};
+/* Phương pháp dùng để xếp hạng một sản phẩm: phương pháp đang lọc, hoặc phương pháp tốt nhất của sản phẩm khi chọn “Tất cả” */
+const mk=r=>F.m=='all'?r.best:F.m,bOf=r=>{const k=mk(r);return k?r.bt[k]:null};
+function pass(r){const b=bOf(r);return trOk(r.s)&&r.s.tc>=(F.tc>0?F.tc:0)&&(!(F.vol>0)||(r.vol!=null&&r.vol>=F.vol*1e6))&&(!F.pos||(b&&b.rc>0))}
+const SK={bt:r=>{const b=bOf(r);return b&&b.rc!=null?b.rc:-Infinity},tc:r=>r.s.tc,vo:r=>r.s.vo,zl:r=>-r.s.z,zh:r=>r.s.z,vol:r=>r.vol??-1};
 function render(){const C=$('resC');if(!R.length){C.hidden=true;$('detC').hidden=true;$('anC').hidden=true;return}C.hidden=false;
- const k=F.m,key=SK[F.sort]||SK.bt,L=R.map(r=>({r,ok:pass(r)})).sort((u,v)=>(v.ok-u.ok)||(key(v.r)-key(u.r))),ok=L.filter(x=>x.ok).length,sh=F.all?L:L.filter(x=>x.ok);
- const bw=R.filter(r=>r.best==k).length;
- $('sum').innerHTML=`<div><b>${R.length}</b><span>đã tải</span></div><div><b class="acc">${ok}</b><span>đạt bộ lọc</span></div><div><b>${bw}</b><span>hợp nhất với ${NM(k)}</span></div>`;
+ const all=F.m=='all',k=F.m,key=SK[F.sort]||SK.bt,L=R.map(r=>({r,ok:pass(r)})).sort((u,v)=>(v.ok-u.ok)||(key(v.r)-key(u.r))),ok=L.filter(x=>x.ok).length,sh=F.all?L:L.filter(x=>x.ok);
+ const bw=all?R.filter(r=>r.best&&r.bt[r.best].rc>0).length:R.filter(r=>r.best==k).length;
+ $('sum').innerHTML=`<div><b>${R.length}</b><span>đã tải</span></div><div><b class="acc">${ok}</b><span>đạt bộ lọc</span></div><div><b>${bw}</b><span>${all?'có phương pháp lãi':NM(k)+' tốt nhất'}</span></div>`;
  const v=x=>x.e?'<span class="wn">lỗi</span>':x.rc==null?'–':`<b class="${cls(x.rc)}">${pct(x.rc)}</b>`;
- let j=0;const mx=Math.max(1e-9,...sh.map(x=>{const b=x.r.bt[k];return b&&b.rc!=null?Math.abs(b.rc):0}));
+ let j=0;const mx=Math.max(1e-9,...sh.map(x=>{const b=bOf(x.r);return b&&b.rc!=null?Math.abs(b.rc):0}));
+ /* Phương pháp đứng sau: thứ nhì (khi “Tất cả”) hoặc phương pháp tốt hơn phương pháp đang lọc */
+ const run2=r=>KEYS.filter(q=>q!=r.best&&r.bt[q].rc!=null).sort((u,v)=>r.bt[v].rc-r.bt[u].rc)[0];
+ const note=r=>{if(!r.best)return'–';if(all){const q=run2(r);return q?'Thứ nhì: '+NM(q)+' '+pct(r.bt[q].rc,1):'–'}
+  return r.best==k?'<span class="pos">'+NM(k)+' là tốt nhất với sản phẩm này</span>':'Tốt hơn: '+NM(r.best)+' '+pct(r.bt[r.best].rc,1)};
  /* Mỗi sản phẩm là một thẻ: hạng, mã, xu hướng, kết quả chạy thử, thanh so sánh, các chỉ số phụ */
- $('tb').innerHTML=sh.length?sh.map(x=>{const r=x.r,s=r.s,b=r.bt[k],rc=b&&b.rc!=null?b.rc:null;
-   return`<div class="pc${x.ok?'':' fade'}${r.sym==selSym?' sel':''}" data-s="${esc(r.sym)}"><div class="t"><span class="rk">${x.ok?++j:'–'}</span><b>${esc(r.sym)}</b><span class="tag">${trLabel(s)}</span><span class="res ${cls(rc||0)}">${b&&b.e?'<span class="wn">lỗi</span>':rc==null?'–':pct(rc)}</span></div>`+
+ $('tb').innerHTML=sh.length?sh.map(x=>{const r=x.r,s=r.s,b=bOf(r),rc=b&&b.rc!=null?b.rc:null;
+   return`<div class="pc${x.ok?'':' fade'}${r.sym==selSym?' sel':''}" data-s="${esc(r.sym)}"><div class="t"><span class="rk">${x.ok?++j:'–'}</span><b>${esc(r.sym)}</b><span class="tag">${trLabel(s)}</span>${all&&r.best?`<span class="pm">${NM(r.best)}</span>`:''}<span class="res ${cls(rc||0)}">${b&&b.e?'<span class="wn">lỗi</span>':rc==null?'–':pct(rc)}</span></div>`+
    `<div class="bar"><i class="${rc<0?'neg':'pos'}" style="width:${rc==null?0:Math.min(100,Math.abs(rc)/mx*100)}%"></i></div>`+
-   `<div class="mt"><span>${r.best?(r.best==k?'★ ':'')+'Hợp nhất '+NM(r.best)+' '+pct(r.bt[r.best].rc,1):'–'}</span><span>Giá ${pct(s.chg)}</span><span>Chạm mắc ${fmt(s.tc,2)}/nến</span><span>Biến động ${fmt(s.vo,2)}%</span><span>Sụt giảm ${fmt(s.dd,1)}%</span>${r.vol!=null&&isFinite(r.vol)?'<span>GD 24h '+fmt(r.vol/1e6,1)+' tr</span>':''}</div></div>`}).join('')
+   `<div class="mt"><span>${note(r)}</span><span>Giá ${pct(s.chg)}</span><span>Chạm mắc ${fmt(s.tc,2)}/nến</span><span>Biến động ${fmt(s.vo,2)}%</span><span>Sụt giảm ${fmt(s.dd,1)}%</span>${r.vol!=null&&isFinite(r.vol)?'<span>GD 24h '+fmt(r.vol/1e6,1)+' tr</span>':''}</div></div>`}).join('')
   :'<p class="st">Không có sản phẩm nào đạt bộ lọc. Hãy nới bộ lọc hoặc bật “Hiện cả sản phẩm không đạt bộ lọc”.</p>';
  $('fail').textContent=meta&&meta.fail.length?'Không tải được: '+meta.fail.join(', '):'';
  detail();anRender()}
@@ -1501,9 +1505,9 @@ function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=t
   .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
  const c=v=>`<td class="${cls(v||0)}">${pct(v)}</td>`;
  $('detTb').innerHTML='<tr><th>Phương pháp</th><th>Tổng lãi/lỗ</th><th>Đã chốt</th><th>Thả nổi</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Số lần cắt/bán</th></tr>'+
-  KEYS.map(k=>{const t=r.bt[k],nm=(k==r.best?'★ ':'')+esc(SN(k)),w=k==F.m?'font-weight:700':'';
+  KEYS.map(k=>{const t=r.bt[k],nm=esc(SN(k))+(k==r.best?' <span class="pos">· tốt nhất</span>':''),w=k==mk(r)?'font-weight:700':'';
    return t.e?`<tr style="${w}"><td>${nm}</td><td colspan="6" class="wn" style="text-align:left">${esc(t.e)}</td></tr>`:`<tr style="${w}"><td>${nm}</td>${c(t.rc)}${c(t.re)}${c(t.fl)}<td>${t.dd==null?'–':fmt(t.dd,2)+'%'}</td><td>${fmt(t.mo,0)}</td><td>${fmt(t.cy,0)}</td></tr>`}).join('');
- $('detB').innerHTML=KEYS.map(k=>`<button class="${k==F.m?'':'s'}" data-k="${k}">Thử ${NM(k)} trong Lab</button>`).join('')}
+ $('detB').innerHTML=KEYS.map(k=>`<button class="${k==mk(r)?'':'s'}" data-k="${k}">Thử ${NM(k)} trong Lab</button>`).join('')}
 
 /* ----- Phân tích giá: xếp hạng 3 sản phẩm đứng đầu theo từng đặc điểm ----- */
 /* Gộp nến đã tải thành nến ngày (theo ngày UTC, giống nến D1 của Binance) */
@@ -1587,14 +1591,14 @@ function toLab(r,k){const p=params(k,meta.step),B=r.B,q=v=>String(v).padStart(2,
 /* ----- Sự kiện ----- */
 /* Tóm tắt thiết lập ở đầu tab; bấm lọc thì thu gọn phần thiết lập */
 function setup(on){$('setup').hidden=!on;$('setB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập'}
-function locSum(){$('sumM').textContent=SN(F.m);
+function locSum(){
  const n=F.src=='list'?[...new Set(String(F.list||'').toUpperCase().split(/[\s,;]+/).filter(Boolean))].length:0;
  $('sumD').textContent=(F.src=='list'?'Tự nhập '+n+' mã':'Top '+F.top+' giao dịch nhiều nhất')+' · '+TFN[F.tf]+' · '+F.n+' nến'+(METHODS[F.m]&&METHODS[F.m].lbl?'':' · lưới '+fmt(F.step,4)+'%');
  if(window.tlHdrRef)tlHdrRef()}
-window.tlChips=window.tlChips||{};tlChips.loc=()=>NM(F.m)+' · '+TFN[F.tf];
+window.tlChips=window.tlChips||{};tlChips.loc=()=>(F.m=='all'?'Tất cả PP':NM(F.m))+' · '+TFN[F.tf];
 $('run').onclick=()=>{setup(false);start()};$('stop').onclick=stop;$('setB').onclick=()=>setup($('setup').hidden);
 $('src').onchange=()=>{src();readF()};
-$('m').onchange=()=>{const h=HINT[$('m').value];if(h)$('tr').value=h.tr;minfo();readF();render()};
+$('m').onchange=()=>{const v=$('m').value,h=HINT[v];$('tr').value=v=='all'?'all':h?h.tr:$('tr').value;minfo();readF();render()};
 for(const k of ['tr','tc','vol','sort','pos','all'])$(k).addEventListener(k=='tc'||k=='vol'?'input':'change',()=>{readF();render()});
 $('list').oninput=readF;$('top').onchange=readF;
 $('tf').onchange=$('n').onchange=()=>{readF();if(R.length)stat('Khung nến hoặc số nến đã đổi: bấm “Bắt đầu lọc” để tải lại dữ liệu.')};
@@ -1607,7 +1611,7 @@ $('an').onclick=e=>{const t=e.target.closest('li[data-s]');if(!t)return;selSym=t
 $('detB').onclick=e=>{const b=e.target.closest('button[data-k]'),r=R.find(x=>x.sym==selSym);if(b&&r)toLab(r,b.dataset.k)};
 $('notes').innerHTML=['Nguồn giá: dữ liệu thị trường công khai của Binance, chỉ đọc giá, không giao dịch. Bản lưu trong claude.ai không lấy được giá, hãy mở bản trên GitHub Pages.',
  '“Chạy thử” = chạy đúng phương pháp như Lab mô phỏng trên các nến đã tải (mỗi nến đi O→L→H→C hoặc O→H→L→C), lưới theo % của giá mở nến đầu tiên, các thông số khác lấy mặc định của Lab. Kết quả = tổng lãi/lỗ (đã chốt + thả nổi) chia vốn chiếm dụng tối đa, giống cột “Lãi / vốn chiếm dụng tối đa” ở Lab. Không tính phí, thuế.',
- '“PP hợp nhất” = phương pháp có kết quả chạy thử cao nhất trên cùng dữ liệu (★ khi trùng phương pháp đang chọn). '+KEYS.filter(k=>METHODS[k].spot===false).map(NM).join(', ')+' là giao dịch CFD (có bán khống), các phương pháp khác là spot.',
+ 'Bấm lọc là app chạy thử mọi phương pháp trên từng sản phẩm. Ô “Phương pháp” trong Bộ lọc chỉ đổi cách xếp hạng: “Tất cả” xếp mỗi sản phẩm theo phương pháp tốt nhất của nó (kèm phương pháp thứ nhì); chọn một phương pháp thì xếp theo kết quả của phương pháp đó, kèm phương pháp khác nếu có kết quả tốt hơn. '+KEYS.filter(k=>METHODS[k].spot===false).map(NM).join(', ')+' là giao dịch CFD (có bán khống), các phương pháp khác là spot.',
  'Độ mạnh xu hướng = |log(giá cuối ÷ giá đầu)| ÷ (độ lệch chuẩn thay đổi giá mỗi nến × √số nến). Giá đi ngẫu nhiên thường cho 0–1. Dưới 0,7: đi ngang · 0,7–1,5: xu hướng nhẹ · từ 1,5: xu hướng mạnh.',
  'Chạm mắc mỗi nến = số lần giá đi qua một mắc lưới chia số nến. Càng cao thì phương pháp lưới càng có nhiều lần mua, bán hoặc cắt. Chỉ số này đổi theo khoảng cách lưới.',
  'Biến động mỗi nến = trung bình (cao − thấp) ÷ giá mở. Sụt giảm giá tối đa = mức giảm lớn nhất tính từ đỉnh trước đó.',
@@ -2314,7 +2318,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.18';
+const APP_VER='2026-11-29.19';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
