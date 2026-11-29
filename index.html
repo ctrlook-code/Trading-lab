@@ -118,7 +118,8 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 #tabLoc .an h3{font-size:14px;margin:0}#tabLoc .an .cap{margin:2px 0 6px}
 #tabLoc .an ol{list-style:none;margin:0;padding:0}
 #tabLoc .an li{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--bd);cursor:pointer}
-#tabLoc .an li>i{font-style:normal;color:var(--mu);width:14px;flex:none}
+#tabLoc .an li>i{font-style:normal;color:var(--mu);min-width:20px;flex:none}
+#tabLoc .an .lbl+ol{margin-top:6px}#tabLoc .an li small b{font-weight:600}#tabLoc .an li small b:not(.pos):not(.neg){color:var(--tx)}
 #tabLoc .an li>span{flex:1;min-width:0}#tabLoc .an li small{display:block;color:var(--mu);font-size:11.5px;line-height:1.35}
 #tabLoc .an li>b{flex:none;font-variant-numeric:tabular-nums}
 #tabLoc .an li.sel{background:rgba(37,99,235,.13);border-radius:6px}
@@ -445,7 +446,8 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <section class="card" id="f_anC" hidden>
 <h2>Phân tích giá</h2>
-<p class="cap" style="margin-top:0">Xếp hạng 3 sản phẩm đứng đầu theo từng đặc điểm giá, tính trên nến đã tải (gộp thành nến ngày theo giờ UTC). Chạm vào một sản phẩm để xem chi tiết.</p>
+<p class="cap" style="margin-top:0">Chọn một tiêu chí để xem thứ hạng của mọi sản phẩm. Chọn một sản phẩm để xem sản phẩm đó đứng hạng mấy ở từng tiêu chí. Tính trên nến đã tải, gộp thành nến ngày theo giờ UTC.</p>
+<div class="grid"><label>Tiêu chí<select id="f_an_c"></select></label><label>Sản phẩm<select id="f_an_p"></select></label></div>
 <details class="more" style="margin-bottom:6px"><summary>Tùy chọn phân tích</summary><div style="margin-top:8px"><div class="grid">
  <label>Số ngày của khung biên độ (N)<input id="f_an_n" type="number" min="2" max="365" step="1" inputmode="numeric"></label>
  <label>Chiều biên độ<select id="f_an_dir"><option value="all">Cả hai chiều</option><option value="up">Chỉ chiều tăng (đáy trước, đỉnh sau)</option></select></label>
@@ -1402,7 +1404,7 @@ const HINT={
 /* Mã tiền mặt ổn định: bỏ khỏi danh sách “giao dịch nhiều nhất” */
 const STABLE=/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USDE|PYUSD|USD1|BFUSD|RLUSD|XUSD|AEUR|EUR|EURI|GBP|TRY|BRL|USDS|UST|USTC|PAX|SUSD|GUSD)$/;
 const KEYS=Object.keys(METHODS),NM=k=>'PP'+(KEYS.indexOf(k)+1),SN=k=>NM(k)+': '+METHODS[k].name.split(' (')[0];
-const F={m:'all',src:'top',top:'20',tf:'4h',n:500,step:1,list:DEF_LIST,tr:'all',tc:0,vol:0,sort:'bt',pos:false,all:false,an_n:20,an_dir:'all',an_wm:'sw',an_wx:5,an_dx:5,an_f:false};
+const F={m:'all',src:'top',top:'20',tf:'4h',n:500,step:1,list:DEF_LIST,tr:'all',tc:0,vol:0,sort:'bt',pos:false,all:false,an_n:20,an_dir:'all',an_wm:'sw',an_wx:5,an_dx:5,an_c:'amp',an_f:false};
 try{const v=JSON.parse(localStorage.getItem('tl_loc')||'{}');if(v&&typeof v=='object')Object.assign(F,v)}catch(e){}
 /* Bản cũ bắt chọn phương pháp trước khi lọc: chuyển một lần sang mặc định “Tất cả” */
 if(!F.v2){F.m='all';F.tr='all';F.v2=1}
@@ -1580,17 +1582,38 @@ function anCats(o,tf){const T=TFN[tf],dn=n=>fmt(n,0)+' ngày',pc=(v,d=2)=>fmt(v,
   f:a=>a.dw&&a.dw.v-a.dw.w/1e4,asc:1,sh:a=>[a.dw.v+'/'+a.dw.n+' ngày','ngày giảm mạnh nhất '+pct(a.dw.w)+' ('+dd2(a.dw.wt)+')']},
  {g:'Thời điểm',t:'Giá đang gần đáy '+o.n+' ngày nhất',c:'Vị trí giá hiện tại trong biên độ '+o.n+' ngày gần nhất: 0% = đang ở đáy, 100% = đang ở đỉnh. Xếp từ thấp lên cao. Giá gần đáy mà đang giảm mạnh thì cẩn thận bắt dao rơi.',
   f:a=>a.pos.v,asc:1,sh:a=>[pc(a.pos.v,1),a.tr+' · cao hơn đáy '+pct(a.pos.fl)+' · thấp hơn đỉnh '+pct(a.pos.fh)]}]}
+/* Mã của từng tiêu chí (theo thứ tự trong anCats), dùng để nhớ tiêu chí đang chọn */
+const AN_IDS=['amp','dr','gr','eq','wv','dd','dw','pos'];
+let anP='';/* Sản phẩm đang chọn ở Phân tích giá */
 function anRender(){const C=$('anC');if(!R.length||!meta){C.hidden=true;return}C.hidden=false;
  const o={n:Math.max(2,Math.min(365,Math.round(F.an_n)||20)),dir:F.an_dir=='up'?'up':'all',wm:F.an_wm=='cnt'?'cnt':'sw',wx:F.an_wx>0?F.an_wx:5,dx:F.an_dx>0?F.an_dx:5};
  const L=(F.an_f?R.filter(pass):R).map(r=>({r,a:anOf(r,o)}));
+ const cats=anCats(o,meta.tf),ci=Math.max(0,AN_IDS.indexOf(F.an_c)),c=cats[ci];
+ /* Ô chọn tiêu chí (theo nhóm) và ô chọn sản phẩm */
+ $('an_c').innerHTML=[...new Set(cats.map(x=>x.g))].map(g=>'<optgroup label="'+esc(g)+'">'+cats.map((x,i)=>x.g==g?`<option value="${AN_IDS[i]}"${i==ci?' selected':''}>${esc(x.t)}</option>`:'').join('')+'</optgroup>').join('');
+ if(anP&&!L.some(x=>x.r.sym==anP))anP='';
+ $('an_p').innerHTML='<option value="">Chưa chọn</option>'+L.map(x=>x.r.sym).sort().map(v=>`<option${v==anP?' selected':''}>${esc(v)}</option>`).join('');
  if(!L.length){$('anS').textContent='Không có sản phẩm nào đạt bộ lọc để phân tích. Hãy bỏ chọn “Chỉ xét sản phẩm đạt bộ lọc”.';$('an').innerHTML='';return}
  const nd=Math.max(...L.map(x=>x.a.nd)),B=L.find(x=>x.a.nd==nd).r.B;
  $('anS').innerHTML=esc('Phân tích '+L.length+' sản phẩm · '+nd+' ngày dữ liệu ('+dd2(B[0].t)+' → '+dd2(B[B.length-1].t)+') từ nến '+TFN[meta.tf]+'.')+
   (nd<o.n?' <span class="wn">'+esc('Dữ liệu ngắn hơn '+o.n+' ngày nên biên độ tính trên toàn bộ '+nd+' ngày. Hãy tăng số nến hoặc chọn khung D1 rồi lọc lại.')+'</span>':'');
- $('an').innerHTML=anCats(o,meta.tf).map(c=>{const T=L.filter(x=>{const v=c.f(x.a);return v!=null&&isFinite(v)}).sort((u,v)=>c.asc?c.f(u.a)-c.f(v.a):c.f(v.a)-c.f(u.a)).slice(0,3);
-  return'<div><span class="lbl">'+esc(c.g)+'</span><h3>'+esc(c.t)+'</h3><p class="cap">'+esc(c.c)+'</p><ol>'+(T.length?T.map((x,i)=>{const h=c.sh(x.a);
-   return`<li data-s="${esc(x.r.sym)}" class="${x.r.sym==selSym?'sel':''}"><i>${i+1}</i><span><b>${esc(x.r.sym)}</b><small>${esc(h[1])}</small></span><b class="${c.cl?c.cl(x.a):''}">${esc(h[0])}</b></li>`}).join('')
-   :'<li class="no">Chưa đủ dữ liệu.</li>')+'</ol></div>'}).join('')}
+ /* Xếp hạng theo một tiêu chí; bằng giá trị thì cùng hạng. Sản phẩm thiếu dữ liệu không xếp hạng */
+ const rank=cat=>{const T=L.filter(x=>{const v=cat.f(x.a);return v!=null&&isFinite(v)}).sort((u,v)=>cat.asc?cat.f(u.a)-cat.f(v.a):cat.f(v.a)-cat.f(u.a)).map(x=>({x,k:0}));
+  T.forEach((e,i)=>{e.k=i&&cat.f(e.x.a)===cat.f(T[i-1].x.a)?T[i-1].k:i+1});return T};
+ let h='';
+ /* Thứ hạng của sản phẩm đang chọn ở từng tiêu chí; chạm một dòng để xem bảng xếp hạng của tiêu chí đó */
+ if(anP){const x0=L.find(x=>x.r.sym==anP);
+  h+='<div><span class="lbl">Thứ hạng của '+esc(anP)+'</span><ol>'+cats.map((cat,i)=>{const T=rank(cat),e=T.find(y=>y.x===x0);
+    if(!e)return`<li data-c="${AN_IDS[i]}"><span>${esc(cat.t)}<small>${esc(cat.g)} · chưa đủ dữ liệu</small></span><b>–</b></li>`;
+    const v=cat.sh(x0.a);
+    return`<li data-c="${AN_IDS[i]}" class="${i==ci?'sel':''}"><span>${esc(cat.t)}<small>${esc(cat.g)} · <b class="${cat.cl?cat.cl(x0.a):''}">${esc(v[0])}</b> · ${esc(v[1])}</small></span><b class="${e.k<=3?'pos':''}">${e.k}/${T.length}</b></li>`}).join('')+
+   '</ol><div class="row"><button class="s" id="f_an_det">Xem chi tiết và chạy thử '+esc(anP)+'</button></div></div>'}
+ /* Bảng xếp hạng đầy đủ của tiêu chí đang chọn */
+ const T=rank(c);
+ h+='<div><span class="lbl">'+esc(c.g)+'</span><h3>'+esc(c.t)+'</h3><p class="cap">'+esc(c.c)+'</p><ol>'+(T.length?T.map(e=>{const x=e.x,v=c.sh(x.a);
+   return`<li data-s="${esc(x.r.sym)}" class="${x.r.sym==anP?'sel':''}"><i>${e.k}</i><span><b>${esc(x.r.sym)}</b><small>${esc(v[1])}</small></span><b class="${c.cl?c.cl(x.a):''}">${esc(v[0])}</b></li>`}).join('')
+  :'<li class="no">Chưa đủ dữ liệu.</li>')+'</ol></div>';
+ $('an').innerHTML=h}
 
 /* ----- Đưa sản phẩm vào Lab mô phỏng với đúng thông số đã chạy thử ----- */
 function toLab(r,k){const p=params(k,meta.step),B=r.B,q=v=>String(v).padStart(2,'0'),ts=t=>{const d=new Date(t);return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes())};
@@ -1618,10 +1641,16 @@ $('list').oninput=readF;$('top').onchange=readF;
 $('tf').onchange=$('n').onchange=()=>{readF();if(R.length)stat('Khung nến hoặc số nến đã đổi: bấm “Bắt đầu lọc” để tải lại dữ liệu.')};
 $('step').onchange=()=>{readF();if(!R.length||!meta)return;if(!(F.step>0)){$('err').textContent='Khoảng cách lưới phải lớn hơn 0.';return}
  $('err').textContent='';meta.step=F.step;R.forEach(r=>calc(r,F.step));stat('Đã chạy thử lại '+R.length+' sản phẩm với lưới '+fmt(F.step,4)+'% (dùng nến đã tải).');render()};
-$('tb').onclick=e=>{const t=e.target.closest('[data-s]');if(!t)return;selSym=selSym==t.dataset.s?null:t.dataset.s;render();if(selSym)$('detC').scrollIntoView({behavior:'smooth',block:'start'})};
+$('tb').onclick=e=>{const t=e.target.closest('[data-s]');if(!t)return;selSym=selSym==t.dataset.s?null:t.dataset.s;if(selSym)anP=selSym;render();if(selSym)$('detC').scrollIntoView({behavior:'smooth',block:'start'})};
 for(const k of ['an_n','an_wx','an_dx'])$(k).addEventListener('input',()=>{readF();anRender()});
 for(const k of ['an_dir','an_wm','an_f'])$(k).onchange=()=>{anW();readF();anRender()};
-$('an').onclick=e=>{const t=e.target.closest('li[data-s]');if(!t)return;selSym=t.dataset.s;render();$('detC').scrollIntoView({behavior:'smooth',block:'start'})};
+/* Phân tích giá: chạm sản phẩm trong bảng xếp hạng để xem thứ hạng của nó; chạm một tiêu chí để xem bảng xếp hạng của tiêu chí đó */
+$('an').onclick=e=>{if(e.target.closest('#f_an_det')){selSym=anP;render();$('detC').scrollIntoView({behavior:'smooth',block:'start'});return}
+ const t=e.target.closest('li[data-s]'),q=e.target.closest('li[data-c]');
+ if(t){anP=anP==t.dataset.s?'':t.dataset.s;anRender();if(anP)$('an_p').scrollIntoView({behavior:'smooth',block:'start'})}
+ else if(q){F.an_c=q.dataset.c;keep();anRender()}};
+$('an_c').onchange=()=>{F.an_c=$('an_c').value;keep();anRender()};
+$('an_p').onchange=()=>{anP=$('an_p').value;anRender()};
 $('detB').onclick=e=>{const b=e.target.closest('button[data-k]'),r=R.find(x=>x.sym==selSym);if(b&&r)toLab(r,b.dataset.k)};
 $('notes').innerHTML=['Nguồn giá: dữ liệu thị trường công khai của Binance, chỉ đọc giá, không giao dịch. Bản lưu trong claude.ai không lấy được giá, hãy mở bản trên GitHub Pages.',
  '“Chạy thử” = chạy đúng phương pháp như Lab mô phỏng trên các nến đã tải (mỗi nến đi O→L→H→C hoặc O→H→L→C), lưới theo % của giá mở nến đầu tiên, các thông số khác lấy mặc định của Lab. Kết quả = tổng lãi/lỗ (đã chốt + thả nổi) chia vốn chiếm dụng tối đa, giống cột “Lãi / vốn chiếm dụng tối đa” ở Lab. Không tính phí, thuế.',
@@ -2332,7 +2361,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.20';
+const APP_VER='2026-11-29.21';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
