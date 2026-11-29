@@ -452,13 +452,15 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <section class="card" id="f_anC" hidden>
 <h2>Phân tích giá</h2>
 <p class="cap" style="margin-top:0">Chọn một tiêu chí để xem thứ hạng của mọi sản phẩm. Chọn một sản phẩm để xem sản phẩm đó đứng hạng mấy ở từng tiêu chí. Tính trên nến đã tải, gộp thành nến ngày theo giờ UTC.</p>
-<div class="grid"><label>Tiêu chí<select id="f_an_c"></select></label><label>Sản phẩm<select id="f_an_p"></select></label></div>
+<div class="grid"><label>Tiêu chí<select id="f_an_c"></select></label><label>Sản phẩm<select id="f_an_p"></select></label>
+ <label>Số ngày N (cho biên độ N ngày và vị trí giá)<input id="f_an_n" type="number" min="2" max="365" step="1" inputmode="numeric"></label></div>
 <details class="more" style="margin-bottom:6px"><summary>Tùy chọn phân tích</summary><div style="margin-top:8px"><div class="grid">
- <label>Số ngày của khung biên độ (N)<input id="f_an_n" type="number" min="2" max="365" step="1" inputmode="numeric"></label>
  <label>Chiều biên độ<select id="f_an_dir"><option value="all">Cả hai chiều</option><option value="up">Chỉ chiều tăng (đáy trước, đỉnh sau)</option></select></label>
  <label>Cách tính một sóng<select id="f_an_wm"><option value="sw">Sóng tăng/giảm (theo ngưỡng đảo chiều)</option><option value="cnt">Chuỗi nến tăng/giảm liên tiếp</option></select></label>
  <label id="f_an_wxW">Ngưỡng đảo chiều của sóng (%)<input id="f_an_wx" type="number" step="any" min="0" inputmode="decimal"></label>
  <label>Ngưỡng ngày giảm mạnh (%)<input id="f_an_dx" type="number" step="any" min="0" inputmode="decimal"></label>
+ <label>Tính tương quan so với<select id="f_an_rm"><option value="avg">Các sản phẩm còn lại trong danh sách</option><option value="sym">Một sản phẩm cụ thể</option></select></label>
+ <label id="f_an_refW">Mã sản phẩm so sánh (theo Binance)<input id="f_an_ref" placeholder="Ví dụ BTCUSDT" autocapitalize="characters" autocomplete="off"></label>
 </div>
 <label class="chk"><input type="checkbox" id="f_an_f"> Chỉ xét sản phẩm đạt bộ lọc </label>
 </div></details>
@@ -1415,11 +1417,12 @@ const HINT={
 /* Mã tiền mặt ổn định: bỏ khỏi danh sách “giao dịch nhiều nhất” */
 const STABLE=/^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|USDE|PYUSD|USD1|BFUSD|RLUSD|XUSD|AEUR|EUR|EURI|GBP|TRY|BRL|USDS|UST|USTC|PAX|SUSD|GUSD)$/;
 const KEYS=Object.keys(METHODS),NM=k=>'PP'+(KEYS.indexOf(k)+1),SN=k=>NM(k)+': '+METHODS[k].name.split(' (')[0];
-const F={m:'all',src:'top',top:'20',tf:'4h',n:500,step:1,list:DEF_LIST,tr:'all',tc:0,vol:0,sort:'bt',pos:false,all:false,an_n:20,an_dir:'all',an_wm:'sw',an_wx:5,an_dx:5,an_c:'amp',an_f:false,ddmax:0,both:false,bst:true};
+const F={m:'all',src:'top',top:'20',tf:'4h',n:500,step:1,list:DEF_LIST,tr:'all',tc:0,vol:0,sort:'bt',pos:false,all:false,an_n:20,an_dir:'all',an_wm:'sw',an_wx:5,an_dx:5,an_c:'amp',an_rm:'avg',an_ref:'BTCUSDT',an_f:false,ddmax:0,both:false,bst:true};
 try{const v=JSON.parse(localStorage.getItem('tl_loc')||'{}');if(v&&typeof v=='object')Object.assign(F,v)}catch(e){}
 /* Bản cũ bắt chọn phương pháp trước khi lọc: chuyển một lần sang mặc định “Tất cả” */
 if(!F.v2){F.m='all';F.tr='all';F.v2=1}
 if(F.m!='all'&&!METHODS[F.m])F.m='all';
+if(F.an_c=='btc')F.an_c='cor';
 const keep=()=>{try{localStorage.setItem('tl_loc',JSON.stringify(F))}catch(e){}};
 let R=[],selSym=null,run=0,meta=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1429,11 +1432,11 @@ const stat=t=>{$('stat').textContent=t};
 
 /* ----- Đọc / ghi ô nhập ----- */
 function fill(){$('nM').textContent=KEYS.length;$('m').innerHTML='<option value="all">Tất cả phương pháp</option>'+KEYS.map(k=>`<option value="${k}">${esc(SN(k))}</option>`).join('');
- for(const k of ['m','src','top','tf','n','step','list','tr','tc','vol','sort','an_n','an_dir','an_wm','an_wx','an_dx'])$(k).value=F[k];
+ for(const k of ['m','src','top','tf','n','step','list','tr','tc','vol','sort','an_n','an_dir','an_wm','an_wx','an_dx','an_rm','an_ref'])$(k).value=F[k];
  $('ddmax').value=F.ddmax;$('pos').checked=!!F.pos;$('all').checked=!!F.all;$('both').checked=!!F.both;$('bst').checked=!!F.bst;$('an_f').checked=!!F.an_f;src();minfo();anW();locSum()}
-function readF(){for(const k of ['m','src','top','tf','list','tr','sort','an_dir','an_wm'])F[k]=$(k).value;
+function readF(){for(const k of ['m','src','top','tf','list','tr','sort','an_dir','an_wm','an_rm','an_ref'])F[k]=$(k).value;F.an_ref=String(F.an_ref).toUpperCase().replace(/[^A-Z0-9]/g,'')||'BTCUSDT';
  for(const k of ['n','step','tc','vol','ddmax','an_n','an_wx','an_dx'])F[k]=parseFloat($(k).value);F.pos=$('pos').checked;F.all=$('all').checked;F.both=$('both').checked;F.bst=$('bst').checked;F.an_f=$('an_f').checked;keep();locSum()}
-function anW(){$('an_wxW').hidden=$('an_wm').value!='sw'}
+function anW(){$('an_wxW').hidden=$('an_wm').value!='sw';$('an_refW').hidden=$('an_rm').value!='sym'}
 function src(){const l=$('src').value=='list';$('listW').hidden=!l;$('topW').hidden=l}
 function minfo(){const k=$('m').value,m=METHODS[k],h=HINT[k];$('minfoD').hidden=!m;if(!m)return;
  $('minfo').innerHTML='<b>'+esc(SN(k))+'</b><small>'+esc(m.tag)+'</small><p>'+esc(m.desc)+'</p>'+(h?'<p><span style="color:var(--tx);font-weight:600">Sản phẩm hợp:</span> '+esc(h.t)+'</p>':'')}
@@ -1466,10 +1469,10 @@ function calc(r,step){r.s=stats(r.B,step);r.bt={};r.h1={};r.h2={};r.gs={};r.best
   r.h1[k]=rc(test(k,B1,step));r.h2[k]=rc(test(k,B2,step));
   /* Mức lưới cho kết quả cao nhất trên toàn bộ dữ liệu */
   if(isGrid(k)){let bs=step,br=rc(t);for(const v of STEPS){if(Math.abs(v-step)<1e-9)continue;const x=rc(test(k,r.B,v));if(x!=null&&(br==null||x>br)){br=x;bs=v}}r.gs[k]={st:bs,rc:br}}}}
-/* Tương quan với BTC: hệ số Pearson trên tỷ suất log giá đóng, ghép theo thời gian mở nến */
-function corrB(A,Z){const m=new Map();for(let i=1;i<Z.length;i++)m.set(Z[i].t,Math.log(Z[i].c/Z[i-1].c));
- let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;
- for(let i=1;i<A.length;i++){const y=m.get(A[i].t);if(y===undefined)continue;const x=Math.log(A[i].c/A[i-1].c);n++;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y}
+/* Tỷ suất log giá đóng theo thời gian mở nến, và hệ số tương quan Pearson ghép theo thời gian */
+const rtOf=B=>{const m=new Map();for(let i=1;i<B.length;i++)m.set(B[i].t,Math.log(B[i].c/B[i-1].c));return m};
+function pear(A,Z){let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;const[P,Q]=A.size<=Z.size?[A,Z]:[Z,A];
+ for(const[t,x]of P){const y=Q.get(t);if(y===undefined)continue;n++;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y}
  if(n<20)return null;const vx=sxx-sx*sx/n,vy=syy-sy*sy/n;return vx>0&&vy>0?Math.max(-1,Math.min(1,(sxy-sx*sy/n)/Math.sqrt(vx*vy))):null}
 const kl=k=>k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})).filter(b=>b.o>0&&b.h>0&&b.l>0&&b.c>0);
 
@@ -1487,16 +1490,13 @@ async function start(){readF();const g=++run;$('err').textContent='';
  R=[];selSym=null;render();stat('Đang lấy danh sách sản phẩm…');
  let L;try{L=await symbols()}catch(e){if(g!==run)return;stat('Chưa lọc được.');$('err').textContent='Không lấy được danh sách sản phẩm. '+(e instanceof TypeError?NET+' ':'')+'Chi tiết: '+e.message;return}
  if(g!==run)return;
- meta={tf:F.tf,n,step,fail:[],tot:L.length,btc:null};let i=0,done=0;
- /* Nến BTC cùng khung để tính tương quan */
- stat('Đang tải nến BTC để tính tương quan…');try{meta.btc=kl(await getJ(`/api/v3/klines?symbol=BTCUSDT&interval=${meta.tf}&limit=${n}`))}catch(e){}
- if(g!==run)return;
+ meta={tf:F.tf,n,step,fail:[],tot:L.length};let i=0,done=0;
  const work=async()=>{while(i<L.length&&g===run){const it=L[i++];
   try{const k=await getJ(`/api/v3/klines?symbol=${it.sym}&interval=${meta.tf}&limit=${n}`);if(g!==run)return;
    const B=kl(k);
    if(B.length<30)throw Error('chỉ có '+B.length+' nến');
    if(it.vol==null){try{const t=await getJ('/api/v3/ticker/24hr?type=MINI&symbol='+it.sym);it.vol=+t.quoteVolume}catch(e){}}
-   if(g!==run)return;const r={sym:it.sym,vol:it.vol,B};calc(r,step);r.cb=it.sym=='BTCUSDT'||!meta.btc?null:corrB(B,meta.btc);R.push(r)}
+   if(g!==run)return;const r={sym:it.sym,vol:it.vol,B};calc(r,step);R.push(r)}
   catch(e){if(g!==run)return;meta.fail.push(it.sym+' ('+e.message+')')}
   done++;stat('Đang tải và chạy thử '+done+'/'+L.length+' · '+it.sym+'…');render()}};
  await Promise.all([work(),work(),work()]);
@@ -1535,7 +1535,7 @@ function render(){const C=$('resC');if(!R.length){C.hidden=true;$('detC').hidden
  detail();anRender()}
 function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=true;return}C.hidden=false;const s=r.s,B=r.B,dc=s.a>=1000?2:s.a>=10?3:s.a>=1?4:6;
  $('detT').textContent='Chi tiết · '+r.sym;
- $('detM').innerHTML=[['Xu hướng',trLabel(s)+' · '+fmt(s.z,2),''],['Thay đổi giá',pct(s.chg),cls(s.chg)],['Giá đầu → cuối',fmt(s.a,dc)+' → '+fmt(s.c,dc),''],['Biến động TB mỗi nến',fmt(s.vo,2)+'%',''],['Chạm mắc mỗi nến',fmt(s.tc,2),''],['Sụt giảm giá tối đa',fmt(s.dd,1)+'%',''],['Giao dịch 24 giờ',r.vol!=null&&isFinite(r.vol)?fmt(r.vol/1e6,1)+' triệu':'–',''],['Tương quan với BTC',r.cb==null?'–':fmt(r.cb,2)+' · '+cbWord(r.cb),''],['Dữ liệu',B.length+' nến '+TFN[meta.tf]+' · '+dd2(B[0].t)+' → '+dd2(B[B.length-1].t),'']]
+ $('detM').innerHTML=[['Xu hướng',trLabel(s)+' · '+fmt(s.z,2),''],['Thay đổi giá',pct(s.chg),cls(s.chg)],['Giá đầu → cuối',fmt(s.a,dc)+' → '+fmt(s.c,dc),''],['Biến động TB mỗi nến',fmt(s.vo,2)+'%',''],['Chạm mắc mỗi nến',fmt(s.tc,2),''],['Sụt giảm giá tối đa',fmt(s.dd,1)+'%',''],['Giao dịch 24 giờ',r.vol!=null&&isFinite(r.vol)?fmt(r.vol/1e6,1)+' triệu':'–',''],['Tương quan '+(cbAvg()?'TB với các sản phẩm khác':'với '+cbNm()),(v=>v==null?'–':fmt(v,2)+' · '+cbWord(v))(cbCalc(anList()).get(r.sym)),''],['Dữ liệu',B.length+' nến '+TFN[meta.tf]+' · '+dd2(B[0].t)+' → '+dd2(B[B.length-1].t),'']]
   .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
  const c=v=>`<td class="${cls(v||0)}">${pct(v)}</td>`;
  $('detTb').innerHTML='<tr><th>Phương pháp</th><th>Tổng lãi/lỗ</th><th>Nửa đầu</th><th>Nửa sau</th><th>Lưới tốt nhất</th><th>Đã chốt</th><th>Thả nổi</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Số lần cắt/bán</th></tr>'+
@@ -1548,7 +1548,24 @@ function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=t
 const GOP={buygrid:'pp1',buyrb:'pp4',infinity:'pp2'};
 /* Khoảng cách lưới dùng khi thử trong Lab hoặc tạo sổ */
 const stepFor=(r,k)=>F.bst&&r.gs[k]&&r.gs[k].st>0?r.gs[k].st:meta.step;
-const cbWord=v=>v<=-.2?'thường đi ngược BTC':v>=.7?'đi theo BTC rất sát':v>=.4?'đi theo BTC khá nhiều':v>=.2?'ít đi theo BTC':'gần như không liên quan BTC';
+/* ----- Tương quan: trung bình với các sản phẩm còn lại trong danh sách đang phân tích, hoặc với một sản phẩm chọn trước ----- */
+const cbAvg=()=>F.an_rm!='sym',cbNm=()=>cbAvg()?'các sản phẩm khác':F.an_ref.replace(/USDT$/,'')||F.an_ref;
+const cbWord=v=>{const n=cbNm();return v<=-.2?'thường đi ngược '+n:v>=.7?'đi theo '+n+' rất sát':v>=.4?'đi theo '+n+' khá nhiều':v>=.2?'ít đi theo '+n:'gần như không liên quan '+n};
+const anList=()=>F.an_f?R.filter(pass):R;
+let cbK='',cbM=new Map(),cbNote='',refC=null,refBusy='';/* refC: nến của sản phẩm so sánh không có trong danh sách */
+function cbCalc(L){const ref=F.an_ref,avg=cbAvg(),k=[avg?'avg':ref,meta.tf,meta.n,refC?refC.sym+refC.tf+refC.n:'',...L.map(r=>r.sym)].join('|');if(k===cbK)return cbM;
+ cbM=new Map();cbNote='';L.forEach(r=>{if(!r.rt)r.rt=rtOf(r.B)});
+ if(avg){L.forEach(r=>{let t=0,c=0;for(const q of L){if(q===r)continue;const v=pear(r.rt,q.rt);if(v!=null){t+=v;c++}}cbM.set(r.sym,c?t/c:null)});
+  if(L.length<2)cbNote='Cần ít nhất 2 sản phẩm để tính tương quan.'}
+ else{const own=R.find(r=>r.sym==ref),hit=refC&&refC.sym==ref&&refC.tf==meta.tf&&refC.n==meta.n;
+  const rt=own?(own.rt||(own.rt=rtOf(own.B))):hit?refC.rt:null;
+  if(!rt){if(hit&&refC.err)cbNote='Không tải được nến '+ref+' ('+refC.err+'). Kiểm tra lại mã sản phẩm so sánh.';else{cbNote='Đang tải nến '+ref+' để tính tương quan…';loadRef();return cbM}}
+  else L.forEach(r=>cbM.set(r.sym,r.sym==ref?null:pear(r.rt,rt)))}
+ cbK=k;return cbM}
+async function loadRef(){const ref=F.an_ref,tf=meta.tf,n=meta.n,key=ref+tf+n;if(refBusy===key)return;refBusy=key;
+ try{const B=kl(await getJ(`/api/v3/klines?symbol=${ref}&interval=${tf}&limit=${n}`));if(B.length<30)throw Error('chỉ có '+B.length+' nến');refC={sym:ref,tf,n,rt:rtOf(B)}}
+ catch(e){refC={sym:ref,tf,n,rt:null,err:e.message}}
+ refBusy='';cbK='';if(meta&&meta.tf==tf&&meta.n==n)render()}
 
 /* ----- Phân tích giá: xếp hạng 3 sản phẩm đứng đầu theo từng đặc điểm ----- */
 /* Gộp nến đã tải thành nến ngày (theo ngày UTC, giống nến D1 của Binance) */
@@ -1572,7 +1589,7 @@ function waves(B,wm,x){const U=[],W=[];
  return{U,W}}
 const avgW=A=>A.length?{k:A.length,n:A.reduce((s,u)=>s+u.n,0)/A.length,g:A.reduce((s,u)=>s+u.g,0)/A.length*100}:null;
 function anOf(r,o){const k=JSON.stringify(o);if(r._ak===k)return r._a;
- const D=daysOf(r.B),nd=D.length,N=Math.max(1,Math.min(o.n,nd)),a={nd,N,tr:trLabel(r.s),cb:r.cb};
+ const D=daysOf(r.B),nd=D.length,N=Math.max(1,Math.min(o.n,nd)),a={nd,N,tr:trLabel(r.s)};
  /* Biên độ lớn nhất từng gặp: (đỉnh − đáy) ÷ đáy, đáy và đỉnh cách nhau dưới N ngày; nhiều cặp cùng biên độ thì lấy cặp gần nhau nhất */
  let A=-1,bp=0,bq=0;
  for(let p=0;p<nd;p++)for(let q=Math.max(o.dir=='up'?p:0,p-N+1);q<Math.min(nd,p+N);q++){const v=D[q].h/D[p].l-1;
@@ -1618,16 +1635,18 @@ function anCats(o,tf){const T=TFN[tf],dn=n=>fmt(n,0)+' ngày',pc=(v,d=2)=>fmt(v,
   f:a=>a.dd.v,asc:1,sh:a=>[pc(a.dd.v,1),'đỉnh '+dd2(a.dd.pt)+' → đáy '+dd2(a.dd.tt)+' · '+(a.dd.v<=0?'chưa từng giảm':a.dd.rd!=null?'hồi lại đỉnh sau '+dn(a.dd.rd):'chưa hồi lại đỉnh (đã '+dn(a.dd.od)+')')]},
  {g:'Rủi ro',t:'Ít ngày giảm mạnh nhất',c:'Số ngày giá đóng giảm từ '+fmt(o.dx,2)+'% trở lên so với ngày trước. Xếp từ ít đến nhiều; bằng nhau thì sản phẩm có ngày giảm mạnh nhất nhẹ hơn đứng trước.',
   f:a=>a.dw&&a.dw.v-a.dw.w/1e4,asc:1,sh:a=>[a.dw.v+'/'+a.dw.n+' ngày','ngày giảm mạnh nhất '+pct(a.dw.w)+' ('+dd2(a.dw.wt)+')']},
- {g:'Rủi ro',t:'Ít đi theo BTC nhất',c:'Hệ số tương quan giữa thay đổi giá mỗi nến '+T+' của sản phẩm và của BTC: 1 = luôn đi cùng BTC, 0 = không liên quan, âm = thường đi ngược. Xếp từ thấp lên cao. Chạy lưới trên nhiều sản phẩm cùng lúc thì nên chọn thêm sản phẩm ít đi theo BTC để phân tán rủi ro.',
+ {g:'Rủi ro',t:cbAvg()?'Ít đi cùng các sản phẩm khác nhất':'Ít đi theo '+cbNm()+' nhất',c:(cbAvg()
+   ?'Trung bình hệ số tương quan của sản phẩm với từng sản phẩm còn lại trong danh sách đang phân tích, tính trên thay đổi giá mỗi nến '+T+'.'
+   :'Hệ số tương quan giữa thay đổi giá mỗi nến '+T+' của sản phẩm và của '+F.an_ref+'.')+' 1 = luôn đi cùng nhau, 0 = không liên quan, âm = thường đi ngược. Xếp từ thấp lên cao. Chạy nhiều sản phẩm cùng lúc thì nên chọn sản phẩm ít đi cùng nhau để phân tán rủi ro. Đổi cách so sánh ở “Tùy chọn phân tích”.'+(cbNote?' '+cbNote:''),
   f:a=>a.cb,asc:1,sh:a=>[fmt(a.cb,2),cbWord(a.cb)]},
  {g:'Thời điểm',t:'Giá đang gần đáy '+o.n+' ngày nhất',c:'Vị trí giá hiện tại trong biên độ '+o.n+' ngày gần nhất: 0% = đang ở đáy, 100% = đang ở đỉnh. Xếp từ thấp lên cao. Giá gần đáy mà đang giảm mạnh thì cẩn thận bắt dao rơi.',
   f:a=>a.pos.v,asc:1,sh:a=>[pc(a.pos.v,1),a.tr+' · cao hơn đáy '+pct(a.pos.fl)+' · thấp hơn đỉnh '+pct(a.pos.fh)]}]}
 /* Mã của từng tiêu chí (theo thứ tự trong anCats), dùng để nhớ tiêu chí đang chọn */
-const AN_IDS=['amp','dr','gr','eq','wv','dd','dw','btc','pos'];
+const AN_IDS=['amp','dr','gr','eq','wv','dd','dw','cor','pos'];
 let anP='';/* Sản phẩm đang chọn ở Phân tích giá */
 function anRender(){const C=$('anC');if(!R.length||!meta){C.hidden=true;return}C.hidden=false;
  const o={n:Math.max(2,Math.min(365,Math.round(F.an_n)||20)),dir:F.an_dir=='up'?'up':'all',wm:F.an_wm=='cnt'?'cnt':'sw',wx:F.an_wx>0?F.an_wx:5,dx:F.an_dx>0?F.an_dx:5};
- const L=(F.an_f?R.filter(pass):R).map(r=>({r,a:anOf(r,o)}));
+ const L=anList().map(r=>({r,a:anOf(r,o)})),CB=cbCalc(L.map(x=>x.r));L.forEach(x=>{x.a.cb=CB.get(x.r.sym)??null});
  const cats=anCats(o,meta.tf),ci=Math.max(0,AN_IDS.indexOf(F.an_c)),c=cats[ci];
  /* Ô chọn tiêu chí (theo nhóm) và ô chọn sản phẩm */
  $('an_c').innerHTML=[...new Set(cats.map(x=>x.g))].map(g=>'<optgroup label="'+esc(g)+'">'+cats.map((x,i)=>x.g==g?`<option value="${AN_IDS[i]}"${i==ci?' selected':''}>${esc(x.t)}</option>`:'').join('')+'</optgroup>').join('');
@@ -1684,6 +1703,8 @@ $('step').onchange=()=>{readF();if(!R.length||!meta)return;if(!(F.step>0)){$('er
 $('tb').onclick=e=>{const t=e.target.closest('[data-s]');if(!t)return;selSym=selSym==t.dataset.s?null:t.dataset.s;if(selSym)anP=selSym;render();if(selSym)$('detC').scrollIntoView({behavior:'smooth',block:'start'})};
 for(const k of ['an_n','an_wx','an_dx'])$(k).addEventListener('input',()=>{readF();anRender()});
 for(const k of ['an_dir','an_wm','an_f'])$(k).onchange=()=>{anW();readF();anRender()};
+/* Đổi cách tính tương quan: chi tiết sản phẩm cũng hiện theo */
+for(const k of ['an_rm','an_ref'])$(k).onchange=()=>{anW();readF();render()};
 /* Phân tích giá: chạm sản phẩm trong bảng xếp hạng để xem thứ hạng của nó; chạm một tiêu chí để xem bảng xếp hạng của tiêu chí đó */
 $('an').onclick=e=>{if(e.target.closest('#f_an_det')){selSym=anP;render();$('detC').scrollIntoView({behavior:'smooth',block:'start'});return}
  const t=e.target.closest('li[data-s]'),q=e.target.closest('li[data-c]');
@@ -1702,7 +1723,7 @@ $('notes').innerHTML=['Nguồn giá: dữ liệu thị trường công khai củ
  'Độ mạnh xu hướng = |log(giá cuối ÷ giá đầu)| ÷ (độ lệch chuẩn thay đổi giá mỗi nến × √số nến). Giá đi ngẫu nhiên thường cho 0–1. Dưới 0,7: đi ngang · 0,7–1,5: xu hướng nhẹ · từ 1,5: xu hướng mạnh.',
  'Nửa đầu / nửa sau = chạy thử riêng nửa đầu và nửa sau số nến đã tải, cùng thông số. Sản phẩm lãi ở cả hai nửa thì kết quả ổn định hơn, ít phụ thuộc may mắn của một giai đoạn.',
  'Lưới tốt nhất = mức khoảng cách lưới (trong '+STEPS.map(v=>fmt(v,2)+'%').join(', ')+' và mức bạn nhập) cho kết quả cao nhất với từng phương pháp lưới. Mức này chọn trên chính dữ liệu đã tải nên thường đẹp hơn thực tế; xem thêm kết quả nửa đầu, nửa sau.',
- 'Tương quan với BTC = hệ số Pearson giữa thay đổi giá mỗi nến của sản phẩm và của BTC, cùng khung nến. Gần 1: đi theo BTC; gần 0: không liên quan; âm: thường đi ngược.',
+ 'Tương quan (Phân tích giá) = hệ số Pearson giữa thay đổi giá mỗi nến của hai sản phẩm, cùng khung nến. Mặc định lấy trung bình với các sản phẩm còn lại trong danh sách; có thể chọn so với một sản phẩm cụ thể ở “Tùy chọn phân tích”. Gần 1: đi cùng nhau; gần 0: không liên quan; âm: thường đi ngược.',
  'Chạm mắc mỗi nến = số lần giá đi qua một mắc lưới chia số nến. Càng cao thì phương pháp lưới càng có nhiều lần mua, bán hoặc cắt. Chỉ số này đổi theo khoảng cách lưới.',
  'Biến động mỗi nến = trung bình (cao − thấp) ÷ giá mở. Sụt giảm giá tối đa = mức giảm lớn nhất tính từ đỉnh trước đó.',
  'Nguồn “giao dịch nhiều nhất” lấy các mã niêm yết bằng tiền mặt (USDT) trên Binance, bỏ các mã tiền mặt ổn định (USDC, FDUSD…). Giao dịch 24 giờ tính bằng triệu tiền mặt.',
@@ -2408,7 +2429,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.22';
+const APP_VER='2026-11-29.23';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
