@@ -389,14 +389,6 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <div id="tabLoc" hidden>
 
-<section class="card" id="f_sumC">
-<div class="kv"><span>Phương pháp</span><b id="f_sumM"></b></div>
-<div class="kv"><span>Dữ liệu</span><b id="f_sumD"></b></div>
-<div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop">Dừng</button><button class="s" id="f_setB">Ẩn thiết lập</button></div>
-<div class="st" id="f_stat">Chọn phương pháp và nguồn sản phẩm rồi bấm “▶ Bắt đầu lọc”.</div>
-<div class="err" id="f_err"></div>
-</section>
-
 <div id="f_setup">
 <section class="card">
 <h2>Phương pháp</h2>
@@ -413,10 +405,19 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
  <label>Số nến (50–1000)<input id="f_n" type="number" min="50" max="1000" step="1" inputmode="numeric"></label>
  <label>Khoảng cách lưới (% của giá khởi tạo)<input id="f_step" type="number" step="any" min="0" inputmode="decimal"></label>
 </div>
+
 <label id="f_listW" style="margin-top:10px" hidden>Mã sản phẩm theo Binance, cách nhau bằng dấu phẩy hoặc xuống dòng (tối đa 100 mã)<textarea id="f_list" autocapitalize="characters" autocomplete="off"></textarea></label>
 </section>
 </div>
 
+
+<section class="card" id="f_sumC">
+<div class="kv"><span>Phương pháp</span><b id="f_sumM"></b></div>
+<div class="kv"><span>Dữ liệu</span><b id="f_sumD"></b></div>
+<div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop">Dừng</button><button class="s" id="f_setB">Ẩn thiết lập</button></div>
+<div class="st" id="f_stat">Chọn phương pháp và nguồn sản phẩm rồi bấm “▶ Bắt đầu lọc”.</div>
+<div class="err" id="f_err"></div>
+</section>
 
 <section class="card">
 <h2>Bộ lọc</h2>
@@ -2315,7 +2316,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.16';
+const APP_VER='2026-11-29.17';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
