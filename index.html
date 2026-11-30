@@ -280,7 +280,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <li>“Chạm mức” tính theo giá cao nhất, thấp nhất và giá khớp gần nhất của nến 1 phút, cập nhật khoảng 2 giây một lần.</li>
 <li>Nhắc theo sổ dùng đúng sổ lệnh ảo và phương pháp ở tab Trợ lý gộp lệnh: robot tìm mắc gần nhất phía trên và phía dưới mà phương pháp có lệnh, chạm tới là nhắc kèm số lượng cần mua/bán. Robot không sửa sổ; bạn đặt lệnh trên sàn rồi xác nhận khớp ở tab Trợ lý gộp lệnh, robot sẽ tự tính mắc mới.</li>
 <li>Giá đi tiếp qua thêm mắc thì robot nhắc lại với số lượng mới. Giá quay về rồi chạm lại cùng mắc thì không nhắc trùng (trừ khi bật nhắc lại theo thời gian).</li>
-<li>Nhắc nến quét CRT: mỗi khi một nến của khung đã chọn đóng (giờ nến theo UTC như Binance), robot lấy nến từ Binance và xét mẫu CRT giống PP8 của Lab: nến trước (nến 1) tăng, nến vừa đóng có râu vượt đỉnh nến 1 nhưng giá đóng nằm lại trong vùng → nhắc bán, cắt lỗ ở đỉnh nến 1, chốt lời ở đáy nến 1 (hoặc mức 50%); nến 1 giảm và nến vừa đóng quét đáy → nhắc mua, cắt lỗ ở đáy, chốt lời ở đỉnh nến 1. Kèm tỷ lệ lời/lỗ tính tại giá hiện tại. Màu nến 1 ngược chiều cú quét, nến quét cả đỉnh lẫn đáy, hoặc thân nến trước nhỏ hơn 0,25 × ATR 14 hay nhỏ hơn 2 lần tổng râu trên và râu dưới, thì bỏ qua. Chưa có bước xác nhận ở khung nhỏ, chưa lọc xu hướng.</li>
+<li>Nhắc nến quét CRT: mỗi khi một nến của khung đã chọn đóng (giờ nến theo UTC như Binance), robot lấy nến từ Binance và xét mẫu CRT giống PP8 của Lab: nến trước (nến 1) tăng, nến vừa đóng có râu vượt đỉnh nến 1 nhưng giá đóng nằm lại trong vùng → nhắc bán, cắt lỗ ở đỉnh nến vừa đóng (nến quét), chốt lời ở đáy nến 1 (hoặc mức 50%); nến 1 giảm và nến vừa đóng quét đáy → nhắc mua, cắt lỗ ở đáy nến quét, chốt lời ở đỉnh nến 1. Kèm tỷ lệ lời/lỗ tính tại giá hiện tại. Màu nến 1 ngược chiều cú quét, nến quét cả đỉnh lẫn đáy, hoặc thân nến trước nhỏ hơn 0,25 × ATR 14 hay nhỏ hơn 2 lần tổng râu trên và râu dưới, thì bỏ qua. Chưa có bước xác nhận ở khung nhỏ, chưa lọc xu hướng.</li>
 <li>Khi robot tạm dừng (khóa màn hình, mất mạng), lúc chạy lại robot xem tối đa 1000 nến 1 phút gần nhất để nhắc bù.</li>
 <li>Không tính phí, thuế. Không phải lời khuyên tài chính. Bản lưu trong claude.ai không lấy được giá, hãy mở bản trên GitHub Pages.</li>
 </ul></div></details>
@@ -879,7 +879,7 @@ function makeCRT(p,a){
  const no=(d,e,t,i)=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t})};
  /* Vào lệnh ở giá e theo mẫu T (vùng nến 1, cắt lỗ, chốt lời); khối lượng theo % rủi ro của số dư */
  const open=(d,e,T,c,i)=>{const r=(e-T.sl)*d,w=(T.tp-e)*d,bal=p.capital+s.real;
-  if(!(r>E*e))return no(d,e,'giá vào đã vượt mức cắt lỗ ('+(d>0?'đáy':'đỉnh')+' nến 1)',i);
+  if(!(r>E*e))return no(d,e,'giá vào đã vượt mức cắt lỗ ('+(d>0?'đáy':'đỉnh')+' nến 2)',i);
   if(!(w>E*e))return no(d,e,'giá vào đã vượt mục tiêu chốt lời',i);
   if(mrr>0&&w/r<mrr-1e-9)return no(d,e,'tỷ lệ lời/lỗ '+fmt(w/r,2)+' thấp hơn mức tối thiểu '+fmt(mrr,2),i);
   if(p.max>0&&s.open.size>=p.max)return no(d,e,'đã đủ '+p.max+' lệnh mở',i);
@@ -906,8 +906,8 @@ function makeCRT(p,a){
   /* Lọc xu hướng: mua khi giá đóng nến quét trên EMA, bán khi dưới EMA */
   if(ef>0){const e=emaAt(k);if(e==null||(d>0?!(w.c>e):!(w.c<e))){fe++;return}}
   if(d>0)nB++;else nS++;
-  /* Cắt lỗ ở đầu nến 1 cùng phía cú quét (đỉnh khi bán, đáy khi mua); chốt lời ở đầu bên kia (hoặc mức 50%) */
-  const T={d,h:r.h,l:r.l,sl:d>0?r.l:r.h,tp:mid?(r.h+r.l)/2:d>0?r.h:r.l};
+  /* Cắt lỗ ở râu nến quét (đỉnh nến 2 khi bán, đáy nến 2 khi mua); chốt lời ở đầu bên kia nến 1 (hoặc mức 50%) */
+  const T={d,h:r.h,l:r.l,sl:d>0?w.l:w.h,tp:mid?(r.h+r.l)/2:d>0?r.h:r.l};
   open(d,o,T,c,i)};
  s.feed=x=>{const i=s.pr.length;
   if(i){if(!s.cb)throw Error('PP8 cần dữ liệu nến: chọn chế độ “Tự động” và nạp nến có giá mở, cao, thấp, đóng.');
@@ -937,7 +937,7 @@ function makeCRT(p,a){
  s.openHTML=()=>{const L=rows();return L.length?'<table><tr><th>Lệnh</th><th>Giá vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Số lượng</th><th>Thả nổi</th></tr>'+L.map(([k,P])=>{const f=flP(P,s.x);return`<tr><td>#${k} ${W(P.d)}</td><td>${fmt(P.e,6)}</td><td>${fmt(P.sl,6)}</td><td>${fmt(P.tp,6)}</td><td>${fmt(P.q,4)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>'};
  s.feed(a);return s}
 METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 3 nến · quét đỉnh/đáy rồi quay lại vùng · cần dữ liệu nến',spot:false,
- desc:'Nến 1 cho vùng giá (đỉnh, đáy). Nến 2 có râu quét qua đỉnh hoặc đáy của nến 1 nhưng giá đóng cửa quay lại trong vùng. Thân nến 1 phải ít nhất bằng 0,25 lần ATR 14 và ít nhất bằng 2 lần tổng râu trên và râu dưới. Nến 1 tăng và nến 2 quét đỉnh → bán ở giá mở nến 3, cắt lỗ ở đỉnh nến 1, chốt lời ở đáy nến 1. Nến 1 giảm và nến 2 quét đáy → mua, cắt lỗ ở đáy nến 1, chốt lời ở đỉnh nến 1 (có thể chọn chốt ở mức 50%). Khối lượng sao cho chạm cắt lỗ thì mất 2% số dư. Nến vùng có thể gộp từ nhiều nến dữ liệu, ví dụ dữ liệu H1 gộp 4 nến thành nến H4.',
+ desc:'Nến 1 cho vùng giá (đỉnh, đáy). Nến 2 có râu quét qua đỉnh hoặc đáy của nến 1 nhưng giá đóng cửa quay lại trong vùng. Thân nến 1 phải ít nhất bằng 0,25 lần ATR 14 và ít nhất bằng 2 lần tổng râu trên và râu dưới. Nến 1 tăng và nến 2 quét đỉnh → bán ở giá mở nến 3, cắt lỗ ở đỉnh nến 2, chốt lời ở đáy nến 1. Nến 1 giảm và nến 2 quét đáy → mua, cắt lỗ ở đáy nến 2, chốt lời ở đỉnh nến 1 (có thể chọn chốt ở mức 50%). Khối lượng sao cho chạm cắt lỗ thì mất 2% số dư. Nến vùng có thể gộp từ nhiều nến dữ liệu, ví dụ dữ liệu H1 gộp 4 nến thành nến H4.',
  make:makeCRT,lbl:p=>(p.g>1?'gộp '+p.g+' nến':'nến dữ liệu')+' · vào nến 3'+(p.tp=='mid'?' · chốt 50%':' · chốt đầu kia')+(p.minrr>0?' · lời/lỗ ≥ '+p.minrr:'')+(p.ema>0?' · EMA'+p.ema:'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến vùng':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='both'?(p.side=='buy'?' · chỉ mua':' · chỉ bán'):''),params:[
  {k:'side',l:'Chiều giao dịch',t:'sel',o:[['both','Mua và bán'],['buy','Chỉ mua (nến 1 giảm, nến 2 quét đáy)'],['sell','Chỉ bán (nến 1 tăng, nến 2 quét đỉnh)']],v:'both'},
  {k:'g',l:'Nến vùng = gộp bao nhiêu nến dữ liệu (1 = dùng chính nến dữ liệu)',v:1},
@@ -956,7 +956,7 @@ METHODS.crt.notes=['Chỉ chạy ở chế độ Tự động với dữ liệu 
  'Thân nến 1 còn phải ≥ 2 × (râu trên + râu dưới), với râu trên = giá cao − max(giá mở, giá đóng), râu dưới = min(giá mở, giá đóng) − giá thấp. Tương đương thân chiếm ít nhất 2/3 chiều dài cây nến (nến thân dài, râu ngắn). Không đạt thì bỏ, đếm ở “Bị loại vì râu nến 1 dài”.',
  'Nến 2 quét cả đỉnh lẫn đáy nến 1 rồi đóng cửa trong vùng: không rõ chiều, bỏ qua. Nến 2 đóng cửa ra ngoài vùng (phá vỡ thật) thì không phải mẫu CRT.',
  'Vào lệnh ở giá mở nến 3 (nến ngay sau nến quét).',
- 'Cắt lỗ và chốt lời theo nến 1: lệnh bán (nến 1 tăng) cắt lỗ ở đỉnh nến 1, chốt lời ở đáy nến 1; lệnh mua (nến 1 giảm) cắt lỗ ở đáy nến 1, chốt lời ở đỉnh nến 1. Có thể chọn chốt lời ở mức 50% của vùng nến 1. Giá mở nến 3 đã vượt qua mức cắt lỗ (giá nhảy ra ngoài vùng) thì bỏ tín hiệu.',
+ 'Cắt lỗ ở râu nến quét: lệnh bán (nến 1 tăng) cắt lỗ ở đỉnh nến 2 (đỉnh cú quét lên), lệnh mua (nến 1 giảm) cắt lỗ ở đáy nến 2 (đáy cú quét xuống). Chốt lời ở đầu bên kia của nến 1: lệnh bán ở đáy nến 1, lệnh mua ở đỉnh nến 1; có thể chọn chốt ở mức 50% của vùng nến 1. Giá mở nến 3 đã vượt qua mức cắt lỗ thì bỏ tín hiệu.',
  'Tỷ lệ lời/lỗ tối thiểu (mặc định 1): tính tại giá vào = (khoảng tới chốt lời) ÷ (khoảng tới cắt lỗ). Thấp hơn mức này thì bỏ tín hiệu. Vào ở giá mở nến 3 thì giá thường đã đi một đoạn về phía mục tiêu, nên bộ lọc này loại khá nhiều tín hiệu. Đặt 0 để tắt.',
  'Nến vùng gộp nhiều nến dữ liệu: ví dụ dữ liệu H1, gộp 4 nến → nến vùng H4; gộp 24 nến → nến vùng D1. Tín hiệu xét theo nến vùng, còn cắt lỗ và chốt lời xét trên từng nến dữ liệu nên sát thực tế hơn. Nhóm nến tính từ nến đầu tiên của dữ liệu, có thể lệch giờ đóng nến của sàn (muốn khớp nến H4, D1 của sàn thì tải dữ liệu bắt đầu từ 0 giờ UTC). Gộp 1 = dùng chính nến dữ liệu.',
  'Lọc xu hướng (mặc định tắt): EMA của giá đóng nến vùng. Chỉ mua khi giá đóng nến quét trên EMA, chỉ bán khi dưới EMA. Người dùng CRT thường chỉ giao dịch theo xu hướng khung lớn hơn; bật lọc này để thử ý đó.',
@@ -2231,13 +2231,13 @@ async function crtCheck(r,op,ms){const first=r.ck==null,n=first?1:Math.min(20,Ma
   /* Thân nến 1 phải ≥ CRT_WICK × tổng râu trên và râu dưới (giống PP8 của Lab) */
   if(d){const bd=Math.abs(a.c-a.o);if(!(bd>=CRT_WICK*(a.h-a.l-bd)-1e-12*a.h)){r.lr={t:ct,d:0,wk:1};continue}}
   r.lr={t:ct,d,two:up&&dn};if(!d)continue;
-  const B2=d>0?'MUA':'BÁN',sl=d>0?a.l:a.h,tp=d>0?a.h:a.l,md=(a.h+a.l)/2,
+  const B2=d>0?'MUA':'BÁN',sl=d>0?w.l:w.h,tp=d>0?a.h:a.l,md=(a.h+a.l)/2,
    rr=y=>{const rk=(y-sl)*d,rw=(tp-y)*d;return rk<=0?'giá đã qua mức cắt lỗ':rw<=0?'giá đã tới mục tiêu':'lời/lỗ ≈ '+fmt(rw/rk,2)};
   const late=now-ct>5*MIN;
   notify({r,title:(late&&!first?'Nhắc bù · ':'')+`${r.sym} ${TF}: nến quét ${d>0?'đáy':'đỉnh'} CRT → ${B2}`,
    body:`Nến 1 ${d>0?'giảm':'tăng'}. Nến ${TF} đóng lúc ${dt(ct)} có râu ${d>0?'xuống dưới đáy':'lên trên đỉnh'} nến 1 rồi đóng cửa lại trong vùng.`+(late?(first?' Nến này đã đóng trước khi bạn bật nhắc.':' Robot xem lại sau khi chạy tiếp.'):'')+
-    `\nVùng nến 1: đáy ${pf(a.l)} · 50% ${pf(md)} · đỉnh ${pf(a.h)}\nNến quét: râu ${pf(d>0?w.l:w.h)} · giá đóng ${pf(w.c)}`+
-    `\nTheo CRT: ${B2} · cắt lỗ ${pf(sl)} (${d>0?'đáy':'đỉnh'} nến 1) · chốt lời ${pf(tp)} (${d>0?'đỉnh':'đáy'} nến 1, hoặc 50% ${pf(md)})`+
+    `\nVùng nến 1: đáy ${pf(a.l)} · 50% ${pf(md)} · đỉnh ${pf(a.h)}\nNến quét: râu ${pf(sl)} · giá đóng ${pf(w.c)}`+
+    `\nTheo CRT: ${B2} · cắt lỗ ${pf(sl)} (${d>0?'đáy':'đỉnh'} nến 2) · chốt lời ${pf(tp)} (${d>0?'đỉnh':'đáy'} nến 1, hoặc 50% ${pf(md)})`+
     (x?`\nNếu vào ở giá hiện tại ${pf(x)}: ${rr(x)}`:'')+
     '\nChỉ là nhắc theo mẫu nến, hãy tự kiểm tra trước khi đặt lệnh.'})}
  const z=B[B.length-1];r.ck=z.t;r.rg={h:z.h,l:z.l,t:z.t+ms}}
@@ -2359,7 +2359,7 @@ function fillBooks(){const G=window.tlGop,B=G?Object.values(G.books()):[],v=$b('
  $b('bk').innerHTML=B.length?B.map(b=>`<option value="${b.id}">${esc(b.name)}${b.prod?' · '+esc(b.prod):''}</option>`).join(''):'<option value="">(chưa có sổ, hãy tạo ở tab Trợ lý gộp lệnh)</option>';
  if(v&&B.some(b=>b.id==v))$b('bk').value=v}
 function guess(){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return;let s=String(b.prod||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s&&!/^[A-Z0-9]{2,}(USDT|USDC|FDUSD|BTC|ETH|BNB)$/.test(s))s+='USDT';$b('sym').value=s}
-const INFO={book:'Nhắc đúng lúc phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn. Sổ tạo và xác nhận khớp ở tab Trợ lý gộp lệnh.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới (lên hoặc xuống). Dùng để theo dõi lưới mà chưa cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới một mức bạn chọn.',crt:'Nhắc khi một nến của khung đã chọn vừa đóng là nến quét CRT: nến trước tăng, nến vừa đóng quét đỉnh rồi đóng lại trong vùng → bán; nến trước giảm, nến vừa đóng quét đáy → mua. Cắt lỗ và chốt lời ở đỉnh, đáy nến trước. Giống PP8 của Lab.'};
+const INFO={book:'Nhắc đúng lúc phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn. Sổ tạo và xác nhận khớp ở tab Trợ lý gộp lệnh.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới (lên hoặc xuống). Dùng để theo dõi lưới mà chưa cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới một mức bạn chọn.',crt:'Nhắc khi một nến của khung đã chọn vừa đóng là nến quét CRT: nến trước tăng, nến vừa đóng quét đỉnh rồi đóng lại trong vùng → bán; nến trước giảm, nến vừa đóng quét đáy → mua. Cắt lỗ ở râu nến quét, chốt lời ở đầu bên kia nến trước. Giống PP8 của Lab.'};
 function form(){const t=$b('typ').value,sh=(id,v)=>{$b(id).hidden=!v};
  sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('tfW',t=='crt');sh('sdW',t=='crt');sh('px0',t=='grid'||t=='px');$b('typInfo').textContent=INFO[t];
  if(t=='book'){fillBooks();if(!$b('sym').value)guess()}}
@@ -2470,7 +2470,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-30.6';
+const APP_VER='2026-11-30.7';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
