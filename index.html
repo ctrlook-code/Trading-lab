@@ -280,7 +280,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <li>“Chạm mức” tính theo giá cao nhất, thấp nhất và giá khớp gần nhất của nến 1 phút, cập nhật khoảng 2 giây một lần.</li>
 <li>Nhắc theo sổ dùng đúng sổ lệnh ảo và phương pháp ở tab Trợ lý gộp lệnh: robot tìm mắc gần nhất phía trên và phía dưới mà phương pháp có lệnh, chạm tới là nhắc kèm số lượng cần mua/bán. Robot không sửa sổ; bạn đặt lệnh trên sàn rồi xác nhận khớp ở tab Trợ lý gộp lệnh, robot sẽ tự tính mắc mới.</li>
 <li>Giá đi tiếp qua thêm mắc thì robot nhắc lại với số lượng mới. Giá quay về rồi chạm lại cùng mắc thì không nhắc trùng (trừ khi bật nhắc lại theo thời gian).</li>
-<li>Nhắc nến quét CRT: mỗi khi một nến của khung đã chọn đóng (giờ nến theo UTC như Binance), robot lấy nến từ Binance và xét mẫu CRT giống PP8 của Lab: nến trước (nến 1) tăng, nến vừa đóng có râu vượt đỉnh nến 1 nhưng giá đóng nằm lại trong vùng → nhắc bán, cắt lỗ ở đỉnh nến vừa đóng (nến quét), chốt lời ở đáy nến 1 (hoặc mức 50%); nến 1 giảm và nến vừa đóng quét đáy → nhắc mua, cắt lỗ ở đáy nến quét, chốt lời ở đỉnh nến 1. Kèm tỷ lệ lời/lỗ tính tại giá hiện tại. Màu nến 1 ngược chiều cú quét, nến quét cả đỉnh lẫn đáy, hoặc thân nến trước nhỏ hơn 0,25 × ATR 14 hay nhỏ hơn 2 lần tổng râu trên và râu dưới, thì bỏ qua. Chưa có bước xác nhận ở khung nhỏ, chưa lọc xu hướng.</li>
+<li>Nhắc nến quét CRT: mỗi khi một nến của khung đã chọn đóng (giờ nến theo UTC như Binance), robot lấy nến từ Binance và xét mẫu CRT giống PP8 của Lab: nến trước (nến 1) tăng, nến vừa đóng có râu vượt đỉnh nến 1 nhưng giá đóng nằm lại trong vùng → nhắc bán, cắt lỗ ở đỉnh nến vừa đóng (nến quét), chốt lời ở đáy nến 1 (hoặc mức 50%); nến 1 giảm và nến vừa đóng quét đáy → nhắc mua, cắt lỗ ở đáy nến quét, chốt lời ở đỉnh nến 1. Kèm tỷ lệ lời/lỗ tính tại giá hiện tại. Màu nến 1 ngược chiều cú quét, nến quét cả đỉnh lẫn đáy, thân nến trước nhỏ hơn 0,25 × ATR 14, hoặc ngược xu hướng EMA 200 (mua khi giá đóng trên EMA, bán khi dưới), thì bỏ qua. Nên dùng khung H4 như cấu hình mặc định của PP8. Chưa có bước xác nhận ở khung nhỏ.</li>
 <li>Khi robot tạm dừng (khóa màn hình, mất mạng), lúc chạy lại robot xem tối đa 1000 nến 1 phút gần nhất để nhắc bù.</li>
 <li>Không tính phí, thuế. Không phải lời khuyên tài chính. Bản lưu trong claude.ai không lấy được giá, hãy mở bản trên GitHub Pages.</li>
 </ul></div></details>
@@ -592,6 +592,11 @@ try{const v=JSON.parse(localStorage.getItem('tl_saved')||'[]');if(Array.isArray(
 function renumSaved(){const N=Object.entries(METHODS).map(([k,v],i)=>[i+1,v.name.split(' (')[0]]).sort((u,v)=>v[1].length-u[1].length);
  saved.forEach(s=>{const m=/^PP\d+: (?:Only )?(.*)$/i.exec(s.l||'');if(!m)return;const t=m[1].toLowerCase(),f=N.find(([,n])=>t.startsWith(n.toLowerCase()+' · '));if(f)s.l='PP'+f[0]+': '+f[1]+m[1].slice(f[1].length);else if(t.startsWith('reversal breakout · '))s.l='Đã bỏ: '+m[1]})}
 
+/* Thời gian nến (mili giây UTC) từ chuỗi: số giây/mili giây, hoặc “YYYY-MM-DD HH:MM[:SS]” theo giờ máy, hoặc ISO có múi giờ */
+function parseTime(v){v=String(v??'').trim();if(/^\d{10}(\.\d+)?$/.test(v))return Math.round(+v*1000);if(/^\d{13}$/.test(v))return +v;
+ const m=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i.exec(v);if(!m)return null;
+ if(m[7]){const x=Date.parse(v.replace(' ','T'));return isFinite(x)?x:null}
+ return new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime()}
 function parseData(txt){
  const lines=txt.trim().split(/\r?\n/).filter(l=>l.trim());
  if(!/[a-z]/i.test(txt)&&(lines.length==1||lines.every(l=>l.trim().split(/[,;\t ]+/).filter(Boolean).length==1))){
@@ -600,14 +605,15 @@ function parseData(txt){
   return v.map((c,i)=>({t:i+1,o:c,h:c,l:c,c}))}
  const rows=lines.map(l=>l.split(/[,;\t]/).map(s=>s.trim()));
  let head=null;if(rows[0].some(x=>/[a-z]/i.test(x)))head=rows.shift().map(s=>s.toLowerCase());
- const ix=k=>head?head.findIndex(h=>h.startsWith(k)):-1,io=ix('op'),ih=ix('hi'),il=ix('lo'),ic=ix('cl'),iv=ix('vol'),f=parseFloat,out=[];
+ const ix=k=>head?head.findIndex(h=>h.startsWith(k)):-1,io=ix('op'),ih=ix('hi'),il=ix('lo'),ic=ix('cl'),iv=ix('vol'),it=['time','date','open time','open_time','timestamp'].map(ix).find(x=>x>=0)??-1,f=parseFloat,out=[];
  for(const r of rows){let o,h,l,c,n=r.length,v=head?(iv>=0?f(r[iv]):NaN):n>=6?f(r[5]):NaN;
   if(head&&ic>=0){c=f(r[ic]);o=io>=0?f(r[io]):c;h=ih>=0?f(r[ih]):Math.max(o,c);l=il>=0?f(r[il]):Math.min(o,c)}
   else if(n>=5){o=f(r[1]);h=f(r[2]);l=f(r[3]);c=f(r[4])}
   else if(n==4){o=f(r[0]);h=f(r[1]);l=f(r[2]);c=f(r[3])}
   else{c=f(r[n-1]);o=h=l=c}
   if([o,h,l,c].some(x=>!(x>0)))continue;
-  const b={t:out.length+1,o,h,l,c};if(v>=0)b.v=v;out.push(b)}
+  const b={t:out.length+1,o,h,l,c};if(v>=0)b.v=v;
+  const ms=head?(it>=0?parseTime(r[it]):null):n>=5?parseTime(r[0]):null;if(ms!=null)b.ms=ms;out.push(b)}
  if(out.length<2)throw Error('Không đọc được dữ liệu giá hợp lệ.');
  return out}
 
@@ -852,24 +858,29 @@ METHODS.donch.notes=['Chỉ chạy ở chế độ Tự động với dữ liệ
 /* Thân nến 1 tối thiểu = CRT_BODY × ATR 14 (Wilder) của các nến vùng trước nó. Chọn qua chạy thử 12 sản phẩm × H1/H4/D1 (11/2026):
    0,25 bỏ nến doji, thân quá nhỏ mà gần như không làm giảm kết quả; mức cao hơn làm kết quả kém đi. Robot nhắc CRT dùng cùng mức này. */
 const CRT_BODY=0.25;
-/* Thân nến 1 phải ≥ CRT_WICK × (râu trên + râu dưới), tức thân chiếm ít nhất 2/3 cây nến (người dùng yêu cầu). Robot nhắc CRT dùng cùng điều kiện. */
-const CRT_WICK=2;
+/* Cấu hình mặc định (chọn qua chạy thử 12 sản phẩm, nến vùng H4 dựng từ H1 theo giờ UTC, 11/2026): nến vùng H4, lọc xu hướng EMA 200,
+   không lọc râu nến 1. Robot nhắc CRT dùng cùng các điều kiện. */
 function makeCRT(p,a){
- const G=Math.round(p.g||1),ef=Math.round(p.ema||0),mrr=p.minrr||0,hold=Math.round(p.hold||0),rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL',mid=p.tp=='mid';
+ const TFZ={'1h':36e5,'4h':144e5,'1d':864e5}[p.tfz]||0,ef=Math.round(p.ema||0),mrr=p.minrr||0,hold=Math.round(p.hold||0),rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL',mid=p.tp=='mid';
  if(!(p.capital>0))throw Error('Vốn tài khoản phải lớn hơn 0.');
  if(!(p.risk>0)||p.risk>100)throw Error('Rủi ro mỗi lệnh phải trong khoảng 0–100%.');
- if(!(G>=1&&G<=100))throw Error('Số nến dữ liệu gộp thành một nến vùng phải từ 1 đến 100.');
  if(!(ef>=0&&ef<=1000))throw Error('Số nến EMA lọc xu hướng phải từ 0 (tắt) đến 1000.');
  if(!(mrr>=0)||!(hold>=0))throw Error('Tỷ lệ lời/lỗ tối thiểu và số nến giữ lệnh không được âm.');
  if(!(cf>=0))throw Error('Chi phí không được âm.');
  const s={a,st:a,p:{...p,cap:p.capital},x:a,open:new Map(),pr:[],eq:[],rl:[],ev:[],real:0,cyc:0,peak:0,dd:0,maxOpen:0,maxNot:0,not:0,worst:0,fl:0,noLad:1,cb:0};
- let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,nB=0,nS=0,fe=0,sb=0,swk=0,mm=0,two=0,skip=0,tx=0,HB=[],HS=null,HN=-1,EM=null,AT=[],ATX=null;
+ let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,nB=0,nS=0,fe=0,sb=0,mm=0,two=0,skip=0,tx=0,HB=[],HI=[],H0=[],HS=null,HN=-1,gm='',EM=null,AT=[],ATX=null;
  const BB=()=>s.B||bars,flP=(P,x)=>(x-P.e)*P.d*P.q-P.q*P.e*cf,okS=d=>!(p.side=='buy'&&d<0)&&!(p.side=='sell'&&d>0);
  const upd=x=>{let f=0;for(const P of s.open.values())f+=flP(P,x);s.fl=f;const e=s.real+f;
   s.peak=Math.max(s.peak,e);s.dd=Math.max(s.dd,s.peak-e);s.worst=Math.min(s.worst,f);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,s.not);return e};
- /* Nến vùng: gộp từng nhóm G nến dữ liệu liên tiếp, tính từ nến đầu dữ liệu (chỉ lấy nhóm đủ G nến) */
- const H=()=>{const B=BB();if(HS!==B||HN!==B.length){HS=B;HN=B.length;HB=[];EM=null;
-   for(let k=0;(k+1)*G<=B.length;k++){let h=-Infinity,l=Infinity;for(let i=k*G;i<(k+1)*G;i++){h=Math.max(h,B[i].h);l=Math.min(l,B[i].l)}HB.push({o:B[k*G].o,h,l,c:B[(k+1)*G-1].c})}}return HB};
+ /* Nến vùng: gộp các nến dữ liệu cùng khung giờ UTC (ví dụ H4: 0h, 4h, 8h… UTC như Binance).
+    HI[j] = số thứ tự nến vùng chứa nến dữ liệu j; H0[q] = nến dữ liệu đầu tiên của nến vùng q.
+    Dữ liệu không có thời gian, hoặc khung dữ liệu đã ≥ khung chọn: dùng chính nến dữ liệu. */
+ const tm=b=>b.ms!=null?b.ms:b.t>1e11?b.t:null;
+ const H=()=>{const B=BB();if(HS!==B||HN!==B.length){HS=B;HN=B.length;HB=[];HI=[];H0=[];EM=null;
+   let dt=Infinity;for(let i=1;i<Math.min(B.length,60);i++){const u=tm(B[i-1]),v=tm(B[i]);if(u!=null&&v!=null&&v>u)dt=Math.min(dt,v-u)}
+   const by=TFZ>0&&isFinite(dt)&&dt<TFZ&&B.every(b=>tm(b)!=null);gm=!TFZ?'data':!isFinite(dt)?'notime':by?'grp':'same';
+   for(let i=0;i<B.length;i++){const b=B[i],key=by?Math.floor(tm(b)/TFZ):i,L=HB[HB.length-1];
+    if(L&&L.key===key){L.h=Math.max(L.h,b.h);L.l=Math.min(L.l,b.l);L.c=b.c}else{HB.push({key,o:b.o,h:b.h,l:b.l,c:b.c});H0.push(i)}HI.push(HB.length-1)}}return HB};
  /* ATR 14 (làm mượt Wilder) của nến vùng: AT[k] dùng dữ liệu tới hết nến vùng k */
  const atrAt=k=>{const X=H();if(ATX!==X){ATX=X;AT=[];let v=null,sm=0;
    for(let i=0;i<X.length;i++){const b=X[i],tr=i?Math.max(b.h-b.l,Math.abs(b.h-X[i-1].c),Math.abs(b.l-X[i-1].c)):b.h-b.l;if(v==null){sm+=tr;if(i==13)v=sm/14}else v=(v*13+tr)/14;AT.push(v)}}return k>=0?AT[k]:null};
@@ -893,7 +904,7 @@ function makeCRT(p,a){
  const exits=(x,i)=>{for(const [k,P] of [...s.open]){const hs=P.d>0?x<=P.sl:x>=P.sl,ht=P.d>0?x>=P.tp:x<=P.tp;if(!hs&&!ht)continue;
   shut(k,P,hs?P.sl:P.tp,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}};
  /* Đầu nến dữ liệu c (giá mở o): nếu một nến vùng vừa đóng thì đó là nến quét k, xét mẫu CRT với nến vùng k−1 */
- const check=(c,o,i)=>{if(c%G)return;const k=c/G-1,X=H();if(k<1||!X[k])return;
+ const check=(c,o,i)=>{const X=H(),q=HI[c];if(H0[q]!==c)return;const k=q-1;if(k<1||!X[k])return;
   const r=X[k-1],w=X[k],up=w.h>r.h&&w.c<r.h&&w.c>r.l,dn=w.l<r.l&&w.c>r.l&&w.c<r.h;
   if(up&&dn){two++;return}
   const d=dn?1:up?-1:0;if(!d||!okS(d))return;
@@ -901,8 +912,6 @@ function makeCRT(p,a){
   if(d>0?!(r.c<r.o):!(r.c>r.o)){mm++;return}
   /* Thân nến 1 phải ≥ CRT_BODY × ATR 14 tính tới nến ngay trước nến 1 (chưa đủ 14 nến vùng thì chưa xét) */
   const at=atrAt(k-2);if(!(at>0))return;if(!(Math.abs(r.c-r.o)>=CRT_BODY*at)){sb++;return}
-  /* Thân nến 1 phải ≥ CRT_WICK × tổng râu trên và râu dưới */
-  {const bd=Math.abs(r.c-r.o);if(!(bd>=CRT_WICK*(r.h-r.l-bd)-1e-12*r.h)){swk++;return}}
   /* Lọc xu hướng: mua khi giá đóng nến quét trên EMA, bán khi dưới EMA */
   if(ef>0){const e=emaAt(k);if(e==null||(d>0?!(w.c>e):!(w.c<e))){fe++;return}}
   if(d>0)nB++;else nS++;
@@ -912,10 +921,10 @@ function makeCRT(p,a){
  s.feed=x=>{const i=s.pr.length;
   if(i){if(!s.cb)throw Error('PP8 cần dữ liệu nến: chọn chế độ “Tự động” và nạp nến có giá mở, cao, thấp, đóng.');
    const c=s.cb-1,B=BB();
-   if(c>cur){
+   if(c>cur){H();
     for(let j=cur+1;j<=c;j++){const o=B[j].o;
      /* Thoát theo thời gian: lệnh đã giữ đủ số nến vùng thì đóng ở giá hiện tại (giá đóng nến dữ liệu trước) */
-     if(hold>0)for(const [k,P] of [...s.open])if(j>=P.ce+hold*G){tx++;shut(k,P,s.x,'Hết thời gian '+W(P.d),i)}
+     if(hold>0)for(const [k,P] of [...s.open])if(HI[j]>=HI[P.ce]+hold){tx++;shut(k,P,s.x,'Hết thời gian '+W(P.d),i)}
      if(j==c){
       /* Giá mở nhảy qua mức cắt lỗ / chốt lời thì khớp ở giá mở (xét trước khi vào lệnh mới) */
       for(const [k,P] of [...s.open]){const hs=P.d>0?o<=P.sl:o>=P.sl,ht=P.d>0?o>=P.tp:o<=P.tp;if(hs||ht)shut(k,P,o,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}}
@@ -923,12 +932,14 @@ function makeCRT(p,a){
     cur=c}
    exits(x,i)}
   const e=upd(x);s.x=x;s.pr.push(x);s.eq.push(e);s.rl.push(s.real)};
- s.extra=()=>{const t=win+loss;return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],['Mẫu CRT (mua / bán)',fmt(nB+nS,0)+' ('+nB+' / '+nS+')',''],['Bị loại vì thân nến 1 nhỏ (< '+fmt(CRT_BODY,2)+' × ATR)',fmt(sb,0),''],['Bị loại vì râu nến 1 dài (thân < '+CRT_WICK+' × tổng râu)',fmt(swk,0),''],['Bị lọc xu hướng EMA',ef>0?fmt(fe,0):'tắt',''],['Bị loại vì màu nến 1 ngược chiều cú quét',fmt(mm,0),''],['Nến quét cả đỉnh lẫn đáy (bỏ qua)',fmt(two,0),''],['Bỏ qua khi vào lệnh',fmt(skip,0),''],
+ s.extra=()=>{const t=win+loss,X=H(),zl=({'1h':'H1','4h':'H4','1d':'D1'})[p.tfz];return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],
+  ['Nến vùng',(gm=='grp'?zl+' gộp từ nến dữ liệu theo giờ UTC':gm=='same'?'chính nến dữ liệu (khung dữ liệu đã ≥ '+zl+')':gm=='notime'?'chính nến dữ liệu (dữ liệu không có thời gian nên không gộp được)':'chính nến dữ liệu')+' · '+fmt(X.length,0)+' nến',''],
+  ...(ef>0&&X.length<ef+3?[['Lọc EMA '+ef,'chưa đủ '+ef+' nến vùng để tính EMA nên chưa có tín hiệu. Hãy tải thêm dữ liệu.','neg']]:[]),['Mẫu CRT (mua / bán)',fmt(nB+nS,0)+' ('+nB+' / '+nS+')',''],['Bị loại vì thân nến 1 nhỏ (< '+fmt(CRT_BODY,2)+' × ATR)',fmt(sb,0),''],['Bị lọc xu hướng EMA',ef>0?fmt(fe,0):'tắt',''],['Bị loại vì màu nến 1 ngược chiều cú quét',fmt(mm,0),''],['Nến quét cả đỉnh lẫn đáy (bỏ qua)',fmt(two,0),''],['Bỏ qua khi vào lệnh',fmt(skip,0),''],
   ['Đóng do hết thời gian',hold>0?fmt(tx,0):'tắt',''],['Lệnh đã đóng (thắng / thua)',fmt(t,0)+' ('+win+' / '+loss+')',''],['Tỷ lệ thắng',t?fmt(win/t*100,1)+'%':'–',''],
   ['Lãi TB lệnh thắng / lỗ TB lệnh thua',win&&loss?fmt(gw/win/(gl/loss),2)+' lần':'–',''],['Hệ số lợi nhuận (lãi ÷ lỗ)',gl>0?fmt(gw/gl,2):gw>0?'∞':'–',''],['Lãi/lỗ theo % vốn ban đầu',fmt((s.real+s.fl)/p.capital*100,2)+'%',cls(s.real+s.fl)]]};
  const rows=()=>[...s.open].sort((u,v)=>v[0]-u[0]).slice(0,40);
  /* Nến vùng gần nhất đã đóng: nến đang chạy quét qua nó rồi đóng cửa trở lại trong vùng là có tín hiệu */
- const lastR=()=>{const X=H(),k=Math.floor(Math.max(0,s.cb-1)/G)-1;return s.cb&&k>=0&&X[k]?X[k]:null};
+ const lastR=()=>{if(!s.cb)return null;const X=H(),q=HI[s.cb-1]-1;return q>=0&&X[q]?X[q]:null};
  s.ladHTML=()=>{const r=lastR(),L=rows();
   return(r?`<div class="lr ini"><span>Đỉnh vùng</span><b>${fmt(r.h,6)}</b><em>${p.side!='buy'&&r.c>r.o?'nến tăng: quét lên rồi đóng dưới mức này → bán':''}</em></div><div class="lr ini"><span>50% vùng</span><b>${fmt((r.h+r.l)/2,6)}</b><em></em></div>`:'')+
   `<div class="lr now"><span>▶ Giá hiện tại</span><b>${fmt(s.x,6)}</b><em>${L.length} lệnh đang mở</em></div>`+
@@ -937,13 +948,13 @@ function makeCRT(p,a){
  s.openHTML=()=>{const L=rows();return L.length?'<table><tr><th>Lệnh</th><th>Giá vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Số lượng</th><th>Thả nổi</th></tr>'+L.map(([k,P])=>{const f=flP(P,s.x);return`<tr><td>#${k} ${W(P.d)}</td><td>${fmt(P.e,6)}</td><td>${fmt(P.sl,6)}</td><td>${fmt(P.tp,6)}</td><td>${fmt(P.q,4)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>'};
  s.feed(a);return s}
 METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 3 nến · quét đỉnh/đáy rồi quay lại vùng · cần dữ liệu nến',spot:false,
- desc:'Nến 1 cho vùng giá (đỉnh, đáy). Nến 2 có râu quét qua đỉnh hoặc đáy của nến 1 nhưng giá đóng cửa quay lại trong vùng. Thân nến 1 phải ít nhất bằng 0,25 lần ATR 14 và ít nhất bằng 2 lần tổng râu trên và râu dưới. Nến 1 tăng và nến 2 quét đỉnh → bán ở giá mở nến 3, cắt lỗ ở đỉnh nến 2, chốt lời ở đáy nến 1. Nến 1 giảm và nến 2 quét đáy → mua, cắt lỗ ở đáy nến 2, chốt lời ở đỉnh nến 1 (có thể chọn chốt ở mức 50%). Khối lượng sao cho chạm cắt lỗ thì mất 2% số dư. Nến vùng có thể gộp từ nhiều nến dữ liệu, ví dụ dữ liệu H1 gộp 4 nến thành nến H4.',
- make:makeCRT,lbl:p=>(p.g>1?'gộp '+p.g+' nến':'nến dữ liệu')+' · vào nến 3'+(p.tp=='mid'?' · chốt 50%':' · chốt đầu kia')+(p.minrr>0?' · lời/lỗ ≥ '+p.minrr:'')+(p.ema>0?' · EMA'+p.ema:'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến vùng':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='both'?(p.side=='buy'?' · chỉ mua':' · chỉ bán'):''),params:[
+ desc:'Nến 1 cho vùng giá (đỉnh, đáy). Nến 2 có râu quét qua đỉnh hoặc đáy của nến 1 nhưng giá đóng cửa quay lại trong vùng. Thân nến 1 phải ít nhất bằng 0,25 lần ATR 14. Chỉ vào lệnh theo xu hướng EMA 200 của nến vùng. Nến 1 tăng và nến 2 quét đỉnh → bán ở giá mở nến 3, cắt lỗ ở đỉnh nến 2, chốt lời ở đáy nến 1. Nến 1 giảm và nến 2 quét đáy → mua, cắt lỗ ở đáy nến 2, chốt lời ở đỉnh nến 1 (có thể chọn chốt ở mức 50%). Khối lượng sao cho chạm cắt lỗ thì mất 2% số dư. Mặc định nến vùng H4 gộp từ nến dữ liệu (nên dùng dữ liệu H1, khoảng 2000 nến trở lên để đủ EMA 200).',
+ make:makeCRT,lbl:p=>({'1h':'vùng H1','4h':'vùng H4','1d':'vùng D1'}[p.tfz]||'nến dữ liệu')+' · vào nến 3'+(p.tp=='mid'?' · chốt 50%':' · chốt đầu kia')+(p.minrr>0?' · lời/lỗ ≥ '+p.minrr:'')+(p.ema>0?' · EMA'+p.ema:'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến vùng':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='both'?(p.side=='buy'?' · chỉ mua':' · chỉ bán'):''),params:[
  {k:'side',l:'Chiều giao dịch',t:'sel',o:[['both','Mua và bán'],['buy','Chỉ mua (nến 1 giảm, nến 2 quét đáy)'],['sell','Chỉ bán (nến 1 tăng, nến 2 quét đỉnh)']],v:'both'},
- {k:'g',l:'Nến vùng = gộp bao nhiêu nến dữ liệu (1 = dùng chính nến dữ liệu)',v:1},
+ {k:'tfz',l:'Khung nến vùng (gộp nến dữ liệu theo giờ UTC)',t:'sel',o:[['4h','H4'],['1d','D1'],['1h','H1'],['data','Dùng chính nến dữ liệu']],v:'4h'},
  {k:'tp',l:'Chốt lời ở',t:'sel',o:[['far','Đầu bên kia của vùng nến 1'],['mid','Mức 50% của vùng nến 1']],v:'far'},
  {k:'minrr',l:'Tỷ lệ lời/lỗ tối thiểu khi vào lệnh (0 = không lọc)',v:1},
- {k:'ema',l:'Lọc xu hướng: chỉ mua khi giá đóng nến quét trên EMA (số nến vùng, 0 = tắt)',v:0},
+ {k:'ema',l:'Lọc xu hướng: chỉ mua khi giá đóng nến quét trên EMA (số nến vùng, 0 = tắt)',v:200},
  {k:'hold',l:'Thoát theo thời gian: đóng lệnh sau số nến vùng (0 = tắt)',v:0},
  {k:'capital',l:'Vốn tài khoản ban đầu',v:10000},
  {k:'risk',l:'Rủi ro mỗi lệnh (% số dư)',v:2},
@@ -953,13 +964,13 @@ METHODS.crt.notes=['Chỉ chạy ở chế độ Tự động với dữ liệu 
  'Nến 1 (nến vùng): đỉnh và đáy của nó là vùng tham chiếu. Nến 2 (nến quét) là nến ngay sau. Tín hiệu bán: nến 1 là nến tăng (giá đóng > giá mở), giá cao nhất của nến 2 vượt đỉnh nến 1 và giá đóng nến 2 nằm lại trong vùng (dưới đỉnh, trên đáy nến 1). Tín hiệu mua: nến 1 là nến giảm, nến 2 quét xuống dưới đáy nến 1 rồi đóng lại trong vùng.',
  'Màu nến 1 phải khớp chiều cú quét: nến 1 tăng mà nến 2 quét đáy, hoặc nến 1 giảm mà nến 2 quét đỉnh, thì bỏ qua (đếm ở “Bị loại vì màu nến 1 ngược chiều cú quét”).',
  'Thân nến 1 (|giá đóng − giá mở|) phải ít nhất bằng 0,25 × ATR 14 (biên độ dao động thật trung bình 14 nến vùng ngay trước nến 1, làm mượt Wilder); nhỏ hơn thì bỏ, đếm ở “Bị loại vì thân nến 1 nhỏ”. Mức này cố định, chọn qua chạy thử trên nến Binance thật của 12 sản phẩm lớn ở khung H1, H4, D1 (khoảng 29.000 lệnh): 0,25 loại nến doji mà gần như không làm giảm kết quả, mức cao hơn (0,5; 1 × ATR) làm kết quả kém đi. Cần ít nhất 15 nến vùng đầu dữ liệu để có ATR, trước đó chưa có tín hiệu.',
- 'Thân nến 1 còn phải ≥ 2 × (râu trên + râu dưới), với râu trên = giá cao − max(giá mở, giá đóng), râu dưới = min(giá mở, giá đóng) − giá thấp. Tương đương thân chiếm ít nhất 2/3 chiều dài cây nến (nến thân dài, râu ngắn). Không đạt thì bỏ, đếm ở “Bị loại vì râu nến 1 dài”.',
  'Nến 2 quét cả đỉnh lẫn đáy nến 1 rồi đóng cửa trong vùng: không rõ chiều, bỏ qua. Nến 2 đóng cửa ra ngoài vùng (phá vỡ thật) thì không phải mẫu CRT.',
  'Vào lệnh ở giá mở nến 3 (nến ngay sau nến quét).',
  'Cắt lỗ ở râu nến quét: lệnh bán (nến 1 tăng) cắt lỗ ở đỉnh nến 2 (đỉnh cú quét lên), lệnh mua (nến 1 giảm) cắt lỗ ở đáy nến 2 (đáy cú quét xuống). Chốt lời ở đầu bên kia của nến 1: lệnh bán ở đáy nến 1, lệnh mua ở đỉnh nến 1; có thể chọn chốt ở mức 50% của vùng nến 1. Giá mở nến 3 đã vượt qua mức cắt lỗ thì bỏ tín hiệu.',
  'Tỷ lệ lời/lỗ tối thiểu (mặc định 1): tính tại giá vào = (khoảng tới chốt lời) ÷ (khoảng tới cắt lỗ). Thấp hơn mức này thì bỏ tín hiệu. Vào ở giá mở nến 3 thì giá thường đã đi một đoạn về phía mục tiêu, nên bộ lọc này loại khá nhiều tín hiệu. Đặt 0 để tắt.',
- 'Nến vùng gộp nhiều nến dữ liệu: ví dụ dữ liệu H1, gộp 4 nến → nến vùng H4; gộp 24 nến → nến vùng D1. Tín hiệu xét theo nến vùng, còn cắt lỗ và chốt lời xét trên từng nến dữ liệu nên sát thực tế hơn. Nhóm nến tính từ nến đầu tiên của dữ liệu, có thể lệch giờ đóng nến của sàn (muốn khớp nến H4, D1 của sàn thì tải dữ liệu bắt đầu từ 0 giờ UTC). Gộp 1 = dùng chính nến dữ liệu.',
- 'Lọc xu hướng (mặc định tắt): EMA của giá đóng nến vùng. Chỉ mua khi giá đóng nến quét trên EMA, chỉ bán khi dưới EMA. Người dùng CRT thường chỉ giao dịch theo xu hướng khung lớn hơn; bật lọc này để thử ý đó.',
+ 'Khung nến vùng (mặc định H4): nến dữ liệu được gộp theo giờ UTC giống nến của Binance (H4: 0h, 4h, 8h, 12h, 16h, 20h UTC; D1: 0h UTC). Mẫu CRT xét trên nến vùng, còn vào lệnh, cắt lỗ và chốt lời xét trên từng nến dữ liệu nên sát thực tế hơn; vào lệnh ở giá mở của nến dữ liệu đầu tiên sau khi nến quét đóng. Nên dùng dữ liệu H1. Nếu khung dữ liệu đã bằng hoặc lớn hơn khung chọn, hoặc dữ liệu không có cột thời gian, app dùng chính nến dữ liệu (xem dòng “Nến vùng” trong Tất cả số liệu).',
+ 'Lọc xu hướng EMA (mặc định 200 nến vùng): chỉ mua khi giá đóng nến quét trên EMA, chỉ bán khi dưới EMA. Cần ít nhất 200 nến vùng để có EMA: với nến vùng H4 là 800 nến H1 trở lên; nên tải khoảng 2000–6000 nến H1. Đặt 0 để tắt.',
+ 'Cấu hình mặc định (nến vùng H4, EMA 200, không lọc râu nến 1) là cấu hình tốt nhất trong hơn 20 giả thuyết đã chạy thử trên 12 sản phẩm lớn (nến H4 dựng từ H1 thật): khoảng +0,27R mỗi lệnh khi không phí, nhưng khoảng −0,04R khi tính phí 0,15% mỗi lệnh, tức gần hòa vốn; lãi tập trung ở một số ít lệnh lớn. Chưa phải phương pháp có lợi thế chắc chắn.',
  'Thoát theo thời gian (mặc định tắt): CRT kỳ vọng nến 3 đi về đầu bên kia vùng. Đặt 1 thì lệnh chưa chạm cắt lỗ hay chốt lời sau hết nến 3 sẽ đóng ở giá đóng nến đó; đặt 2 thì cho thêm một nến vùng nữa.',
  'Bản này chưa có bước xác nhận ở khung nhỏ (đổi cấu trúc, khoảng trống giá FVG, vùng lệnh) và chưa có mẫu 2 nến; giờ trong ngày (ví dụ chỉ dùng một số nến H4 nhất định) cũng chưa lọc.',
  'Khối lượng = (số dư × % rủi ro) ÷ khoảng cắt lỗ, với số dư = vốn ban đầu + lãi/lỗ đã chốt. Không làm tròn theo lô của sàn. Mỗi tín hiệu mở một lệnh mới; dùng “Tối đa lệnh mở” để giới hạn. Chiều bán cần bán khống (CFD); chọn “Chỉ mua” nếu chỉ giao dịch spot.',
@@ -1404,7 +1415,7 @@ const NET='Nếu bạn đang mở bản lưu trong claude.ai thì bản này kh�
 const DEF_LIST='BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT, AVAXUSDT, DOTUSDT, LTCUSDT, TRXUSDT, PAXGUSDT';
 /* Gợi ý cho từng phương pháp: loại sản phẩm hợp và bộ lọc xu hướng mặc định */
 const HINT={
- crt:{tr:'side',t:'Phương pháp mẫu nến, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm đi ngang hoặc dao động trong biên độ, hay quét qua đỉnh/đáy cũ rồi quay đầu. Kém khi xu hướng mạnh: giá quét rồi chạy tiếp. Kết quả chạy thử dùng thông số mặc định (nến vùng = nến dữ liệu, vào ở giá mở nến 3, chốt ở đầu bên kia vùng, lời/lỗ ≥ 1, chưa tính phí).'},
+ crt:{tr:'side',t:'Phương pháp mẫu nến, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm đi ngang hoặc dao động trong biên độ, hay quét qua đỉnh/đáy cũ rồi quay đầu. Kém khi xu hướng mạnh: giá quét rồi chạy tiếp. Kết quả chạy thử dùng thông số mặc định (nến vùng H4, EMA 200, vào ở giá mở nến 3, chốt ở đầu bên kia vùng, lời/lỗ ≥ 1, chưa tính phí); nên lọc với khung H4 hoặc H1 và đủ nhiều nến cho EMA 200.'},
  donch:{tr:'trend',t:'Phương pháp theo xu hướng, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm có xu hướng rõ, chạy một chiều dài (lên hoặc xuống). Kém khi giá đi ngang giật qua lại vì bị phá vỡ giả nhiều lần. Kết quả chạy thử dùng thông số mặc định (kênh 20/10, cắt lỗ 2×ATR, không chốt lời cố định, chưa tính phí).'},
  buygrid:{tr:'side',t:'Sản phẩm đi ngang, giá dao động lên xuống nhiều lần quanh một vùng (chạm mắc nhiều). Kém khi giá giảm kéo dài vì ôm nhiều lệnh lỗ.'},
  infinity:{tr:'side',t:'Sản phẩm đi ngang, giá cuối gần giá đầu, dao động đều. Kém khi giá giảm sâu kéo dài (hết tiền mặt) hoặc tăng một chiều mạnh (bán hết phần ban đầu sớm).'},
@@ -2213,12 +2224,14 @@ function evCrt(r,P){const ms=TFM[r.tf],op=Math.floor(P[P.length-1].t/ms)*ms;
  /* Chờ vài giây sau giờ đóng nến để Binance chốt xong nến */
  setTimeout(()=>crtCheck(r,op,ms).catch(e=>{r.err=e.code==400?'Mã '+r.sym+' không có trên Binance.':NET}).finally(()=>{R.cq.delete(r.id);save();if(R.view)lazyRules()}),2500)}
 async function crtCheck(r,op,ms){const first=r.ck==null,n=first?1:Math.min(20,Math.max(1,Math.round((op-ms-r.ck)/ms)));
- /* Lấy thêm 40 nến trước để tính ATR 14 cho bộ lọc thân nến 1 (giống PP8 của Lab) */
- const k=await getJ(`/api/v3/klines?symbol=${r.sym}&interval=${r.tf}&endTime=${op-1}&limit=${n+41}`);
+ /* Lấy thêm khoảng 600 nến trước để tính ATR 14 và EMA 200 (giống PP8 của Lab) */
+ const k=await getJ(`/api/v3/klines?symbol=${r.sym}&interval=${r.tf}&endTime=${op-1}&limit=${Math.min(1000,n+601)}`);
  if(!r.on||!C.rules.includes(r))return;r.err='';
  const B=k.map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).filter(b=>b.t+ms<=op);if(B.length<2)return;
  const TF=TFL[r.tf],x=R.px[r.sym],now=Date.now(),A=[];
  {let v=null,sm=0;B.forEach((b,i)=>{const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l;if(v==null){sm+=tr;if(i==13)v=sm/14}else v=(v*13+tr)/14;A.push(v)})}
+ /* EMA 200 của giá đóng (lọc xu hướng, giống PP8 của Lab) */
+ const EM=[];{let e=null,sm=0;const m=2/201;B.forEach((b,i)=>{if(e==null){sm+=b.c;if(i==199)e=sm/200}else e=b.c*m+e*(1-m);EM.push(e)})}
  /* Lần xét đầu chỉ xét cặp nến mới nhất; các lần sau xét mọi nến quét chưa xét */
  for(let i=first?B.length-1:1;i<B.length;i++){const a=B[i-1],w=B[i];if(r.ck!=null&&w.t<=r.ck)continue;
   const up=w.h>a.h&&w.c<a.h&&w.c>a.l,dn=w.l<a.l&&w.c>a.l&&w.c<a.h;let d=up&&!dn?-1:dn&&!up?1:0;
@@ -2228,8 +2241,8 @@ async function crtCheck(r,op,ms){const first=r.ck==null,n=first?1:Math.min(20,Ma
   if(d&&(d>0?!(a.c<a.o):!(a.c>a.o))){r.lr={t:ct,d:0,mm:1};continue}
   /* Thân nến 1 nhỏ hơn CRT_BODY × ATR 14 thì bỏ (giống PP8 của Lab) */
   if(d&&!(at>0&&Math.abs(a.c-a.o)>=CRT_BODY*at)){r.lr={t:ct,d:0,sm:1};continue}
-  /* Thân nến 1 phải ≥ CRT_WICK × tổng râu trên và râu dưới (giống PP8 của Lab) */
-  if(d){const bd=Math.abs(a.c-a.o);if(!(bd>=CRT_WICK*(a.h-a.l-bd)-1e-12*a.h)){r.lr={t:ct,d:0,wk:1};continue}}
+  /* Chỉ theo xu hướng EMA 200: mua khi giá đóng nến quét trên EMA, bán khi dưới EMA (giống PP8 của Lab) */
+  if(d&&!(EM[i]!=null&&(d>0?w.c>EM[i]:w.c<EM[i]))){r.lr={t:ct,d:0,em:1};continue}
   r.lr={t:ct,d,two:up&&dn};if(!d)continue;
   const B2=d>0?'MUA':'BÁN',sl=d>0?w.l:w.h,tp=d>0?a.h:a.l,md=(a.h+a.l)/2,
    rr=y=>{const rk=(y-sl)*d,rw=(tp-y)*d;return rk<=0?'giá đã qua mức cắt lỗ':rw<=0?'giá đã tới mục tiêu':'lời/lỗ ≈ '+fmt(rw/rk,2)};
@@ -2345,7 +2358,7 @@ function ruleHTML(r){const x=R.px[r.sym],G=window.tlGop,cur=x?`Giá hiện tại
   d=`${cur} · nến ${T} đang chạy đóng lúc ${dt((Math.floor(Date.now()/ms)+1)*ms)}`+
    (g?`<br>Nến vùng (đóng ${dt(g.t)}): đáy ${pf(g.l)} · đỉnh ${pf(g.h)}`+(x?(x>g.h&&r.side!='buy'?'<br><span class="wn">Giá đang trên đỉnh: nến đóng lại dưới đỉnh sẽ là nến quét (bán).</span>':x<g.l&&r.side!='sell'?'<br><span class="wn">Giá đang dưới đáy: nến đóng lại trên đáy sẽ là nến quét (mua).</span>':''):''):'')+
    `<br>${r.side=='buy'?'Chỉ nhắc quét đáy (mua)':r.side=='sell'?'Chỉ nhắc quét đỉnh (bán)':'Nhắc khi quét đỉnh hoặc quét đáy'}`+
-   (r.lr?`<br>Nến đóng ${dt(r.lr.t)}: ${r.lr.d?(r.lr.d>0?'quét đáy, đã nhắc mua':'quét đỉnh, đã nhắc bán'):r.lr.two?'quét cả đỉnh lẫn đáy, bỏ qua':r.lr.mm?'có nến quét nhưng màu nến 1 ngược chiều cú quét, bỏ qua':r.lr.sm?'có nến quét nhưng thân nến 1 nhỏ (< '+fmt(CRT_BODY,2)+' × ATR), bỏ qua':r.lr.wk?'có nến quét nhưng râu nến 1 dài (thân < '+CRT_WICK+' × tổng râu), bỏ qua':'không có nến quét'}`:'')}
+   (r.lr?`<br>Nến đóng ${dt(r.lr.t)}: ${r.lr.d?(r.lr.d>0?'quét đáy, đã nhắc mua':'quét đỉnh, đã nhắc bán'):r.lr.two?'quét cả đỉnh lẫn đáy, bỏ qua':r.lr.mm?'có nến quét nhưng màu nến 1 ngược chiều cú quét, bỏ qua':r.lr.sm?'có nến quét nhưng thân nến 1 nhỏ (< '+fmt(CRT_BODY,2)+' × ATR), bỏ qua':r.lr.em?'có nến quét nhưng ngược xu hướng EMA 200, bỏ qua':'không có nến quét'}`:'')}
  return`<div class="rule${r.on?'':' off'}"><b>${t}<small class="cap" style="font-weight:400"> · ${TYN[r.t]}${r.on?'':' · đang tắt'}</small></b><p class="cap">${d}</p>${r.err?`<p class="err" style="margin:4px 0 0">${esc(r.err)}</p>`:''}
  <div class="row"><button class="s" data-a="tg" data-i="${r.id}">${r.on?'Tạm tắt':'Bật lại'}</button>${r.t=='book'&&bookOf(r)?`<button class="s" data-a="op" data-i="${r.id}">Mở sổ</button>`:''}<button class="x" data-a="del" data-i="${r.id}">${R.del===r.id?'Bấm lần nữa để xóa':'Xóa'}</button></div></div>`}
 function renderRules(){$b('rules').innerHTML=C.rules.length?C.rules.map(ruleHTML).join(''):'<p class="st" style="margin-top:0">Chưa có nhắc nào. Thêm nhắc ở bên dưới.</p>'}
@@ -2359,7 +2372,7 @@ function fillBooks(){const G=window.tlGop,B=G?Object.values(G.books()):[],v=$b('
  $b('bk').innerHTML=B.length?B.map(b=>`<option value="${b.id}">${esc(b.name)}${b.prod?' · '+esc(b.prod):''}</option>`).join(''):'<option value="">(chưa có sổ, hãy tạo ở tab Trợ lý gộp lệnh)</option>';
  if(v&&B.some(b=>b.id==v))$b('bk').value=v}
 function guess(){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return;let s=String(b.prod||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s&&!/^[A-Z0-9]{2,}(USDT|USDC|FDUSD|BTC|ETH|BNB)$/.test(s))s+='USDT';$b('sym').value=s}
-const INFO={book:'Nhắc đúng lúc phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn. Sổ tạo và xác nhận khớp ở tab Trợ lý gộp lệnh.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới (lên hoặc xuống). Dùng để theo dõi lưới mà chưa cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới một mức bạn chọn.',crt:'Nhắc khi một nến của khung đã chọn vừa đóng là nến quét CRT: nến trước tăng, nến vừa đóng quét đỉnh rồi đóng lại trong vùng → bán; nến trước giảm, nến vừa đóng quét đáy → mua. Cắt lỗ ở râu nến quét, chốt lời ở đầu bên kia nến trước. Giống PP8 của Lab.'};
+const INFO={book:'Nhắc đúng lúc phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn. Sổ tạo và xác nhận khớp ở tab Trợ lý gộp lệnh.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới (lên hoặc xuống). Dùng để theo dõi lưới mà chưa cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới một mức bạn chọn.',crt:'Nhắc khi một nến của khung đã chọn vừa đóng là nến quét CRT: nến trước tăng, nến vừa đóng quét đỉnh rồi đóng lại trong vùng → bán; nến trước giảm, nến vừa đóng quét đáy → mua. Cắt lỗ ở râu nến quét, chốt lời ở đầu bên kia nến trước. Chỉ theo xu hướng EMA 200. Giống PP8 của Lab.'};
 function form(){const t=$b('typ').value,sh=(id,v)=>{$b(id).hidden=!v};
  sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('tfW',t=='crt');sh('sdW',t=='crt');sh('px0',t=='grid'||t=='px');$b('typInfo').textContent=INFO[t];
  if(t=='book'){fillBooks();if(!$b('sym').value)guess()}}
@@ -2470,7 +2483,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-30.7';
+const APP_VER='2026-11-30.8';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
