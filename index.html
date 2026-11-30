@@ -967,6 +967,118 @@ METHODS.donch.notes=['Chỉ chạy ở chế độ Tự động với dữ liệ
  'Khối lượng = (số dư × % rủi ro) ÷ khoảng cắt lỗ ban đầu, với số dư = vốn ban đầu + lãi/lỗ đã chốt. Lệnh khớp đúng tại mức cắt lỗ, chốt lời hoặc đỉnh kênh; khi giá mở nhảy qua mức đó thì khớp ở giá mở. Không tính trượt giá.',
  'Trong một nến, giá giả định đi O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Chi phí (% giá vào) trừ một lần khi đóng lệnh. Vốn chiếm dụng = giá trị danh nghĩa các lệnh đang mở, chưa tính đòn bẩy.',
  'Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
+/* ===== PP9: CRT – Candle Range Theory (mô hình 3 nến; cần dữ liệu nến O/H/L/C) =====
+   Nến 1 (nến vùng) cho đỉnh, đáy. Nến 2 (nến quét) có râu vượt qua đỉnh hoặc đáy của nến 1 nhưng giá đóng quay lại trong vùng.
+   Nến 3: vào lệnh ngược chiều cú quét (quét đáy → mua, quét đỉnh → bán); chốt lời ở đầu bên kia (hoặc mức 50%) của vùng nến 1,
+   cắt lỗ ở râu nến quét. Nến vùng có thể gộp từ nhiều nến dữ liệu (ví dụ 4 nến H1 = 1 nến H4); cắt lỗ, chốt lời vẫn xét trên từng nến dữ liệu. */
+function makeCRT(p,a){
+ const G=Math.round(p.g||1),ef=Math.round(p.ema||0),mrr=p.minrr||0,hold=Math.round(p.hold||0),rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL',edge=p.ent=='edge',mid=p.tp=='mid';
+ if(!(p.capital>0))throw Error('Vốn tài khoản phải lớn hơn 0.');
+ if(!(p.risk>0)||p.risk>100)throw Error('Rủi ro mỗi lệnh phải trong khoảng 0–100%.');
+ if(!(G>=1&&G<=100))throw Error('Số nến dữ liệu gộp thành một nến vùng phải từ 1 đến 100.');
+ if(!(ef>=0&&ef<=1000))throw Error('Số nến EMA lọc xu hướng phải từ 0 (tắt) đến 1000.');
+ if(!(mrr>=0)||!(hold>=0))throw Error('Tỷ lệ lời/lỗ tối thiểu và số nến giữ lệnh không được âm.');
+ if(!(cf>=0))throw Error('Chi phí không được âm.');
+ const s={a,st:a,p:{...p,cap:p.capital},x:a,open:new Map(),pr:[],eq:[],rl:[],ev:[],real:0,cyc:0,peak:0,dd:0,maxOpen:0,maxNot:0,not:0,worst:0,fl:0,noLad:1,cb:0};
+ let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,nB=0,nS=0,fe=0,two=0,skip=0,miss=0,tx=0,HB=[],HS=null,HN=-1,EM=null,pend=[];
+ const BB=()=>s.B||bars,flP=(P,x)=>(x-P.e)*P.d*P.q-P.q*P.e*cf,okS=d=>!(p.side=='buy'&&d<0)&&!(p.side=='sell'&&d>0);
+ const upd=x=>{let f=0;for(const P of s.open.values())f+=flP(P,x);s.fl=f;const e=s.real+f;
+  s.peak=Math.max(s.peak,e);s.dd=Math.max(s.dd,s.peak-e);s.worst=Math.min(s.worst,f);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,s.not);return e};
+ /* Nến vùng: gộp từng nhóm G nến dữ liệu liên tiếp, tính từ nến đầu dữ liệu (chỉ lấy nhóm đủ G nến) */
+ const H=()=>{const B=BB();if(HS!==B||HN!==B.length){HS=B;HN=B.length;HB=[];EM=null;
+   for(let k=0;(k+1)*G<=B.length;k++){let h=-Infinity,l=Infinity;for(let i=k*G;i<(k+1)*G;i++){h=Math.max(h,B[i].h);l=Math.min(l,B[i].l)}HB.push({o:B[k*G].o,h,l,c:B[(k+1)*G-1].c})}}return HB};
+ /* EMA của giá đóng nến vùng (để lọc xu hướng) */
+ const emaAt=k=>{const X=H();if(!EM){EM=[];const m=2/(ef+1);let sm=0,e=null;
+   for(let i=0;i<X.length;i++){const c=X[i].c;if(e==null){sm+=c;if(i==ef-1)e=sm/ef}else e=c*m+e*(1-m);EM.push(e)}}return EM[k]};
+ const no=(d,e,t,i)=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t})};
+ /* Vào lệnh ở giá e theo mẫu T (vùng nến 1, cắt lỗ, chốt lời); khối lượng theo % rủi ro của số dư */
+ const open=(d,e,T,c,i)=>{const r=(e-T.sl)*d,w=(T.tp-e)*d,bal=p.capital+s.real;
+  if(!(r>E*e))return no(d,e,'giá vào đã vượt mức cắt lỗ (râu nến quét)',i);
+  if(!(w>E*e))return no(d,e,'giá vào đã vượt mục tiêu chốt lời',i);
+  if(mrr>0&&w/r<mrr-1e-9)return no(d,e,'tỷ lệ lời/lỗ '+fmt(w/r,2)+' thấp hơn mức tối thiểu '+fmt(mrr,2),i);
+  if(p.max>0&&s.open.size>=p.max)return no(d,e,'đã đủ '+p.max+' lệnh mở',i);
+  if(!(bal>0))return no(d,e,'số dư tài khoản không còn dương',i);
+  const R=bal*rk,q=R/r;id++;s.open.set(id,{e,d,q,sl:T.sl,tp:T.tp,R,ce:c});s.not+=q*e;s.ev.push({i,x:e,o:d>0?1:0});
+  LG(s,{i,t:W(d),x:e,q,n:'#'+id+' · vùng '+fmt(T.l,6)+' – '+fmt(T.h,6)+' · cắt lỗ '+fmt(T.sl,6)+' · chốt lời '+fmt(T.tp,6)+' · rủi ro '+fmt(R)})};
+ const shut=(k,P,y,t,i)=>{const pl=flP(P,y);s.real+=pl;s.cyc++;s.not-=P.q*P.e;s.open.delete(k);
+  if(pl>0){win++;gw+=pl}else{loss++;gl-=pl}s.ev.push({i,x:y,o:P.d>0?0:1});
+  LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)+' · '+(pl>=0?'+':'')+fmt(pl/P.R,2)+'R'});upd(y)};
+ /* Giá đi liên tục giữa hai điểm, nên chỉ cần xét điểm cuối: chạm mức nào thì khớp đúng tại mức đó */
+ const exits=(x,i)=>{for(const [k,P] of [...s.open]){const hs=P.d>0?x<=P.sl:x>=P.sl,ht=P.d>0?x>=P.tp:x<=P.tp;if(!hs&&!ht)continue;
+  shut(k,P,hs?P.sl:P.tp,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}};
+ /* Đầu nến dữ liệu c (giá mở o): nếu một nến vùng vừa đóng thì đó là nến quét k, xét mẫu CRT với nến vùng k−1 */
+ const check=(c,o,i)=>{if(c%G)return;const k=c/G-1,X=H();if(k<1||!X[k])return;
+  const r=X[k-1],w=X[k],up=w.h>r.h&&w.c<r.h&&w.c>r.l,dn=w.l<r.l&&w.c>r.l&&w.c<r.h;
+  if(up&&dn){two++;return}
+  const d=dn?1:up?-1:0;if(!d||!okS(d))return;
+  /* Lọc xu hướng: mua khi giá đóng nến quét trên EMA, bán khi dưới EMA */
+  if(ef>0){const e=emaAt(k);if(e==null||(d>0?!(w.c>e):!(w.c<e))){fe++;return}}
+  if(d>0)nB++;else nS++;
+  const T={d,h:r.h,l:r.l,sl:d>0?w.l:w.h,tp:mid?(r.h+r.l)/2:d>0?r.h:r.l,lv:d>0?r.l:r.h,exp:c+G};
+  if(!edge)return open(d,o,T,c,i);
+  /* Lệnh chờ ở mép vùng nến 1: giá mở đã ở phía bên kia mép thì khớp ngay ở giá mở */
+  if(d>0?o<=T.lv:o>=T.lv)open(d,o,T,c,i);else{pend.push(T);LG(s,{i,t:'Đặt lệnh chờ '+W(d),x:T.lv,q:0,n:'mép vùng nến 1 · hiệu lực hết nến 3'})}};
+ s.feed=x=>{const i=s.pr.length;
+  if(i){if(!s.cb)throw Error('PP9 cần dữ liệu nến: chọn chế độ “Tự động” và nạp nến có giá mở, cao, thấp, đóng.');
+   const c=s.cb-1,B=BB();let y0=s.x;
+   if(c>cur){
+    for(let j=cur+1;j<=c;j++){const o=B[j].o;
+     /* Thoát theo thời gian: lệnh đã giữ đủ số nến vùng thì đóng ở giá hiện tại (giá đóng nến dữ liệu trước) */
+     if(hold>0)for(const [k,P] of [...s.open])if(j>=P.ce+hold*G){tx++;shut(k,P,s.x,'Hết thời gian '+W(P.d),i)}
+     /* Lệnh chờ chỉ có hiệu lực trong nến 3 */
+     pend=pend.filter(T=>{if(j<T.exp)return true;miss++;LG(s,{i,t:'Hủy lệnh chờ '+W(T.d),x:T.lv,q:0,n:'giá không quay lại mép vùng trong nến 3'});return false});
+     if(j==c){
+      /* Giá mở nhảy qua mức cắt lỗ / chốt lời thì khớp ở giá mở (xét trước khi vào lệnh mới) */
+      for(const [k,P] of [...s.open]){const hs=P.d>0?o<=P.sl:o>=P.sl,ht=P.d>0?o>=P.tp:o<=P.tp;if(hs||ht)shut(k,P,o,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}
+      /* Giá mở đã qua mức lệnh chờ thì khớp ở giá mở */
+      pend=pend.filter(T=>{if(T.d>0?o<=T.lv:o>=T.lv){open(T.d,o,T,c,i);return false}return true})}
+     check(j,o,i)}
+    cur=c;y0=B[c].o}
+   /* Lệnh chờ trong nến: giá chạm mép vùng thì khớp đúng tại mép */
+   if(pend.length)pend=pend.filter(T=>{if(T.d>0?y0>T.lv&&x<=T.lv:y0<T.lv&&x>=T.lv){open(T.d,T.lv,T,c,i);return false}return true});
+   exits(x,i)}
+  const e=upd(x);s.x=x;s.pr.push(x);s.eq.push(e);s.rl.push(s.real)};
+ s.extra=()=>{const t=win+loss;return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],['Mẫu CRT (mua / bán)',fmt(nB+nS,0)+' ('+nB+' / '+nS+')',''],['Bị lọc xu hướng EMA',ef>0?fmt(fe,0):'tắt',''],['Nến quét cả đỉnh lẫn đáy (bỏ qua)',fmt(two,0),''],['Bỏ qua khi vào lệnh',fmt(skip,0),''],
+  ...(edge?[['Lệnh chờ không khớp (hết nến 3)',fmt(miss,0),'']]:[]),['Đóng do hết thời gian',hold>0?fmt(tx,0):'tắt',''],['Lệnh đã đóng (thắng / thua)',fmt(t,0)+' ('+win+' / '+loss+')',''],['Tỷ lệ thắng',t?fmt(win/t*100,1)+'%':'–',''],
+  ['Lãi TB lệnh thắng / lỗ TB lệnh thua',win&&loss?fmt(gw/win/(gl/loss),2)+' lần':'–',''],['Hệ số lợi nhuận (lãi ÷ lỗ)',gl>0?fmt(gw/gl,2):gw>0?'∞':'–',''],['Lãi/lỗ theo % vốn ban đầu',fmt((s.real+s.fl)/p.capital*100,2)+'%',cls(s.real+s.fl)]]};
+ const rows=()=>[...s.open].sort((u,v)=>v[0]-u[0]).slice(0,40);
+ /* Nến vùng gần nhất đã đóng: nến đang chạy quét qua nó rồi đóng cửa trở lại trong vùng là có tín hiệu */
+ const lastR=()=>{const X=H(),k=Math.floor(Math.max(0,s.cb-1)/G)-1;return s.cb&&k>=0&&X[k]?X[k]:null};
+ s.ladHTML=()=>{const r=lastR(),L=rows();
+  return(r?`<div class="lr ini"><span>Đỉnh vùng</span><b>${fmt(r.h,6)}</b><em>${p.side!='buy'?'quét lên rồi đóng dưới mức này → bán':''}</em></div><div class="lr ini"><span>50% vùng</span><b>${fmt((r.h+r.l)/2,6)}</b><em></em></div>`:'')+
+  pend.map(T=>`<div class="lr ini"><span>Chờ ${W(T.d)}</span><b>${fmt(T.lv,6)}</b><em>mép vùng · cắt lỗ ${fmt(T.sl,6)} · chốt lời ${fmt(T.tp,6)}</em></div>`).join('')+
+  `<div class="lr now"><span>▶ Giá hiện tại</span><b>${fmt(s.x,6)}</b><em>${L.length} lệnh đang mở</em></div>`+
+  L.map(([k,P])=>{const f=flP(P,s.x);return`<div class="lr op"><span>#${k} ${W(P.d)}</span><b>${fmt(P.e,6)}</b><em>cắt lỗ ${fmt(P.sl,6)} · chốt lời ${fmt(P.tp,6)} · <i class="${cls(f)}" style="font-style:normal">${fmt(f)}</i></em></div>`}).join('')+
+  (r?`<div class="lr ini"><span>Đáy vùng</span><b>${fmt(r.l,6)}</b><em>${p.side!='sell'?'quét xuống rồi đóng trên mức này → mua':''}</em></div>`:'')};
+ s.openHTML=()=>{const L=rows();return L.length?'<table><tr><th>Lệnh</th><th>Giá vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Số lượng</th><th>Thả nổi</th></tr>'+L.map(([k,P])=>{const f=flP(P,s.x);return`<tr><td>#${k} ${W(P.d)}</td><td>${fmt(P.e,6)}</td><td>${fmt(P.sl,6)}</td><td>${fmt(P.tp,6)}</td><td>${fmt(P.q,4)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>'};
+ s.feed(a);return s}
+METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 3 nến · quét đỉnh/đáy rồi quay lại vùng · cần dữ liệu nến',spot:false,
+ desc:'Nến 1 cho vùng giá (đỉnh, đáy). Nến 2 có râu quét qua đỉnh hoặc đáy của nến 1 nhưng giá đóng cửa quay lại trong vùng. Nến 3: vào lệnh ngược chiều cú quét (quét đáy → mua, quét đỉnh → bán), chốt lời ở đầu bên kia của vùng nến 1 (hoặc mức 50%), cắt lỗ ở râu nến quét. Khối lượng sao cho chạm cắt lỗ thì mất 2% số dư. Nến vùng có thể gộp từ nhiều nến dữ liệu, ví dụ dữ liệu H1 gộp 4 nến thành nến H4.',
+ make:makeCRT,lbl:p=>(p.g>1?'gộp '+p.g+' nến':'nến dữ liệu')+(p.ent=='edge'?' · chờ ở mép vùng':' · vào nến 3')+(p.tp=='mid'?' · chốt 50%':' · chốt đầu kia')+(p.minrr>0?' · lời/lỗ ≥ '+p.minrr:'')+(p.ema>0?' · EMA'+p.ema:'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến vùng':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='both'?(p.side=='buy'?' · chỉ mua':' · chỉ bán'):''),params:[
+ {k:'side',l:'Chiều giao dịch',t:'sel',o:[['both','Mua và bán'],['buy','Chỉ mua (quét đáy rồi đóng cửa lại trong vùng)'],['sell','Chỉ bán (quét đỉnh rồi đóng cửa lại trong vùng)']],v:'both'},
+ {k:'g',l:'Nến vùng = gộp bao nhiêu nến dữ liệu (1 = dùng chính nến dữ liệu)',v:1},
+ {k:'ent',l:'Cách vào lệnh',t:'sel',o:[['open','Vào ở giá mở nến 3 (ngay sau nến quét)'],['edge','Lệnh chờ ở mép vùng nến 1 (mua ở đáy, bán ở đỉnh), chỉ trong nến 3']],v:'open'},
+ {k:'tp',l:'Chốt lời ở',t:'sel',o:[['far','Đầu bên kia của vùng nến 1'],['mid','Mức 50% của vùng nến 1']],v:'far'},
+ {k:'minrr',l:'Tỷ lệ lời/lỗ tối thiểu khi vào lệnh (0 = không lọc)',v:1},
+ {k:'ema',l:'Lọc xu hướng: chỉ mua khi giá đóng nến quét trên EMA (số nến vùng, 0 = tắt)',v:0},
+ {k:'hold',l:'Thoát theo thời gian: đóng lệnh sau số nến vùng (0 = tắt)',v:0},
+ {k:'capital',l:'Vốn tài khoản ban đầu',v:10000},
+ {k:'risk',l:'Rủi ro mỗi lệnh (% số dư)',v:2},
+ {k:'max',l:'Tối đa lệnh mở cùng lúc (0 = không giới hạn)',v:0},
+ {k:'cost',l:'Chi phí mỗi lệnh: spread + phí (% giá vào)',v:0}]};
+METHODS.crt.notes=['Chỉ chạy ở chế độ Tự động với dữ liệu nến có giá mở, cao, thấp, đóng (tải từ Binance hoặc CSV). Dãy giá tự nhập không có râu nến nên không có tín hiệu.',
+ 'Nến 1 (nến vùng): đỉnh và đáy của nó là vùng tham chiếu. Nến 2 (nến quét) là nến ngay sau: quét đáy khi giá thấp nhất của nến 2 thấp hơn đáy nến 1 và giá đóng nến 2 nằm trong vùng (trên đáy, dưới đỉnh nến 1) → tín hiệu mua. Quét đỉnh làm ngược lại → tín hiệu bán.',
+ 'Nến 2 quét cả đỉnh lẫn đáy nến 1 rồi đóng cửa trong vùng: không rõ chiều, bỏ qua. Nến 2 đóng cửa ra ngoài vùng (phá vỡ thật) thì không phải mẫu CRT.',
+ 'Cách vào “giá mở nến 3” (mặc định): vào lệnh ở giá mở nến ngay sau nến quét. Cách “lệnh chờ ở mép vùng”: đặt lệnh mua ở đáy nến 1 (bán ở đỉnh nến 1), chỉ có hiệu lực trong nến 3; giá quay lại chạm mép thì khớp đúng tại mép, giá mở đã qua mép thì khớp ở giá mở, hết nến 3 chưa khớp thì hủy. Vào ở mép cho tỷ lệ lời/lỗ tốt hơn nhưng nhiều lần không khớp.',
+ 'Cắt lỗ ở râu nến quét: giá thấp nhất của nến 2 (lệnh mua) hoặc giá cao nhất của nến 2 (lệnh bán). Chốt lời ở đầu bên kia của vùng nến 1 (đỉnh nến 1 cho lệnh mua, đáy nến 1 cho lệnh bán) hoặc ở mức 50% của vùng.',
+ 'Tỷ lệ lời/lỗ tối thiểu (mặc định 1): tính tại giá vào = (khoảng tới chốt lời) ÷ (khoảng tới cắt lỗ). Thấp hơn mức này thì bỏ tín hiệu. Vào ở giá mở nến 3 thì giá thường đã đi một đoạn về phía mục tiêu, nên bộ lọc này loại khá nhiều tín hiệu. Đặt 0 để tắt.',
+ 'Nến vùng gộp nhiều nến dữ liệu: ví dụ dữ liệu H1, gộp 4 nến → nến vùng H4; gộp 24 nến → nến vùng D1. Tín hiệu xét theo nến vùng, còn cắt lỗ và chốt lời xét trên từng nến dữ liệu nên sát thực tế hơn. Nhóm nến tính từ nến đầu tiên của dữ liệu, có thể lệch giờ đóng nến của sàn (muốn khớp nến H4, D1 của sàn thì tải dữ liệu bắt đầu từ 0 giờ UTC). Gộp 1 = dùng chính nến dữ liệu.',
+ 'Lọc xu hướng (mặc định tắt): EMA của giá đóng nến vùng. Chỉ mua khi giá đóng nến quét trên EMA, chỉ bán khi dưới EMA. Người dùng CRT thường chỉ giao dịch theo xu hướng khung lớn hơn; bật lọc này để thử ý đó.',
+ 'Thoát theo thời gian (mặc định tắt): CRT kỳ vọng nến 3 đi về đầu bên kia vùng. Đặt 1 thì lệnh chưa chạm cắt lỗ hay chốt lời sau hết nến 3 sẽ đóng ở giá đóng nến đó; đặt 2 thì cho thêm một nến vùng nữa.',
+ 'Bản này chưa có bước xác nhận ở khung nhỏ (đổi cấu trúc, khoảng trống giá FVG, vùng lệnh) và chưa có mẫu 2 nến; giờ trong ngày (ví dụ chỉ dùng một số nến H4 nhất định) cũng chưa lọc.',
+ 'Khối lượng = (số dư × % rủi ro) ÷ khoảng cắt lỗ, với số dư = vốn ban đầu + lãi/lỗ đã chốt. Không làm tròn theo lô của sàn. Mỗi tín hiệu mở một lệnh mới; dùng “Tối đa lệnh mở” để giới hạn. Chiều bán cần bán khống (CFD); chọn “Chỉ mua” nếu chỉ giao dịch spot.',
+ 'Trong một nến, giá giả định đi O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Giá mở nhảy qua mức cắt lỗ hoặc chốt lời thì khớp ở giá mở. Chi phí (% giá vào) trừ một lần khi đóng lệnh. Vốn chiếm dụng = giá trị danh nghĩa các lệnh đang mở, chưa tính đòn bẩy.',
+ 'Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
 const NO=k=>Object.keys(METHODS).indexOf(k)+1;
 const COMMON=['Giao dịch spot: không đòn bẩy, không bán khống. Không tính phí, spread, trượt giá.','Chế độ tự động: mỗi nến đi theo đường O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Dãy giá thì mỗi số là một điểm giá.','Chế độ bấm tay: mỗi lần bấm giá di chuyển đúng một khoảng lưới từ vị trí hiện tại. Hoàn tác lùi lại một thao tác.','Giá nhảy qua nhiều mắc trong một lần: xử lý lần lượt từng mắc theo hướng giá đi. Giá nằm giữa hai mắc: không có hành động, chỉ cập nhật lãi/lỗ thả nổi.','Dữ liệu cho Lab: tải lịch sử giá từ Binance ở phần Dữ liệu giá, dán hoặc nạp file (tải từ Binance chỉ chạy ở bản trên GitHub Pages).'];
 METHODS.buygrid.notes=['Lệnh mua và lệnh cắt đều khớp đúng tại giá mắc lưới.','Mỗi mắc tối đa 1 lệnh. Giá chạm một mắc chưa có lệnh (đi lên hay đi xuống) thì mua 1 lệnh tại mắc đó; tại giá khởi tạo lúc bắt đầu chưa mua.','Quy tắc cắt: khi lệnh ở mắc cao nhất đang lỗ, cắt nó cùng số lệnh thấp nhất (lãi nhiều nhất) ít nhất sao cho tổng lãi/lỗ của nhóm cắt dương, lặp lại đến khi không cắt được nữa.','Không chốt lời riêng từng lệnh và không cắt lỗ theo giá.','Vốn chiếm dụng = tổng giá trị (giá vào × số lượng) các lệnh đang mở. “Vốn tham chiếu” chỉ dùng để tính % sụt giảm.','Chưa xác minh: giới hạn số lệnh hoặc vốn. Thông số “Tối đa lệnh mở” hiện chỉ dừng mua khi đạt giới hạn.'];
@@ -1259,7 +1371,7 @@ const MS={
  pp4:{name:'PP4: Buy grid · Mua khi hồi',tag:'Lưới · chỉ mua · spot · mua khi giá tăng',desc:'Như PP1 nhưng giá đi xuống chạm mắc thì không mua. Chỉ mua khi giá đi lên chạm mắc chưa có lệnh. Cách cắt giữ nguyên.',params:'grid'}};
 const PDEF={grid:[{k:'mode',l:'Kiểu khoảng cách lưới',t:'sel',o:[['pct','% của giá khởi tạo'],['abs','Số cố định (đơn vị giá)']],v:'pct'},{k:'step',l:'Khoảng cách lưới',v:1},{k:'qty',l:'Số lượng mỗi lệnh',v:100},{k:'max',l:'Tối đa lệnh mở (0 = không giới hạn)',v:0}],
  cvg:[{k:'mode',l:'Kiểu khoảng cách lưới',t:'sel',o:[['pct','% của giá khởi tạo'],['abs','Số cố định (đơn vị giá)']],v:'pct'},{k:'step',l:'Khoảng cách lưới',v:1},{k:'capital',l:'Nguồn vốn',v:100000000},{k:'split',l:'Tỷ lệ chia cho sản phẩm (%)',v:70}]};
-const COMMON=['Sàn gộp lệnh: bán bất kỳ X đơn vị nào trên sàn cũng như nhau. Sổ ảo ghi lại theo phương pháp lệnh nào đã đóng, lệnh nào còn giữ.','Lệnh gợi ý = số lượng sổ ảo cần có − số lượng thực tế đã khớp, làm tròn theo bước khối lượng. Phần khớp thiếu hoặc phần lẻ do làm tròn sẽ được bù ở lần sau.','Phương pháp chạy theo giá mắc lưới. Giá khớp thật chỉ dùng để tính lãi theo sàn và ghi vào lệnh ảo.','Lãi theo sàn tính bằng giá vốn trung bình như sàn. Lãi theo sổ ảo tính theo từng lệnh ở giá mắc. Hai số khác nhau là bình thường (trượt giá, làm tròn, cách chia lãi).','App chỉ biết những giá bạn nhập. Nếu giá đi qua lại nhiều mắc mà bạn không nhập, app coi như giá đi thẳng từ giá trước tới giá mới.','Hàng về: cộng số phiên làm việc (bỏ thứ 7, chủ nhật), chưa tính ngày lễ. Phương pháp bảo bán mà hàng chưa về đủ thì app báo chờ, không tự đổi quy tắc.','Chỉ giao dịch spot, không bán khống (PP2 Sell grid, PP3 Buy + Sell grid, PP5 Direction Grid, PP7, PP8 không dùng được trên sàn gộp lệnh). Chưa tính phí, thuế.','Dữ liệu lưu trong trình duyệt của máy này. Nên sao lưu thường xuyên. Không phải lời khuyên tài chính.'];
+const COMMON=['Sàn gộp lệnh: bán bất kỳ X đơn vị nào trên sàn cũng như nhau. Sổ ảo ghi lại theo phương pháp lệnh nào đã đóng, lệnh nào còn giữ.','Lệnh gợi ý = số lượng sổ ảo cần có − số lượng thực tế đã khớp, làm tròn theo bước khối lượng. Phần khớp thiếu hoặc phần lẻ do làm tròn sẽ được bù ở lần sau.','Phương pháp chạy theo giá mắc lưới. Giá khớp thật chỉ dùng để tính lãi theo sàn và ghi vào lệnh ảo.','Lãi theo sàn tính bằng giá vốn trung bình như sàn. Lãi theo sổ ảo tính theo từng lệnh ở giá mắc. Hai số khác nhau là bình thường (trượt giá, làm tròn, cách chia lãi).','App chỉ biết những giá bạn nhập. Nếu giá đi qua lại nhiều mắc mà bạn không nhập, app coi như giá đi thẳng từ giá trước tới giá mới.','Hàng về: cộng số phiên làm việc (bỏ thứ 7, chủ nhật), chưa tính ngày lễ. Phương pháp bảo bán mà hàng chưa về đủ thì app báo chờ, không tự đổi quy tắc.','Chỉ giao dịch spot, không bán khống (PP2 Sell grid, PP3 Buy + Sell grid, PP5 Direction Grid, PP7, PP8, PP9 không dùng được trên sàn gộp lệnh). Chưa tính phí, thuế.','Dữ liệu lưu trong trình duyệt của máy này. Nên sao lưu thường xuyên. Không phải lời khuyên tài chính.'];
 const MNOTES={pp1:['Mỗi mắc tối đa 1 lệnh. Lúc bắt đầu tại giá khởi tạo chưa mua.','Cắt: lệnh cao nhất đang lỗ thì cắt cùng ít lệnh thấp nhất đang lãi nhất sao cho tổng dương, lặp đến khi hết cắt được. Không chốt lời riêng, không cắt lỗ.'],
  pp2:['Lúc tạo sổ, app báo mua phần sản phẩm ban đầu V ÷ giá khởi tạo.','Giá xuống chạm mắc k: mua lô k. Giá lên chạm mắc j: bán lô j−1. Hết tiền mặt (theo sổ) thì chỉ mua phần còn đủ.','Tiền mặt trong app là tiền mặt theo sổ (giá mắc), có thể lệch nhẹ với tiền thật trên sàn.'],
  pp4:['Giá đi xuống chạm mắc: không mua. Giá đi lên chạm mắc chưa có lệnh: mua 1 lệnh. Lúc bắt đầu chưa mua.','Cắt như PP1, xét ở mọi mắc kể cả khi giá đi xuống.']};
@@ -1407,6 +1519,7 @@ const DEF_LIST='BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, 
 /* Gợi ý cho từng phương pháp: loại sản phẩm hợp và bộ lọc xu hướng mặc định */
 const HINT={
  revbo:{tr:'all',t:'Phương pháp mẫu nến, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm đang tăng, hay có nhịp điều chỉnh giảm ngắn rồi bật lên mạnh (phá đỉnh rõ ràng). Giao dịch ngắn hạn: thử khung M15 hoặc H1. Kết quả chạy thử dùng thông số mặc định của Lab (lọc EMA 200 bật, chưa tính phí).'},
+ crt:{tr:'side',t:'Phương pháp mẫu nến, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm đi ngang hoặc dao động trong biên độ, hay quét qua đỉnh/đáy cũ rồi quay đầu. Kém khi xu hướng mạnh: giá quét rồi chạy tiếp. Kết quả chạy thử dùng thông số mặc định (nến vùng = nến dữ liệu, vào ở giá mở nến 3, chốt ở đầu bên kia vùng, lời/lỗ ≥ 1, chưa tính phí).'},
  donch:{tr:'trend',t:'Phương pháp theo xu hướng, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm có xu hướng rõ, chạy một chiều dài (lên hoặc xuống). Kém khi giá đi ngang giật qua lại vì bị phá vỡ giả nhiều lần. Kết quả chạy thử dùng thông số mặc định (kênh 20/10, cắt lỗ 2×ATR, không chốt lời cố định, chưa tính phí).'},
  buygrid:{tr:'side',t:'Sản phẩm đi ngang, giá dao động lên xuống nhiều lần quanh một vùng (chạm mắc nhiều). Kém khi giá giảm kéo dài vì ôm nhiều lệnh lỗ.'},
  infinity:{tr:'side',t:'Sản phẩm đi ngang, giá cuối gần giá đầu, dao động đều. Kém khi giá giảm sâu kéo dài (hết tiền mặt) hoặc tăng một chiều mạnh (bán hết phần ban đầu sớm).'},
@@ -2429,7 +2542,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-29.23';
+const APP_VER='2026-11-30.1';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
