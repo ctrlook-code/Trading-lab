@@ -233,7 +233,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <h2>Lệnh cần nhắc</h2>
 <div id="r_rules"></div>
 <details class="more" id="r_addD"><summary>＋ Thêm nhắc</summary><div style="margin-top:10px">
-<label>Loại nhắc<select id="r_typ"><option value="book">Theo sổ Trợ lý gộp lệnh (mua/bán theo phương pháp)</option><option value="grid">Giá chạm mắc lưới</option><option value="px">Giá chạm mức</option></select></label>
+<label>Loại nhắc<select id="r_typ"><option value="book">Theo sổ Trợ lý gộp lệnh (mua/bán theo phương pháp)</option><option value="grid">Giá chạm mắc lưới</option><option value="px">Giá chạm mức</option><option value="crt">Nến quét CRT (mô hình 3 nến)</option></select></label>
 <p class="cap" id="r_typInfo" style="margin-top:6px"></p>
 <div class="grid">
  <label id="r_bkW">Sổ<select id="r_bk"></select></label>
@@ -242,6 +242,8 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
  <label id="r_stW">Khoảng cách lưới (% của giá khởi tạo)<input id="r_st" type="number" step="any" inputmode="decimal" value="1"></label>
  <label id="r_dirW">Điều kiện<select id="r_dir"><option value="1">Giá lên tới hoặc cao hơn</option><option value="-1">Giá xuống tới hoặc thấp hơn</option></select></label>
  <label id="r_xW">Mức giá<input id="r_x" type="number" step="any" inputmode="decimal"></label>
+ <label id="r_tfW">Khung nến<select id="r_tf"><option value="15m">M15</option><option value="1h">H1</option><option value="4h" selected>H4</option><option value="1d">D1</option></select></label>
+ <label id="r_sdW">Nhắc khi<select id="r_sd"><option value="both">Quét đỉnh hoặc quét đáy</option><option value="buy">Chỉ quét đáy (tín hiệu mua)</option><option value="sell">Chỉ quét đỉnh (tín hiệu bán)</option></select></label>
  <label id="r_rpW">Sau khi nhắc<select id="r_rp"><option value="0">Tắt nhắc này</option><option value="1">Giữ lại, nhắc lần sau khi giá quay lại chạm mức</option></select></label>
 </div>
 <datalist id="r_syms"></datalist>
@@ -278,6 +280,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <li>“Chạm mức” tính theo giá cao nhất, thấp nhất và giá khớp gần nhất của nến 1 phút, cập nhật khoảng 2 giây một lần.</li>
 <li>Nhắc theo sổ dùng đúng sổ lệnh ảo và phương pháp ở tab Trợ lý gộp lệnh: robot tìm mắc gần nhất phía trên và phía dưới mà phương pháp có lệnh, chạm tới là nhắc kèm số lượng cần mua/bán. Robot không sửa sổ; bạn đặt lệnh trên sàn rồi xác nhận khớp ở tab Trợ lý gộp lệnh, robot sẽ tự tính mắc mới.</li>
 <li>Giá đi tiếp qua thêm mắc thì robot nhắc lại với số lượng mới. Giá quay về rồi chạm lại cùng mắc thì không nhắc trùng (trừ khi bật nhắc lại theo thời gian).</li>
+<li>Nhắc nến quét CRT: mỗi khi một nến của khung đã chọn đóng (giờ nến theo UTC như Binance), robot lấy nến từ Binance và xét mẫu CRT giống PP9 của Lab: nến vừa đóng có râu vượt đáy (đỉnh) nến trước nhưng giá đóng nằm lại trong vùng nến trước → nhắc mua (bán), kèm vùng, mức cắt lỗ ở râu nến quét, chốt lời ở đầu bên kia hoặc mức 50%, và tỷ lệ lời/lỗ tính tại giá hiện tại. Nến quét cả đỉnh lẫn đáy thì bỏ qua. Chưa có bước xác nhận ở khung nhỏ, chưa lọc xu hướng.</li>
 <li>Khi robot tạm dừng (khóa màn hình, mất mạng), lúc chạy lại robot xem tối đa 1000 nến 1 phút gần nhất để nhắc bù.</li>
 <li>Không tính phí, thuế. Không phải lời khuyên tài chính. Bản lưu trong claude.ai không lấy được giá, hãy mở bản trên GitHub Pages.</li>
 </ul></div></details>
@@ -2273,7 +2276,7 @@ let C={on:false,snd:true,wake:true,ntf:false,rep:15,tg:{tk:'',chat:'',on:false},
 try{const v=JSON.parse(localStorage.getItem('tl_bot')||'null');if(v&&Array.isArray(v.rules))C={...C,...v,tg:{...C.tg,...(v.tg||{})},seen:v.seen||{},log:v.log||[]}}catch(e){}
 let svT=0;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}},300)};
 /* Trạng thái lúc chạy (không lưu) */
-const R={ws:null,gen:0,rt:0,retry:0,syms:'',px:{},pt:{},kl:{},last:0,ok:false,msg:'',wl:null,ac:null,view:false,T:new Map(),tq:Promise.resolve(),tgErr:'',rr:0,del:null};
+const R={ws:null,gen:0,rt:0,retry:0,syms:'',px:{},pt:{},kl:{},last:0,ok:false,msg:'',wl:null,ac:null,view:false,T:new Map(),tq:Promise.resolve(),tgErr:'',rr:0,del:null,cq:new Set()};
 const syms=()=>[...new Set(C.rules.filter(r=>r.on).map(r=>r.sym))].sort();
 async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});if(!r.ok){const j=await r.json().catch(()=>null);const x=Error(j&&j.msg||('HTTP '+r.status));x.code=r.status;throw x}return await r.json()}catch(x){e=x;if(x.code==400)break}}throw e}
 
@@ -2319,7 +2322,34 @@ function evPx(r,P,cu){for(const {p} of P){
  if(r.armed===false){if(r.dir>0?p<r.x*(1-0.002):p>r.x*(1+0.002))r.armed=true;continue}
  if(r.dir>0?p>=r.x:p<=r.x){r.armed=false;if(!r.rep)r.on=false;save();
   notify({r,title:`${r.sym} ${r.dir>0?'lên tới':'xuống tới'} ${pf(r.x)}`,body:`Giá ${pf(p)} đã ${r.dir>0?'lên tới hoặc cao hơn':'xuống tới hoặc thấp hơn'} mức ${pf(r.x)}.`+(r.rep?'\nRobot sẽ nhắc lại khi giá quay lại chạm mức này.':'\nNhắc này đã tự tắt.'),cu});break}}}
-const EV={book:evBook,grid:evGrid,px:evPx};
+/* ===== Nhắc khi có nến quét CRT (mô hình 3 nến, giống PP9 của Lab) =====
+   Mỗi khi một nến của khung đã chọn đóng: lấy từ Binance các nến đã đóng chưa xét, xét từng cặp (nến vùng, nến quét).
+   Nến quét có râu vượt đáy (đỉnh) của nến trước nhưng giá đóng nằm lại trong vùng → nhắc mua (bán). */
+const TFM={'15m':15*MIN,'1h':60*MIN,'4h':240*MIN,'1d':1440*MIN},TFL={'15m':'M15','1h':'H1','4h':'H4','1d':'D1'};
+function evCrt(r,P){const ms=TFM[r.tf],op=Math.floor(P[P.length-1].t/ms)*ms;
+ if((r.ck!=null&&r.ck>=op-ms)||R.cq.has(r.id))return;R.cq.add(r.id);
+ /* Chờ vài giây sau giờ đóng nến để Binance chốt xong nến */
+ setTimeout(()=>crtCheck(r,op,ms).catch(e=>{r.err=e.code==400?'Mã '+r.sym+' không có trên Binance.':NET}).finally(()=>{R.cq.delete(r.id);save();if(R.view)lazyRules()}),2500)}
+async function crtCheck(r,op,ms){const first=r.ck==null,n=first?1:Math.min(20,Math.max(1,Math.round((op-ms-r.ck)/ms)));
+ const k=await getJ(`/api/v3/klines?symbol=${r.sym}&interval=${r.tf}&endTime=${op-1}&limit=${n+1}`);
+ if(!r.on||!C.rules.includes(r))return;r.err='';
+ const B=k.map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).filter(b=>b.t+ms<=op);if(B.length<2)return;
+ const TF=TFL[r.tf],x=R.px[r.sym],now=Date.now();
+ for(let i=1;i<B.length;i++){const a=B[i-1],w=B[i];if(r.ck!=null&&w.t<=r.ck)continue;
+  const up=w.h>a.h&&w.c<a.h&&w.c>a.l,dn=w.l<a.l&&w.c>a.l&&w.c<a.h;let d=up&&!dn?-1:dn&&!up?1:0;
+  if(d&&r.side!='both'&&(r.side=='buy')!==(d>0))d=0;
+  const ct=w.t+ms;r.lr={t:ct,d,two:up&&dn};if(!d)continue;
+  const B2=d>0?'MUA':'BÁN',sl=d>0?w.l:w.h,tp=d>0?a.h:a.l,md=(a.h+a.l)/2,ed=d>0?a.l:a.h,
+   rr=y=>{const rk=(y-sl)*d,rw=(tp-y)*d;return rk<=0?'giá đã qua mức cắt lỗ':rw<=0?'giá đã tới mục tiêu':'lời/lỗ ≈ '+fmt(rw/rk,2)};
+  const late=now-ct>5*MIN;
+  notify({r,title:(late&&!first?'Nhắc bù · ':'')+`${r.sym} ${TF}: nến quét ${d>0?'đáy':'đỉnh'} CRT → ${B2}`,
+   body:`Nến ${TF} đóng lúc ${dt(ct)} có râu ${d>0?'xuống dưới đáy':'lên trên đỉnh'} nến trước rồi đóng cửa lại trong vùng.`+(late?(first?' Nến này đã đóng trước khi bạn bật nhắc.':' Robot xem lại sau khi chạy tiếp.'):'')+
+    `\nVùng nến 1: đáy ${pf(a.l)} · 50% ${pf(md)} · đỉnh ${pf(a.h)}\nNến quét: râu ${pf(sl)} · giá đóng ${pf(w.c)}`+
+    `\nTheo CRT: ${B2} · cắt lỗ ${pf(sl)} · chốt lời ${pf(tp)} (hoặc 50% ${pf(md)})`+
+    (x?`\nNếu vào ở giá hiện tại ${pf(x)}: ${rr(x)}`:'')+`\nNếu chờ ${d>0?'mua':'bán'} ở mép vùng ${pf(ed)}: ${rr(ed)}`+
+    '\nChỉ là nhắc theo mẫu nến, hãy tự kiểm tra trước khi đặt lệnh.'})}
+ const z=B[B.length-1];r.ck=z.t;r.rg={h:z.h,l:z.l,t:z.t+ms}}
+const EV={book:evBook,grid:evGrid,px:evPx,crt:evCrt};
 
 /* Đưa các điểm giá mới của một sản phẩm qua mọi nhắc đang bật. cu: lúc bắt đầu khoảng bị bỏ lỡ (nhắc bù) */
 function feed(sym,pts,cu){if(!pts.length)return;R.px[sym]=pts[pts.length-1].p;R.pt[sym]=Date.now();
@@ -2409,7 +2439,7 @@ function status(t,c){const S=syms(),now=Date.now();let ok='';
 let lsT=0;const lazyStat=()=>{if(lsT)return;lsT=setTimeout(()=>{lsT=0;status()},1000)};
 
 /* ===== Hiển thị các nhắc ===== */
-const TYN={book:'Theo sổ',grid:'Mắc lưới',px:'Mức giá'};
+const TYN={book:'Theo sổ',grid:'Mắc lưới',px:'Mức giá',crt:'Nến quét CRT'};
 function ruleHTML(r){const x=R.px[r.sym],G=window.tlGop,cur=x?`Giá hiện tại <b style="display:inline">${pf(x)}</b>`:'Chưa có giá';let t='',d='';
  if(r.t=='book'){const b=bookOf(r);t=`Sổ: ${esc(b?b.name:'(đã xóa)')}`;
   if(b&&G){const T=trig(r,b),g=G.rnd(b,G.lq(b)-G.acct(b).pos);
@@ -2418,7 +2448,12 @@ function ruleHTML(r){const x=R.px[r.sym],G=window.tlGop,cur=x?`Giá hiện tại
    if(r.sig)d+=`<br><span class="wn">Đã nhắc lúc ${hm(r.at)}, đang chờ bạn xác nhận khớp ở tab Trợ lý gộp lệnh.</span>`}}
  else if(r.t=='grid'){const st=r.a*r.step/100;t=`Lưới ${esc(r.sym)} · ${fmt(r.step,4)}%`;
   d=`Mắc 0 giá ${pf(r.a)} · mỗi mắc ${pf(st)}<br>${cur}`+(r.u!=null?`<br>Mắc kế tiếp: lên mắc ${r.u} · ${pf(r.a+r.u*st)}${x?' ('+pc(r.a+r.u*st,x)+')':''} · xuống mắc ${r.d} · ${pf(r.a+r.d*st)}${x?' ('+pc(r.a+r.d*st,x)+')':''}`:'')}
- else{t=`${esc(r.sym)} ${r.dir>0?'≥':'≤'} ${pf(r.x)}`;d=`${cur}${x?' · còn cách '+pc(r.x,x):''}<br>${r.rep?'Nhắc mỗi lần giá chạm lại mức':'Nhắc một lần rồi tự tắt'}`+(r.armed===false&&r.on?'<br><span class="wn">Đã nhắc, chờ giá quay lại rồi mới nhắc tiếp.</span>':'')}
+ else if(r.t=='px'){t=`${esc(r.sym)} ${r.dir>0?'≥':'≤'} ${pf(r.x)}`;d=`${cur}${x?' · còn cách '+pc(r.x,x):''}<br>${r.rep?'Nhắc mỗi lần giá chạm lại mức':'Nhắc một lần rồi tự tắt'}`+(r.armed===false&&r.on?'<br><span class="wn">Đã nhắc, chờ giá quay lại rồi mới nhắc tiếp.</span>':'')}
+ else{const ms=TFM[r.tf],T=TFL[r.tf],g=r.rg;t=`CRT ${esc(r.sym)} · ${T}`;
+  d=`${cur} · nến ${T} đang chạy đóng lúc ${dt((Math.floor(Date.now()/ms)+1)*ms)}`+
+   (g?`<br>Nến vùng (đóng ${dt(g.t)}): đáy ${pf(g.l)} · đỉnh ${pf(g.h)}`+(x?(x>g.h&&r.side!='buy'?'<br><span class="wn">Giá đang trên đỉnh: nến đóng lại dưới đỉnh sẽ là nến quét (bán).</span>':x<g.l&&r.side!='sell'?'<br><span class="wn">Giá đang dưới đáy: nến đóng lại trên đáy sẽ là nến quét (mua).</span>':''):''):'')+
+   `<br>${r.side=='buy'?'Chỉ nhắc quét đáy (mua)':r.side=='sell'?'Chỉ nhắc quét đỉnh (bán)':'Nhắc khi quét đỉnh hoặc quét đáy'}`+
+   (r.lr?`<br>Nến đóng ${dt(r.lr.t)}: ${r.lr.d?(r.lr.d>0?'quét đáy, đã nhắc mua':'quét đỉnh, đã nhắc bán'):r.lr.two?'quét cả đỉnh lẫn đáy, bỏ qua':'không có nến quét'}`:'')}
  return`<div class="rule${r.on?'':' off'}"><b>${t}<small class="cap" style="font-weight:400"> · ${TYN[r.t]}${r.on?'':' · đang tắt'}</small></b><p class="cap">${d}</p>${r.err?`<p class="err" style="margin:4px 0 0">${esc(r.err)}</p>`:''}
  <div class="row"><button class="s" data-a="tg" data-i="${r.id}">${r.on?'Tạm tắt':'Bật lại'}</button>${r.t=='book'&&bookOf(r)?`<button class="s" data-a="op" data-i="${r.id}">Mở sổ</button>`:''}<button class="x" data-a="del" data-i="${r.id}">${R.del===r.id?'Bấm lần nữa để xóa':'Xóa'}</button></div></div>`}
 function renderRules(){$b('rules').innerHTML=C.rules.length?C.rules.map(ruleHTML).join(''):'<p class="st" style="margin-top:0">Chưa có nhắc nào. Thêm nhắc ở bên dưới.</p>'}
@@ -2432,9 +2467,9 @@ function fillBooks(){const G=window.tlGop,B=G?Object.values(G.books()):[],v=$b('
  $b('bk').innerHTML=B.length?B.map(b=>`<option value="${b.id}">${esc(b.name)}${b.prod?' · '+esc(b.prod):''}</option>`).join(''):'<option value="">(chưa có sổ, hãy tạo ở tab Trợ lý gộp lệnh)</option>';
  if(v&&B.some(b=>b.id==v))$b('bk').value=v}
 function guess(){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return;let s=String(b.prod||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s&&!/^[A-Z0-9]{2,}(USDT|USDC|FDUSD|BTC|ETH|BNB)$/.test(s))s+='USDT';$b('sym').value=s}
-const INFO={book:'Nhắc đúng lúc phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn. Sổ tạo và xác nhận khớp ở tab Trợ lý gộp lệnh.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới (lên hoặc xuống). Dùng để theo dõi lưới mà chưa cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới một mức bạn chọn.'};
+const INFO={book:'Nhắc đúng lúc phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn. Sổ tạo và xác nhận khớp ở tab Trợ lý gộp lệnh.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới (lên hoặc xuống). Dùng để theo dõi lưới mà chưa cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới một mức bạn chọn.',crt:'Nhắc khi một nến của khung đã chọn vừa đóng là nến quét CRT: râu vượt đáy (đỉnh) nến trước nhưng giá đóng nằm lại trong vùng nến trước → tín hiệu mua (bán), kèm vùng, cắt lỗ, chốt lời. Giống PP9 của Lab.'};
 function form(){const t=$b('typ').value,sh=(id,v)=>{$b(id).hidden=!v};
- sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('px0',t!='book');$b('typInfo').textContent=INFO[t];
+ sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('tfW',t=='crt');sh('sdW',t=='crt');sh('px0',t=='grid'||t=='px');$b('typInfo').textContent=INFO[t];
  if(t=='book'){fillBooks();if(!$b('sym').value)guess()}}
 async function px0(){const s=$b('sym').value.trim().toUpperCase();$b('err1').textContent='';if(!/^[A-Z0-9]{5,20}$/.test(s)){$b('err1').textContent='Hãy nhập mã sản phẩm, ví dụ BTCUSDT.';return}
  try{const j=await getJ('/api/v3/ticker/price?symbol='+s),p=+j.price;$b($b('typ').value=='grid'?'a':'x').value=+p.toPrecision(8)}catch(e){$b('err1').textContent=e.code==400?'Không tìm thấy mã '+s+' trên Binance.':NET}}
@@ -2444,6 +2479,7 @@ async function add(){const t=$b('typ').value,f=parseFloat,s=$b('sym').value.trim
  if(t=='book'){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return er('Chưa có sổ. Hãy tạo sổ ở tab Trợ lý gộp lệnh trước.');
   if(C.rules.some(x=>x.t=='book'&&x.book==b.id&&x.sym==s))return er('Sổ này đã có nhắc với mã '+s+'.');r.book=b.id}
  else if(t=='grid'){r.a=f($b('a').value);r.step=f($b('st').value);if(!(r.a>0))return er('Hãy nhập giá khởi tạo lớn hơn 0.');if(!(r.step>0))return er('Khoảng cách lưới phải lớn hơn 0.')}
+ else if(t=='crt'){r.tf=$b('tf').value;r.side=$b('sd').value;if(C.rules.some(x=>x.t=='crt'&&x.sym==s&&x.tf==r.tf))return er('Đã có nhắc CRT cho '+s+' khung '+TFL[r.tf]+'.')}
  else{r.x=f($b('x').value);r.dir=+$b('dir').value;r.rep=$b('rp').value=='1';if(!(r.x>0))return er('Hãy nhập mức giá lớn hơn 0.')}
  $b('add').disabled=true;
  try{await getJ('/api/v3/ticker/price?symbol='+s)}catch(e){if(e.code==400){$b('add').disabled=false;return er('Không tìm thấy mã '+s+' trên Binance.')}er('Chưa kiểm tra được mã '+s+' vì không lấy được giá. Nhắc vẫn được thêm, robot sẽ thử lại khi có mạng.')}
@@ -2465,7 +2501,7 @@ $b('rep').onchange=()=>{C.rep=+$b('rep').value;save()};
 $b('typ').onchange=form;$b('bk').onchange=guess;$b('add').onclick=add;$b('px0').onclick=px0;
 $b('rules').onclick=e=>{const el=e.target.closest('button[data-a]');if(!el)return;const r=C.rules.find(x=>x.id==el.dataset.i);if(!r)return;const a=el.dataset.a;
  if(a=='del'){if(R.del!==r.id){R.del=r.id;renderRules();return}C.rules=C.rules.filter(x=>x!==r);R.T.delete(r.id);R.del=null}
- else if(a=='tg'){r.on=!r.on;if(r.on){r.since=Date.now();r.armed=true;r.u=r.d=null}}
+ else if(a=='tg'){r.on=!r.on;if(r.on){r.since=Date.now();r.armed=true;r.u=r.d=null;r.ck=null}}
  else if(a=='op'){window.tlGop.open(r.book,R.px[r.sym]);return}
  R.del=null;save();if(C.on&&syms().join(',')!==R.syms)connect();renderAll()};
 $b('log').onclick=e=>{const el=e.target.closest('button[data-lo]');if(!el)return;const x=C.log[+el.dataset.lo];if(x&&x.book)window.tlGop.open(x.book,x.y)};
@@ -2542,7 +2578,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-30.1';
+const APP_VER='2026-11-30.2';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;

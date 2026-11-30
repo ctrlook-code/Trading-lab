@@ -8,7 +8,7 @@
   2. **Trợ lý gộp lệnh**
   3. **Lọc sản phẩm** – tải nến lịch sử từ Binance, chạy thử các phương pháp của Lab và xếp hạng sản phẩm hợp với từng phương pháp.
   4. **Giá trực tuyến** – giá từ Binance, chỉ đọc, không giao dịch.
-  5. **Robot nhắc lệnh** – theo dõi giá Binance (nến 1 phút, WebSocket) khi app đang mở, nhắc khi giá chạm mắc cần đặt lệnh theo sổ của Trợ lý gộp lệnh, mắc lưới hoặc mức giá; báo bằng âm thanh, khung nhắc và Telegram (tùy chọn). Chỉ nhắc, không đặt lệnh, không sửa sổ.
+  5. **Robot nhắc lệnh** – theo dõi giá Binance (nến 1 phút, WebSocket) khi app đang mở, nhắc khi giá chạm mắc cần đặt lệnh theo sổ của Trợ lý gộp lệnh, mắc lưới, mức giá, hoặc khi có nến quét CRT (khung M15/H1/H4/D1); báo bằng âm thanh, khung nhắc và Telegram (tùy chọn). Chỉ nhắc, không đặt lệnh, không sửa sổ.
 
 ## Quy ước
 - Giao diện và chú thích (comment trong code) viết bằng tiếng Việt.
