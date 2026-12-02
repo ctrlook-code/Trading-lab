@@ -1,0 +1,12 @@
+// Nạp đúng code phương pháp của app (METHODS) để chạy thử trong Node.
+// const {loadMethods,feedBars}=require('./methods.js');const M=loadMethods('index.html');
+// const q={};M.donch.params.forEach(z=>q[z.k]=z.v);Object.assign(q,{capital:1000,risk:1,cost:0.1});
+// const s=M.donch.make(q,bars[0].o);s.B=bars;feedBars(s,bars);console.log(s.real+s.fl);
+const fs=require('fs');
+function loadMethods(html){const src=fs.readFileSync(html,'utf8'),a=src.indexOf('const LG='),b=src.indexOf('const NO=');
+ if(a<0||b<0)throw Error('Không tìm thấy khối METHODS (const LG= … const NO=) trong '+html);
+ return new Function('fmt','cls','bars',src.slice(a,b)+';return METHODS')(v=>String(v),()=>'',[])}
+/* Đường giá giả định trong nến giống app: nến tăng O→L→H→C, nến giảm O→H→L→C */
+const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
+function feedBars(s,bars,onBar){bars.forEach((b,i)=>{s.cb=i+1;for(const v of PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);if(onBar)onBar(s,i)});return s}
+module.exports={loadMethods,feedBars,PTS};

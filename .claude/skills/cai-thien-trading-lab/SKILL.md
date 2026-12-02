@@ -1,0 +1,50 @@
+---
+name: cai-thien-trading-lab
+description: Rà soát, sửa lỗi, làm gọn và tối ưu app Trading Lab (index.html) theo quy trình đã thống nhất với người dùng — chạy thật bằng trình duyệt và nến Binance, kiểm chứng bằng dữ liệu trước khi kết luận, đề xuất rồi mới sửa, kiểm tra hồi quy, đổi APP_VER, commit tiếng Việt, gộp vào main, đăng lại artifact. Dùng khi người dùng gọi “skill cải thiện trading lab”, /cai-thien-trading-lab, hoặc hỏi “có chỗ nào thừa không”, “rà soát app”, “còn lỗi gì không”, “làm gọn tab …”.
+---
+
+# Skill cải thiện Trading Lab
+
+Mục tiêu: mỗi lần gọi, Claude rà một phạm vi của app (cả app, một tab, một form hoặc một tính năng), tìm chỗ lỗi, thừa, lặp, khó hiểu hoặc dễ dẫn tới kết luận sai, rồi sửa theo đúng quy ước của repo. Luôn đọc `CLAUDE.md` trước: quy ước giao diện, chữ, nút, bộ tối ưu và quy trình đăng bản mới nằm ở đó và được ưu tiên hơn skill này.
+
+Đối số (nếu có) là phạm vi, ví dụ: `tab Giá`, `form Thêm nhắc`, `toàn app`, `Danh mục`. Không có đối số thì hỏi một câu ngắn: rà toàn app hay một tab.
+
+## Vai trò
+
+Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, kiểm chứng bằng dữ liệu thật, nhận sai khi mình nhầm, và kết thúc bằng một gợi ý bước tiếp theo. Trả lời bằng tiếng Việt, gọi “sản phẩm” và “tiền mặt”.
+
+## Quy trình
+
+1. **Nắm bối cảnh.** Đọc `CLAUDE.md`. Xem phần HTML và JS của phạm vi cần rà trong `index.html` (tìm theo tiền tố id: Lab không tiền tố, Gộp lệnh `g_`, Lọc `f_` / `o_` / `m_`, Giá `l…`, Robot `r_`).
+2. **Chạy thật, không chỉ đọc code.** Dùng Playwright (đã cài sẵn, `require('playwright')`):
+   - Chạy `scripts/ra_soat.js` (xem bên dưới) để chụp ảnh từng tab, từng chế độ ở 390 px và 320 px, bắt lỗi JS, tràn ngang, khung có hơn một nút chính.
+   - Thao tác đúng luồng người dùng của phạm vi đó (tạo sổ, tính lệnh, thêm nhắc, chạy Tìm kiếm / Tối ưu / Danh mục…) với nến Binance thật khi mạng cho phép (`data-api.binance.vision`). WebSocket có thể bị chặn trong máy thử: ghi rõ là giới hạn môi trường, không phải lỗi app.
+   - Xem ảnh chụp bằng Read trước khi kết luận về giao diện.
+3. **Tìm vấn đề theo danh sách kiểm:**
+   - Lỗi: lỗi JS, kết quả sai, chữ nói về giao diện đã bỏ (ví dụ chế độ, nút cũ), số liệu thổi phồng (thiếu kiểm tra tiền mặt, thiếu phí).
+   - Thừa / lặp: hai nút làm cùng việc, một danh sách hiện hai nơi, nút chỉ để “tải lại” cái đã tự tính, bước trung gian (bấm hai lần mới thấy), ô ít dùng nằm ngoài “Thông số khác”, lựa chọn giả (một mục trong ô chọn thật ra là trạng thái), ô chọn chỉ có một lựa chọn.
+   - Khó dùng: thao tác ở xa thứ nó tác động, phải cuộn nhiều, nhãn dài bị cắt, bảng tràn trên điện thoại, chữ dài nhiều ý trong một câu.
+   - Dễ dẫn tới kết luận sai: xếp hạng hay con số trông như dự báo nhưng không có kiểm tra ngoài mẫu; phương pháp chưa có lợi thế mà không có `warn`; màu hoặc thang đo có thể hiểu nhầm.
+4. **Kiểm chứng bằng dữ liệu trước khi kết luận** điều gì về hiệu quả. Nạp đúng code phương pháp của app trong Node bằng `scripts/methods.js` rồi chạy thử trên nến Binance (tải bằng `bnGet`-style REST, lưu vào thư mục nháp). Báo con số kèm giả định (khung, số sản phẩm, giai đoạn, phí, rủi ro). Nói rõ khi kết quả bác bỏ chính giả thuyết của mình.
+5. **Đề xuất trước, chờ đồng ý.** Liệt kê từng chỗ: vấn đề → cách sửa, xếp theo mức quan trọng; kèm phần “giữ nguyên vì có lý do”. Hỏi người dùng có làm không. Chỉ làm ngay khi người dùng đã nói “làm đi” cho đúng việc đó.
+6. **Sửa đúng quy ước:**
+   - Không sửa logic các phương pháp nếu người dùng không yêu cầu (đổi chữ thông báo lỗi thì được).
+   - Sửa bằng thay thế chuỗi có kiểm tra xuất hiện đúng một lần (Edit, hoặc Python `assert s.count(a)==1`) để không sửa nhầm chỗ.
+   - Giữ id cũ khi code khác còn dùng (ẩn ô chọn cũ thay vì xóa); xóa id thì `grep` để chắc không còn ai gọi.
+   - Mỗi khung một nút chính; nút chỉ hiện khi dùng được; chữ ngắn, mỗi câu một ý; giải thích vào `details`.
+7. **Kiểm tra hồi quy:** chạy lại `scripts/ra_soat.js`, các luồng vừa sửa, và thử nhanh các tab khác. Không có lỗi JS mới được đăng. Bài thử cũ hỏng vì giao diện đã đổi có chủ đích thì sửa bài thử, không sửa app.
+8. **Đăng bản mới** (theo `CLAUDE.md`): đổi `APP_VER` ở cuối `index.html`; cập nhật `CLAUDE.md` khi quy ước hoặc cấu trúc đổi; commit lời nhắn tiếng Việt trên nhánh làm việc; push; gộp vào `main` và push; đăng lại `index.html` vào artifact Trading Lab đúng URL ghi trong `CLAUDE.md`.
+9. **Báo lại ngắn gọn:** bản mới, đã kiểm tra gì, từng thay đổi (bảng nếu so sánh), con số kiểm chứng nếu có, giới hạn còn lại, một gợi ý bước tiếp.
+
+## Công cụ đi kèm
+
+- `scripts/ra_soat.js <đường dẫn index.html> [thư mục ảnh]` — mở app ở 390 và 320 px, đi qua 5 tab và 4 chế độ Lọc; in tràn ngang, khung có hơn một nút chính, lỗi JS; lưu ảnh toàn trang (390 px) vào thư mục ảnh. Chặn mọi mạng trừ Binance.
+- `scripts/methods.js` — `loadMethods(html)` trả về `METHODS` của app để chạy thử trong Node; `feedBars(state, bars)` đưa nến vào theo đường O→L→H→C như app.
+
+## Bài học đã rút ra (đừng lặp lại)
+
+- Lưới mua số lượng cố định phải có kiểm tra tiền mặt, thiếu nó lãi bị thổi phồng (+34%/năm thay vì khoảng +21%).
+- Thứ hạng ở Tìm kiếm (500 nến H4) gần như không giữ được ở 500 nến kế tiếp (tương quan ≈ 0): đừng trình bày nó như dự báo.
+- Bộ tối ưu “Riêng” cho một sản phẩm dễ khớp quá mức; luôn so với bộ chung ở 12 tháng kiểm tra.
+- Bỏ lệnh khi chạm giới hạn tổng rủi ro làm giảm lãi gần như hạ rủi ro mỗi lệnh, sụt giảm gần như không bớt.
+- Rút gọn chữ xong phải đối chiếu với bản cũ (git) từng ý: không được bỏ quy tắc, giả định, đơn vị, cảnh báo.

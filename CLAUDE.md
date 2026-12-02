@@ -47,6 +47,9 @@
 - Lab: ô “Vốn tài khoản” (`cap`) của lưới dùng để báo cháy: tổng lãi/lỗ làm tài khoản về 0 thì mô phỏng dừng (xử lý ở lớp bọc `trackTouch`, không sửa logic phương pháp).
 - Lab: phương pháp có `opt` tự có ô “Bộ thông số” (Mặc định, Đề xuất chung, các kết quả đã tối ưu); ô chọn chỉ hiện khi có bộ khác ngoài Mặc định, không thì thay bằng nút “↺ Về mặc định” (chỉ hiện khi số đã bị sửa). Số không khớp bộ nào thì ô chọn ghi “Đã sửa tay” (dòng khóa, là trạng thái, không phải lựa chọn). Robot (ô Bộ thông số PP6) làm giống vậy.
 
+## Skill rà soát
+- Quy trình rà soát, sửa lỗi, làm gọn app đã thống nhất với người dùng nằm trong skill `cai-thien-trading-lab` (`.claude/skills/cai-thien-trading-lab/SKILL.md`, kèm `scripts/ra_soat.js` và `scripts/methods.js`); bản prompt để đọc và sửa: doc “Prompt cải thiện Trading Lab” https://claude.ai/artifact/Vo1ugGxEXUoQW7aNPWi5EZ. Đổi quy trình thì sửa cả hai cho khớp.
+
 ## Quy trình sau mỗi lần sửa
 1. Kiểm tra app không lỗi (không lỗi JS, chạy được cả 5 tab).
    Đổi hằng số `APP_VER` ở cuối `index.html` (ví dụ `2026-11-27.4`) để app trên iPhone tự nhận ra bản mới.
