@@ -22,7 +22,9 @@
 ## Quy ước
 - Giao diện và chú thích (comment trong code) viết bằng tiếng Việt.
 - Gọi **"sản phẩm"** và **"tiền mặt"** thay cho coin/USDT.
-- Không tính phí và thuế trong mô phỏng.
+- Không tính phí và thuế trong mô phỏng của Lab (trừ ô “Chi phí” có sẵn của PP7, PP8, mặc định 0). Bộ tối ưu luôn tính chi phí 0,1% mỗi lệnh/vòng để kết quả sát thực tế và ghi rõ giả định này.
+- Tải dữ liệu Binance: dùng hàm chung `bnGet(path)` (khai báo đầu script đầu tiên, cạnh `fmt`), không viết lại hàm tải riêng trong từng tab.
+- Phương pháp có kết quả mô phỏng không đáng tin thì khai báo `METHODS[k].warn` (lời cảnh báo): Lab hiện cảnh báo, Tìm sản phẩm không xếp phương pháp đó là “tốt nhất”.
 - Không sửa logic các phương pháp cũ nếu người dùng không yêu cầu.
 - Giao diện theo hướng B (người dùng đã chọn): luôn tối, nền trang đen, khung xám than viền mảnh, nhãn in hoa nhỏ, số quan trọng dùng chữ số đều cột (`--num`), thanh tab có biểu tượng ở dưới cùng.
   Mỗi tab: việc chính và nút chính ở đầu; thiết lập, giải thích, giả định thu vào mục bấm để mở (`details`); bảng rộng đổi thành thẻ cho điện thoại. Màu lấy từ biến trong `:root`, xanh = lãi/tăng, đỏ = lỗ/giảm.

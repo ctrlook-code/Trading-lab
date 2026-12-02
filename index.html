@@ -605,7 +605,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="sc"><table id="cmp"><thead><tr><th>Kịch bản</th><th>Đã chốt</th><th>Thả nổi</th><th>Tổng</th><th>Tổng % vốn</th><th>Lãi / vốn chiếm dụng tối đa</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Vốn chiếm dụng tối đa</th><th>Số lần cắt/bán</th></tr></thead><tbody></tbody></table></div>
 <p class="cap" id="cmpEmpty">Chưa có kịch bản nào. Chạy mô phỏng rồi bấm “＋ Lưu để so sánh”.</p>
 <div class="row" style="align-items:center"><button class="s" id="clr" style="flex:none">Xóa danh sách</button></div>
-<details class="more"><summary>Giải thích các cột</summary><p class="cap" style="margin-top:6px">“Tổng % vốn” = tổng lãi/lỗ chia vốn. Constant Value Grid lấy theo nguồn vốn; PP1: Buy grid chỉ có khi nhập “Vốn tham chiếu”, nếu không sẽ hiện “–”.</p><p class="cap" style="margin-top:6px">“Lãi / vốn chiếm dụng tối đa” = tổng lãi/lỗ chia vốn chiếm dụng tối đa, dùng để so các phương pháp với nhau. Dòng “Chỉ giữ sản phẩm” là % thay đổi giá từ đầu đến cuối, sụt giảm tính theo % giá. Danh sách được lưu trên máy này.</p></details>
+<details class="more"><summary>Giải thích các cột</summary><p class="cap" style="margin-top:6px">“Tổng % vốn” = tổng lãi/lỗ chia vốn. Constant Value Grid lấy theo nguồn vốn; các phương pháp lưới chỉ có khi nhập “Vốn tài khoản”, nếu không sẽ hiện “–”.</p><p class="cap" style="margin-top:6px">“Lãi / vốn chiếm dụng tối đa” = tổng lãi/lỗ chia vốn chiếm dụng tối đa, dùng để so các phương pháp với nhau. Dòng “Chỉ giữ sản phẩm” là % thay đổi giá từ đầu đến cuối, sụt giảm tính theo % giá. Danh sách được lưu trên máy này.</p></details>
 </section>
 
 <section class="card list">
@@ -623,6 +623,13 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 const $=id=>document.getElementById(id);
 const fmt=(v,d=2)=>isFinite(v)?Number(v).toLocaleString('vi-VN',{maximumFractionDigits:d}):'–';
 const cls=v=>v>0?'pos':v<0?'neg':'';
+/* Tải dữ liệu công khai của Binance (dùng chung cho mọi tab): thử lần lượt hai địa chỉ; mã không hợp lệ (HTTP 400) thì dừng ngay.
+   Lỗi có e.code = mã HTTP; mất mạng thì là TypeError của fetch. */
+const BN_REST=['https://data-api.binance.vision','https://api.binance.com'];
+async function bnGet(path){let e;for(const b of BN_REST){try{const r=await fetch(b+path,{cache:'no-store'});
+  if(!r.ok){const t=await r.text().catch(()=>'');let m='';try{m=JSON.parse(t).msg||''}catch(x){}
+   const x=Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':m?' – '+m:''));x.code=r.status;throw x}
+  return await r.json()}catch(x){e=x;if(x.code==400)break}}throw e}
 /* Sản phẩm và khung nến của tab Giá trực tuyến, dùng chung cho mục tải dữ liệu của Lab */
 /* Mỗi sản phẩm: [mã Binance, tên, lĩnh vực]; lĩnh vực: [mã, tên đầy đủ, tên ngắn trên bản đồ tương quan] */
 const LIVE_GR=[['top','Vốn hóa lớn','Vốn hóa lớn'],['l1','Nền tảng (lớp 1)','Lớp 1'],['defi','Tài chính phi tập trung (DeFi)','DeFi'],['ai','Trí tuệ nhân tạo (AI)','AI'],['meme','Meme','Meme'],['gold','Token vàng','Vàng']];
@@ -892,7 +899,7 @@ METHODS.donch={name:'Donchian Breakout',tag:'Phá kênh giá kiểu Turtle · th
  {k:'capital',l:'Vốn tài khoản ban đầu',v:10000},
  {k:'risk',l:'Rủi ro mỗi lệnh (% số dư)',v:2},
  {k:'cost',l:'Chi phí mỗi lệnh: spread + phí (% giá vào)',v:0}]};
-METHODS.donch.notes=['Chỉ chạy ở chế độ Tự động với dữ liệu nến có giá mở, cao, thấp, đóng (tải từ Binance hoặc CSV). Cần ít nhất N nến (mặc định 20) trước khi có tín hiệu.',
+METHODS.donch.notes=['Kết quả chạy thử (12 sản phẩm lớn, 2018–2026, rủi ro 2%, phí 0,1%): có lợi thế rõ so với giá ngẫu nhiên và giữ được qua các năm, nhưng tỷ lệ thắng chỉ 30–40%, lãi dồn vào ít lệnh lớn, có năm gần như không lãi. Bộ “Đề xuất chung H4” (kênh vào 30, ra 15, cắt lỗ 1,5 × ATR, chốt lời 1:3) chọn qua chạy thử và kiểm tra ngoài mẫu, có ở ô “Bộ thông số”. Kiểm tra độ nhạy cho thấy khung H4 đáng tin hơn D1 (nến D1 dài so với khoảng cắt lỗ).','Chỉ chạy ở chế độ Tự động với dữ liệu nến có giá mở, cao, thấp, đóng (tải từ Binance hoặc CSV). Cần ít nhất N nến (mặc định 20) trước khi có tín hiệu.',
  'Kênh vào lệnh: đỉnh cao nhất và đáy thấp nhất của N nến ngay trước nến hiện tại (không tính nến hiện tại). Đây là quy tắc của hệ thống Turtle (bản 20 nến).',
  'Cách vào “lệnh chờ” (mặc định): trong nến, giá chạm đỉnh kênh thì mua đúng tại đỉnh kênh; nếu giá mở nến đã cao hơn đỉnh kênh thì mua ở giá mở. Cách “theo giá đóng”: nến đóng cửa vượt đỉnh kênh của nó thì mua ở giá mở nến kế tiếp, ít phá vỡ giả hơn nhưng giá vào thường xa hơn.',
  'Cắt lỗ ban đầu = giá vào − hệ số × ATR (ATR: biên độ dao động thật trung bình 20 nến, cách làm mượt Wilder). Sau mỗi nến, cắt lỗ được dời lên bằng đáy thấp nhất của X nến gần nhất (kênh thoát) nếu mức đó cao hơn; không bao giờ dời xuống. Đặt hệ số ATR = 0 thì cắt lỗ ban đầu là đáy kênh thoát.',
@@ -1020,7 +1027,7 @@ METHODS.crt.notes=['Chỉ chạy ở chế độ Tự động với dữ liệu 
  'Tỷ lệ lời/lỗ tối thiểu (mặc định 1): tính tại giá vào = (khoảng tới chốt lời) ÷ (khoảng tới cắt lỗ). Thấp hơn mức này thì bỏ tín hiệu. Vào ở giá mở nến 3 thì giá thường đã đi một đoạn về phía mục tiêu, nên bộ lọc này loại khá nhiều tín hiệu. Đặt 0 để tắt.',
  'Khung nến vùng (mặc định H4): nến dữ liệu được gộp theo giờ UTC giống nến của Binance (H4: 0h, 4h, 8h, 12h, 16h, 20h UTC; D1: 0h UTC). Mẫu CRT xét trên nến vùng, còn vào lệnh, cắt lỗ và chốt lời xét trên từng nến dữ liệu nên sát thực tế hơn; vào lệnh ở giá mở của nến dữ liệu đầu tiên sau khi nến quét đóng. Nên dùng dữ liệu H1. Nếu khung dữ liệu đã bằng hoặc lớn hơn khung chọn, hoặc dữ liệu không có cột thời gian, app dùng chính nến dữ liệu (xem dòng “Nến vùng” trong Tất cả số liệu).',
  'Lọc xu hướng EMA (mặc định 200 nến vùng): chỉ mua khi giá đóng nến quét trên EMA, chỉ bán khi dưới EMA. Cần ít nhất 200 nến vùng để có EMA: với nến vùng H4 là 800 nến H1 trở lên; nên tải khoảng 2000–6000 nến H1. Đặt 0 để tắt.',
- 'Cấu hình mặc định (nến vùng H4, EMA 200, không lọc râu nến 1) là cấu hình tốt nhất trong hơn 20 giả thuyết đã chạy thử trên 12 sản phẩm lớn (nến H4 dựng từ H1 thật): khoảng +0,27R mỗi lệnh khi không phí, nhưng khoảng −0,04R khi tính phí 0,15% mỗi lệnh, tức gần hòa vốn; lãi tập trung ở một số ít lệnh lớn. Chưa phải phương pháp có lợi thế chắc chắn.',
+ 'Cấu hình mặc định (nến vùng H4, EMA 200) là cấu hình tốt nhất trong hơn 20 giả thuyết đã chạy thử trên 12 sản phẩm lớn. Chạy thử sát hơn trên nến M15 (11/2024–12/2026): khoảng +0,11R mỗi lệnh khi không phí nhưng khoảng −0,08R khi tính phí 0,1% mỗi lệnh; vào lệnh bằng FVG ở khung nhỏ còn kém hơn; bộ tối ưu (tab Lọc & tối ưu) chưa tìm được bộ thông số nào có lãi ổn định sau phí. Chưa phải phương pháp có lợi thế.',
  'Thoát theo thời gian (mặc định tắt): CRT kỳ vọng nến 3 đi về đầu bên kia vùng. Đặt 1 thì lệnh chưa chạm cắt lỗ hay chốt lời sau hết nến 3 sẽ đóng ở giá đóng nến đó; đặt 2 thì cho thêm một nến vùng nữa.',
  'Bản này chưa có bước xác nhận ở khung nhỏ (đổi cấu trúc, khoảng trống giá FVG, vùng lệnh) và chưa có mẫu 2 nến; giờ trong ngày (ví dụ chỉ dùng một số nến H4 nhất định) cũng chưa lọc.',
  'Khối lượng = (số dư × % rủi ro) ÷ khoảng cắt lỗ, với số dư = vốn ban đầu + lãi/lỗ đã chốt. Không làm tròn theo lô của sàn. Mỗi tín hiệu mở một lệnh mới; dùng “Tối đa lệnh mở” để giới hạn. Chiều bán cần bán khống (CFD); chọn “Chỉ mua” nếu chỉ giao dịch spot.',
@@ -1048,6 +1055,7 @@ METHODS.donch.opt={grid:{n:[10,20,30,40,55],x:[5,10,15,20,30],atr:[1.5,2,3],rr:[
  /* PP8: dùng chính nến dữ liệu làm nến vùng (H4 hoặc D1), vào lệnh ở giá mở nến kế tiếp */
  METHODS.crt.opt={grid:{tp:['far','mid'],minrr:[0,1,1.5],ema:[0,50,200],hold:[0,1,2]},fix:{tfz:'data',side:'both',capital:10000,risk:2,cost:0.1},tfs:['4h','1d','1h'],tfAll:['4h','1d'],
   lbl:{tp:'Chốt lời',minrr:'Lời/lỗ tối thiểu',ema:'Lọc xu hướng',hold:'Giữ tối đa'},fv:{tp:v=>v=='mid'?'50% vùng':'đầu kia vùng',minrr:v=>v?'≥ '+fmt(v,1):'không lọc',ema:v=>v?'EMA '+v:'tắt',hold:v=>v?v+' nến':'không giới hạn'}};
+ METHODS.momentum.warn='Kết quả mô phỏng của PP5 lạc quan: số lệnh tăng theo số lần giá lắc qua lại quanh mỗi mắc, mà nến không ghi lại điều đó. Dùng nến càng chi tiết, số lệnh phải ôm và phí càng tăng. Chỉ nên xem để tham khảo.';
  METHODS.momentum.optNo='Kết quả mô phỏng của phương pháp này lạc quan do giả định giá đi thẳng O→L→H→C trong mỗi nến (lãi giảm dần khi dùng nến nhỏ hơn). Tối ưu sẽ chạy theo sai lệch đó, nên chưa bật.'}
 
 const COMMON=['Giao dịch spot: không đòn bẩy, không bán khống. Không tính phí, spread, trượt giá.','Chế độ tự động: mỗi nến đi theo đường O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Dãy giá thì mỗi số là một điểm giá.','Chế độ bấm tay: mỗi lần bấm giá di chuyển đúng một khoảng lưới từ vị trí hiện tại. Hoàn tác lùi lại một thao tác.','Giá nhảy qua nhiều mắc trong một lần: xử lý lần lượt từng mắc theo hướng giá đi. Giá nằm giữa hai mắc: không có hành động, chỉ cập nhật lãi/lỗ thả nổi.','Dữ liệu cho Lab: tải lịch sử giá từ Binance ở phần Dữ liệu giá, dán hoặc nạp file (tải từ Binance chỉ chạy ở bản trên GitHub Pages).'];
@@ -1212,7 +1220,7 @@ function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs
  $('d_ladN').textContent=S.open.size?S.open.size+' lệnh':'';$('d_logN').textContent=(S.log||[]).length?fmt(S.log.length,0)+' dòng':'';
  spark($('h_sp'),S.eq)}
 function renderM(){const m=METHODS[$('method').value];renderNotes();
- $('minfo').innerHTML='<b>PP'+NO($('method').value)+': '+m.name+'</b><small>'+m.tag+'</small><p>'+m.desc+'</p>'}
+ $('minfo').innerHTML='<b>PP'+NO($('method').value)+': '+m.name+'</b><small>'+m.tag+'</small><p>'+m.desc+'</p>'+(m.warn?'<p class="wn">⚠ '+m.warn+'</p>':'')}
 $('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum()};
 curM=$('method').value;renderM();labSum();
 $('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('stat').textContent='Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.';labSum()};
@@ -1244,7 +1252,6 @@ renumSaved();renderParams();renderCmp();labSum();setupShow(true);
 /* ===== Lab mô phỏng: tải giá và lịch sử giá từ Binance (sản phẩm của tab Giá trực tuyến) ===== */
 (()=>{
 const $=id=>document.getElementById('b_'+id),D=id=>document.getElementById(id);
-const REST=['https://data-api.binance.vision','https://api.binance.com'];
 const CAP=10000,DAY=864e5;
 const q2=v=>String(v).padStart(2,'0');
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+q2(d.getMonth()+1)+'-'+q2(d.getDate())};
@@ -1262,8 +1269,7 @@ function opts(){$('sym').innerHTML=symOpts([extra,B.sym]);$('sym').value=B.sym}
 window.tlLabSyms=s=>{if(s===extra)return;extra=s;opts()};
 function rg(){const d=$('rg').value=='d';$('nW').hidden=d;$('fW').hidden=!d;$('tW').hidden=!d}
 function readB(){B.sym=$('sym').value;B.tf=$('tf').value;B.rg=$('rg').value;B.n=parseFloat($('n').value);B.from=$('from').value;B.to=$('to').value;keep()}
-async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});
-  if(!r.ok){const t=await r.text().catch(()=>'');throw Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':''))}return await r.json()}catch(x){e=x}}throw e}
+const getJ=bnGet;
 const kl=k=>k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));
 function msg(t){const s=$('stat');s.hidden=!t;s.textContent=t||''}
 /* Khóa của bộ dữ liệu đang chọn (sản phẩm, khung, khoảng); nút Chạy mô phỏng tự tải lại khi khóa đổi */
@@ -1499,17 +1505,16 @@ window.tlGop={books:()=>DB.books,plan,lq,acct,rnd,name:m=>MS[m].name,
 /* ===== Tab Lọc sản phẩm: tải nến lịch sử, chạy thử các phương pháp của Lab, xếp hạng sản phẩm ===== */
 (()=>{
 const $=id=>document.getElementById('f_'+id),D=id=>document.getElementById(id);
-const REST=['https://data-api.binance.vision','https://api.binance.com'];
 const TFN={'15m':'M15','1h':'H1','4h':'H4','1d':'D1'};
 const NET='Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng.';
 const DEF_LIST='BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT, AVAXUSDT, DOTUSDT, LTCUSDT, TRXUSDT, PAXGUSDT';
 /* Gợi ý cho từng phương pháp: loại sản phẩm hợp và bộ lọc xu hướng mặc định */
 const HINT={
- crt:{tr:'side',t:'Phương pháp mẫu nến, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm đi ngang hoặc dao động trong biên độ, hay quét qua đỉnh/đáy cũ rồi quay đầu. Kém khi xu hướng mạnh: giá quét rồi chạy tiếp. Kết quả chạy thử dùng thông số mặc định (nến vùng H4, EMA 200, vào ở giá mở nến 3, chốt ở đầu bên kia vùng, lời/lỗ ≥ 1, chưa tính phí); nên lọc với khung H4 hoặc H1 và đủ nhiều nến cho EMA 200.'},
+ crt:{tr:'side',t:'Phương pháp mẫu nến, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm đi ngang hoặc dao động trong biên độ, hay quét qua đỉnh/đáy cũ rồi quay đầu. Kém khi xu hướng mạnh: giá quét rồi chạy tiếp. Chưa có lợi thế sau phí trong các lần chạy thử. Kết quả chạy thử dùng thông số mặc định (nến vùng H4, EMA 200, vào ở giá mở nến 3, chốt ở đầu bên kia vùng, lời/lỗ ≥ 1, chưa tính phí); nên lọc với khung H4 hoặc H1 và đủ nhiều nến cho EMA 200.'},
  donch:{tr:'trend',t:'Phương pháp theo xu hướng, không dựa vào lưới nên “khoảng cách lưới” không ảnh hưởng. Hợp sản phẩm có xu hướng rõ, chạy một chiều dài (lên hoặc xuống). Kém khi giá đi ngang giật qua lại vì bị phá vỡ giả nhiều lần. Kết quả chạy thử dùng thông số mặc định (kênh 20/10, cắt lỗ 2×ATR, không chốt lời cố định, chưa tính phí).'},
  buygrid:{tr:'side',t:'Sản phẩm đi ngang, giá dao động lên xuống nhiều lần quanh một vùng (chạm mắc nhiều). Kém khi giá giảm kéo dài vì ôm nhiều lệnh lỗ.'},
  infinity:{tr:'side',t:'Sản phẩm đi ngang, giá cuối gần giá đầu, dao động đều. Kém khi giá giảm sâu kéo dài (hết tiền mặt) hoặc tăng một chiều mạnh (bán hết phần ban đầu sớm).'},
- momentum:{tr:'trend',t:'Sản phẩm có xu hướng rõ, đi một chiều mạnh (lên hoặc xuống). Kém khi giá đi ngang giật qua lại vì số lệnh mỗi mắc tăng dần.'},
+ momentum:{tr:'trend',t:'Sản phẩm có xu hướng rõ, đi một chiều mạnh (lên hoặc xuống). Kém khi giá đi ngang giật qua lại vì số lệnh mỗi mắc tăng dần. ⚠ Kết quả chạy thử của PP5 lạc quan (mô phỏng không thấy giá lắc qua lại trong nến) nên không được xếp “tốt nhất”.'},
  buyrb:{tr:'sideup',t:'Sản phẩm đi ngang hoặc đang tăng. Đỡ hơn PP1 khi giá giảm vì không mua lúc giá đi xuống, nhưng bỏ lỡ các mắc đáy.'},
  sellgrid:{tr:'side',t:'Sản phẩm đi ngang hoặc đang giảm, giá dao động lên xuống nhiều lần quanh một vùng. Kém khi giá tăng kéo dài vì ôm nhiều lệnh SELL lỗ.'},
  bothgrid:{tr:'side',t:'Sản phẩm đi ngang, chạm mắc nhiều lần theo cả hai chiều. Khi giá đi một chiều kéo dài, một chiều chốt lời còn chiều kia ôm lệnh lỗ.'}};
@@ -1563,7 +1568,7 @@ function test(k,B,step){try{const s=METHODS[k].make(params(k,step),B[0].o);s.B=B
 const isGrid=k=>!METHODS[k].lbl,STEPS=[0.5,1,1.5,2,3,5];
 function calc(r,step){r.s=stats(r.B,step);r.bt={};r.h1={};r.h2={};r.gs={};r.best=null;
  const h=Math.floor(r.B.length/2),B1=r.B.slice(0,h),B2=r.B.slice(h),rc=t=>t.rc??null;
- for(const k of KEYS){const t=test(k,r.B,step);r.bt[k]=t;if(t.rc!=null&&(!r.best||t.rc>r.bt[r.best].rc))r.best=k;
+ for(const k of KEYS){const t=test(k,r.B,step);r.bt[k]=t;if(!METHODS[k].warn&&t.rc!=null&&(!r.best||t.rc>r.bt[r.best].rc))r.best=k;
   /* Độ ổn định: chạy thử riêng nửa đầu và nửa sau số nến (cùng thông số) */
   r.h1[k]=rc(test(k,B1,step));r.h2[k]=rc(test(k,B2,step));
   /* Mức lưới cho kết quả cao nhất trên toàn bộ dữ liệu */
@@ -1576,8 +1581,7 @@ function pear(A,Z){let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;const[P,Q]=A.size<=Z.size
 const kl=k=>k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})).filter(b=>b.o>0&&b.h>0&&b.l>0&&b.c>0);
 
 /* ----- Tải dữ liệu từ Binance ----- */
-async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});
-  if(!r.ok){const t=await r.text().catch(()=>'');throw Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':''))}return await r.json()}catch(x){e=x}}throw e}
+const getJ=bnGet;
 async function symbols(){
  if(F.src=='list'){const v=[...new Set(F.list.toUpperCase().split(/[\s,;]+/).map(s=>s.replace(/[^A-Z0-9]/g,'')).filter(s=>/^[A-Z0-9]{5,20}$/.test(s)))];
   if(!v.length)throw Error('Danh sách chưa có mã hợp lệ. Ví dụ: BTCUSDT, ETHUSDT.');return v.slice(0,100).map(s=>({sym:s,vol:null}))}
@@ -1618,7 +1622,7 @@ function render(){const C=$('resC');if(!R.length){C.hidden=true;$('detC').hidden
  const v=x=>x.e?'<span class="wn">lỗi</span>':x.rc==null?'–':`<b class="${cls(x.rc)}">${pct(x.rc)}</b>`;
  let j=0;const mx=Math.max(1e-9,...sh.map(x=>{const b=bOf(x.r);return b&&b.rc!=null?Math.abs(b.rc):0}));
  /* Phương pháp đứng sau: thứ nhì (khi “Tất cả”) hoặc phương pháp tốt hơn phương pháp đang lọc */
- const run2=r=>KEYS.filter(q=>q!=r.best&&r.bt[q].rc!=null).sort((u,v)=>r.bt[v].rc-r.bt[u].rc)[0];
+ const run2=r=>KEYS.filter(q=>q!=r.best&&!METHODS[q].warn&&r.bt[q].rc!=null).sort((u,v)=>r.bt[v].rc-r.bt[u].rc)[0];
  /* Kết quả nửa đầu / nửa sau và mức lưới tốt nhất của phương pháp đang xếp hạng */
  const hv=r=>{const q=mk(r);if(!q)return'';const g=r.gs[q];
   return`<span>Nửa đầu <b class="${cls(r.h1[q]||0)}">${pct(r.h1[q],1)}</b> · nửa sau <b class="${cls(r.h2[q]||0)}">${pct(r.h2[q],1)}</b></span>`+(g&&g.rc!=null?`<span>Lưới tốt nhất ${fmt(g.st,2)}% (${pct(g.rc,1)})</span>`:'')};
@@ -1638,7 +1642,7 @@ function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=t
   .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
  const c=v=>`<td class="${cls(v||0)}">${pct(v)}</td>`;
  $('detTb').innerHTML='<tr><th>Phương pháp</th><th>Tổng lãi/lỗ</th><th>Nửa đầu</th><th>Nửa sau</th><th>Lưới tốt nhất</th><th>Đã chốt</th><th>Thả nổi</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Số lần cắt/bán</th></tr>'+
-  KEYS.map(k=>{const t=r.bt[k],nm=esc(SN(k))+(k==r.best?' <span class="pos">· tốt nhất</span>':''),w=k==mk(r)?'font-weight:700':'';
+  KEYS.map(k=>{const t=r.bt[k],nm=esc(SN(k))+(k==r.best?' <span class="pos">· tốt nhất</span>':'')+(METHODS[k].warn?' <span class="wn">⚠ lạc quan</span>':''),w=k==mk(r)?'font-weight:700':'';
    return t.e?`<tr style="${w}"><td>${nm}</td><td colspan="9" class="wn" style="text-align:left">${esc(t.e)}</td></tr>`:`<tr style="${w}"><td>${nm}</td>${c(t.rc)}${c(r.h1[k])}${c(r.h2[k])}<td>${r.gs[k]&&r.gs[k].rc!=null?fmt(r.gs[k].st,2)+'% · '+pct(r.gs[k].rc,1):'–'}</td>${c(t.re)}${c(t.fl)}<td>${t.dd==null?'–':fmt(t.dd,2)+'%'}</td><td>${fmt(t.mo,0)}</td><td>${fmt(t.cy,0)}</td></tr>`}).join('');
  $('detB').innerHTML=KEYS.map(k=>`<button class="${k==mk(r)?'':'s'}" data-k="${k}">Thử ${NM(k)} trong Lab</button>`).join('');
  const G=Object.keys(GOP).filter(k=>METHODS[k]);$('detGW').hidden=!window.tlGop||!G.length;
@@ -1838,7 +1842,6 @@ fill();
    chọn bộ tốt và ổn định trên phần đầu dữ liệu (trong mẫu), rồi kiểm tra trên 12 tháng cuối (ngoài mẫu, không dùng khi chọn). */
 (()=>{
 const $=id=>document.getElementById('o_'+id),D=id=>document.getElementById(id);
-const REST=['https://data-api.binance.vision','https://api.binance.com'];
 const TFN={'15m':'M15','1h':'H1','4h':'H4','1d':'D1'},TFMS={'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 /* Kiểm tra độ nhạy: khung chi tiết hơn dùng làm đường đi trong nến, và khoảng thời gian kiểm tra (gần nhất) */
 const FINER={'1d':'4h','4h':'1h','1h':'15m'};
@@ -1874,8 +1877,7 @@ tlChips.loc=()=>U.mode=='opt'?'Tối ưu · '+NM(U.m)+' · '+(U.kind=='all'?'Chu
 
 /* ----- Tải nến đã đóng từ Binance (khoảng 6 năm gần nhất) ----- */
 let gen=0;const STOP={};
-async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});
-  if(!r.ok){const t=await r.text().catch(()=>'');throw Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':''))}return await r.json()}catch(x){e=x}}throw e}
+const getJ=bnGet;
 async function candles(sym,tf,g,on,span=SPAN){const now=Date.now(),ms=TFMS[tf];let s=now-span,out=[];
  while(s<now){const k=await getJ(`/api/v3/klines?symbol=${sym}&interval=${tf}&startTime=${Math.floor(s)}&limit=1000`);if(g!==gen)throw STOP;
   if(!k.length)break;for(const r of k)if(r[6]<now)out.push({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]});
@@ -2171,7 +2173,6 @@ if(window.tlPresetFill)tlPresetFill();
 /* ===== Tab Giá trực tuyến: nến Binance (REST lịch sử + WebSocket thời gian thực) ===== */
 (()=>{
 const SY=LIVE_SY,TF=LIVE_TF;
-const REST=['https://data-api.binance.vision','https://api.binance.com'];
 const WSS=['wss://data-stream.binance.vision','wss://stream.binance.com:9443'];
 const L={sym:'BTCUSDT',tf:'15m',c:[],ws:null,rt:0,retry:0,gen:0,view:90,off:0,cross:-1,tk:null,started:false,raf:0};
 try{const v=JSON.parse(localStorage.getItem('tl_live')||'{}');if(v.sym)L.sym=v.sym;if(v.tf)L.tf=v.tf}catch(e){}
@@ -2185,7 +2186,7 @@ function ui(){
  $('ltfB').innerHTML=(TF.find(t=>t[0]==L.tf)||[0,L.tf])[1]+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg>';
  $('lname').textContent=L.sym;window.tlChips=window.tlChips||{};tlChips.gia=()=>L.sym+' · '+(TF.find(t=>t[0]==L.tf)||[0,L.tf])[1];if(window.tlHdrRef)tlHdrRef()}
 function stat(t,c){$('lstat').textContent=t;$('ldot').className='ldot '+(c||'')}
-async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}catch(x){e=x}}throw e}
+const getJ=bnGet;
 function close(){clearTimeout(L.rt);L.rt=0;if(L.ws){const w=L.ws;L.ws=null;w.onclose=w.onerror=w.onmessage=null;try{w.close()}catch(e){}}}
 async function load(){
  const g=++L.gen;close();L.c=[];L.off=0;L.cross=-1;L.tk=null;L.retry=0;$('lerr').textContent='';
@@ -2574,7 +2575,6 @@ ui();{let h=location.hash.slice(1);if(!h)try{h=localStorage.getItem('tl_tab')||'
 /* ===== Tab Robot nhắc lệnh: theo dõi giá Binance trực tiếp (nến 1 phút) và nhắc khi giá chạm mắc cần đặt lệnh.
    Robot chỉ nhắc: không đặt lệnh, không sửa sổ của Trợ lý gộp lệnh. ===== */
 (()=>{
-const REST=['https://data-api.binance.vision','https://api.binance.com'];
 const WSS=['wss://data-stream.binance.vision','wss://stream.binance.com:9443'];
 const E=1e-9,MIN=6e4,MAXLV=60;
 const NET='Không lấy được giá. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng.';
@@ -2596,7 +2596,7 @@ let svT=0;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage
 /* Trạng thái lúc chạy (không lưu) */
 const R={ws:null,gen:0,rt:0,retry:0,syms:'',px:{},pt:{},kl:{},last:0,ok:false,msg:'',wl:null,ac:null,view:false,T:new Map(),tq:Promise.resolve(),tgErr:'',rr:0,del:null,cq:new Set()};
 const syms=()=>[...new Set(C.rules.filter(r=>r.on).map(r=>r.sym))].sort();
-async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});if(!r.ok){const j=await r.json().catch(()=>null);const x=Error(j&&j.msg||('HTTP '+r.status));x.code=r.status;throw x}return await r.json()}catch(x){e=x;if(x.code==400)break}}throw e}
+const getJ=bnGet;
 
 /* ===== Nhắc theo sổ Trợ lý gộp lệnh =====
    Tìm mắc gần nhất phía trên và phía dưới giá của sổ mà phương pháp có lệnh (mua, bán hoặc cắt).
@@ -2846,7 +2846,7 @@ function fillBooks(){const G=window.tlGop,B=G?Object.values(G.books()):[],v=$b('
  $b('bk').innerHTML=B.length?B.map(b=>`<option value="${b.id}">${esc(b.name)}${b.prod?' · '+esc(b.prod):''}</option>`).join(''):'<option value="">(chưa có sổ, hãy tạo ở tab Trợ lý gộp lệnh)</option>';
  if(v&&B.some(b=>b.id==v))$b('bk').value=v}
 function guess(){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return;let s=String(b.prod||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s&&!/^[A-Z0-9]{2,}(USDT|USDC|FDUSD|BTC|ETH|BNB)$/.test(s))s+='USDT';$b('sym').value=s}
-const INFO={book:'Nhắc đúng lúc phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn. Sổ tạo và xác nhận khớp ở tab Trợ lý gộp lệnh.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới (lên hoặc xuống). Dùng để theo dõi lưới mà chưa cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới một mức bạn chọn.',don:'Nhắc theo PP7 Donchian (phương pháp duy nhất có lợi thế rõ trong các lần chạy thử): giá phá đỉnh kênh → mua, kèm cắt lỗ, chốt lời và khối lượng gợi ý; đang có lệnh thì nhắc dời cắt lỗ theo kênh thoát và nhắc thoát khi chạm cắt lỗ hoặc chốt lời. Chọn bộ thông số đã tối ưu ở tab Lọc & tối ưu. Nên dùng khung H4.',crt:'Nhắc khi một nến của khung đã chọn vừa đóng là nến quét CRT: nến trước tăng, nến vừa đóng quét đỉnh rồi đóng lại trong vùng → bán; nến trước giảm, nến vừa đóng quét đáy → mua. Cắt lỗ ở râu nến quét, chốt lời ở đầu bên kia nến trước. Chỉ theo xu hướng EMA 200. Giống PP8 của Lab.'};
+const INFO={book:'Nhắc đúng lúc phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn. Sổ tạo và xác nhận khớp ở tab Trợ lý gộp lệnh.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới (lên hoặc xuống). Dùng để theo dõi lưới mà chưa cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới một mức bạn chọn.',don:'Nhắc theo PP7 Donchian (phương pháp duy nhất có lợi thế rõ trong các lần chạy thử): giá phá đỉnh kênh → mua, kèm cắt lỗ, chốt lời và khối lượng gợi ý; đang có lệnh thì nhắc dời cắt lỗ theo kênh thoát và nhắc thoát khi chạm cắt lỗ hoặc chốt lời. Chọn bộ thông số đã tối ưu ở tab Lọc & tối ưu. Nên dùng khung H4.',crt:'⚠ PP8 chưa có lợi thế sau phí trong các lần chạy thử; nhắc này chỉ để quan sát. Nhắc khi một nến của khung đã chọn vừa đóng là nến quét CRT: nến trước tăng, nến vừa đóng quét đỉnh rồi đóng lại trong vùng → bán; nến trước giảm, nến vừa đóng quét đáy → mua. Cắt lỗ ở râu nến quét, chốt lời ở đầu bên kia nến trước. Chỉ theo xu hướng EMA 200. Giống PP8 của Lab.'};
 function form(){const t=$b('typ').value,sh=(id,v)=>{$b(id).hidden=!v};
  sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('tfW',t=='crt'||t=='don');sh('sdW',t=='crt');for(const k of ['dsW','dsetW','dnW','dxW','daW','drW'])sh(k,t=='don');if(t=='don'&&!$b('dn').value)donFill();sh('px0',t=='grid'||t=='px');$b('typInfo').textContent=INFO[t];
  if(t=='book'){fillBooks();if(!$b('sym').value)guess()}}
@@ -2961,7 +2961,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.4';
+const APP_VER='2026-12-02.5';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
