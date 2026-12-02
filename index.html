@@ -119,7 +119,8 @@ body:has(#tabLab:not([hidden]) #dock:not([hidden])) main{padding-bottom:calc(84p
 .seg button{flex:1;min-width:0;padding:8px 4px;font-size:13.5px;border-radius:8px;background:transparent;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg button.on{background:var(--ac);color:#fff}
 .seg.sm{background:var(--bg);margin:4px 0 10px}.seg.sm button{font-size:13px;padding:7px 4px}
-#tabLoc[data-m="tim"] [data-lm]:not([data-lm~="tim"]),#tabLoc[data-m="opt"] [data-lm]:not([data-lm~="opt"]),#tabLoc[data-m="an"] [data-lm]:not([data-lm~="an"]){display:none!important}
+#tabLoc[data-m="tim"] [data-lm]:not([data-lm~="tim"]),#tabLoc[data-m="opt"] [data-lm]:not([data-lm~="opt"]),#tabLoc[data-m="an"] [data-lm]:not([data-lm~="an"]),#tabLoc[data-m="dm"] [data-lm]:not([data-lm~="dm"]){display:none!important}
+#f_seg button{font-size:12.5px;padding:8px 2px}
 #tabLoc:has(#f_anC:not([hidden])) #f_anE{display:none}
 /* Tối ưu thông số */
 .lb2{font-size:12.5px;color:var(--mu);margin-top:12px}
@@ -441,7 +442,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <div id="tabLoc" hidden data-m="tim">
 <!-- Ba chế độ của tab, mỗi lúc chỉ hiện một: phần tử có data-lm chỉ hiện ở các chế độ ghi trong đó -->
-<div class="seg" id="f_seg" role="tablist"><button data-m="tim" class="on">Tìm sản phẩm</button><button data-m="opt">Tối ưu</button><button data-m="an">Phân tích</button></div>
+<div class="seg" id="f_seg" role="tablist"><button data-m="tim" class="on">Tìm kiếm</button><button data-m="opt">Tối ưu</button><button data-m="dm">Danh mục</button><button data-m="an">Phân tích</button></div>
 
 <div id="f_setup" data-lm="tim an">
 <section class="card">
@@ -547,6 +548,30 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <section class="card list" data-lm="opt">
 <details><summary>Cách app chọn bộ thông số</summary><div class="dc"><ul id="o_notes"></ul></div></details>
 </section>
+<section class="card" data-lm="dm">
+<h2>Danh mục kết hợp</h2>
+<p class="cap" style="margin-top:0">Chạy thử PP6 Donchian (phần chính) và một phương pháp lưới (phần phụ) chung một tài khoản trên khoảng 6 năm nến H4, có phí 0,1%.</p>
+<div class="lb2">PP6 Donchian · rủi ro tính trên toàn bộ vốn</div>
+<div class="grid g2" style="margin-top:4px">
+ <label class="full">Sản phẩm (mã Binance, tối đa 20)<input id="m_d" autocapitalize="characters" autocomplete="off"></label>
+ <label class="full">Bộ thông số<select id="m_set"></select></label>
+ <label>Rủi ro mỗi lệnh (%)<input id="m_risk" type="number" step="any" min="0" inputmode="decimal"></label>
+</div>
+<div class="lb2">Lưới · dùng một phần vốn</div>
+<div class="grid g2" style="margin-top:4px">
+ <label class="full">Sản phẩm (tối đa 10; để trống = không dùng lưới)<input id="m_g" autocapitalize="characters" autocomplete="off"></label>
+ <label>Phương pháp<select id="m_gm"><option value="buyrb">PP4 Mua khi hồi</option><option value="buygrid">PP1 Buy grid</option></select></label>
+ <label>Vốn cho lưới (%)<input id="m_gw" type="number" step="any" min="0" max="100" inputmode="decimal"></label>
+ <label>Lưới (%)<input id="m_gst" type="number" step="any" min="0" inputmode="decimal"></label>
+ <label>Tối đa lệnh<input id="m_gmx" type="number" step="1" min="1" inputmode="numeric"></label>
+ <label class="full">Dừng lưới khi lỗ (% phần vốn lưới; 0 = không dừng)<input id="m_gstop" type="number" step="any" min="0" inputmode="decimal"></label>
+</div>
+<div class="btns"><button id="m_run">▶ Chạy thử danh mục</button><button class="s" id="m_stop" hidden>Dừng</button></div>
+<div class="st" id="m_stat">Chọn sản phẩm, bộ thông số và phần vốn cho lưới, rồi bấm “▶ Chạy thử danh mục”.</div>
+<div class="err" id="m_err"></div>
+</section>
+<section class="card" id="m_res" data-lm="dm" hidden></section>
+<section class="card list" data-lm="dm"><details><summary>Giả định của danh mục</summary><div class="dc"><ul id="m_notes"></ul></div></details></section>
 </div>
 
 <div id="tabLab">
@@ -1556,12 +1581,14 @@ function params(k,step,a){const m=METHODS[k],o=m.opt||{},p={};m.params.forEach(q
  if('cost' in p&&o.fix&&o.fix.cost!=null)p.cost=o.fix.cost;return p}
 function test(k,B,step){try{const m=METHODS[k],o=m.opt||{},p=params(k,step),a=B[0].o,sl=o.scale?o.slots(p):0;if(sl)p.qty=1/a;
   const s=m.make(p,a);s.B=B;const ext=!('cost' in p),base=sl?0:(p.capital||10000),eq=u=>sl?1+u/sl:1+u/base;
-  let nl=0,fee=s.V?s.V*FEE:0,pk=1,dd=0,e=1,dead=false;
-  for(let i=0;i<B.length&&!dead;i++){s.cb=i+1;for(const y of PTS(B[i])){if(Math.abs(y-s.x)>1e-12)s.feed(y);
+  let nl=0,fee=s.V?s.V*FEE:0,pk=1,dd=0,e=1,dead=false,over=false;
+  for(let i=0;i<B.length&&!dead&&!over;i++){s.cb=i+1;for(const y of PTS(B[i])){if(Math.abs(y-s.x)>1e-12)s.feed(y);
    if(ext&&s.log)for(;nl<s.log.length;nl++)fee+=(s.log[nl].q||0)*s.log[nl].x*FEE;
-   e=eq(s.real+s.fl-fee);if(e<=0){dead=true;e=0;dd=1;break}if(e>pk)pk=e;else dd=Math.max(dd,1-e/pk)}}
+   e=eq(s.real+s.fl-fee);if(e<=0){dead=true;e=0;dd=1;break}
+   /* Hết tiền mặt (tổng giá vào các lệnh đang mở vượt vốn): dừng ở mức hiện tại */
+   if(sl&&(s.not||0)>sl*e){over=true;break}if(e>pk)pk=e;else dd=Math.max(dd,1-e/pk)}}
   const f=v=>(eq(v)-1)*100;
-  return{rc:(e-1)*100,re:f(s.real-fee),fl:f(s.fl),dd:dd*100,mo:s.maxOpen,cy:s.cyc,burn:dead}}
+  return{rc:(e-1)*100,re:f(s.real-fee),fl:f(s.fl),dd:dd*100,mo:s.maxOpen,cy:s.cyc,burn:dead,over}}
  catch(e){return{e:e.message}}}
 /* Phương pháp lưới (dùng khoảng cách lưới) và các mức lưới chạy thử thêm để tìm mức hợp nhất cho từng sản phẩm */
 const isGrid=k=>!METHODS[k].lbl,STEPS=[0.5,1,1.5,2,3,5];
@@ -1641,10 +1668,10 @@ function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=t
  $('detT').textContent='Chi tiết · '+r.sym;
  $('detM').innerHTML=[['Xu hướng',trLabel(s)+' · '+fmt(s.z,2),''],['Thay đổi giá',pct(s.chg),cls(s.chg)],['Giá đầu → cuối',fmt(s.a,dc)+' → '+fmt(s.c,dc),''],['Biến động TB mỗi nến',fmt(s.vo,2)+'%',''],['Chạm mắc mỗi nến',fmt(s.tc,2),''],['Sụt giảm giá tối đa',fmt(s.dd,1)+'%',''],['Giao dịch 24 giờ',r.vol!=null&&isFinite(r.vol)?fmt(r.vol/1e6,1)+' triệu':'–',''],['Tương quan '+(cbAvg()?'TB với các sản phẩm khác':'với '+cbNm()),(v=>v==null?'–':fmt(v,2)+' · '+cbWord(v))(cbCalc(anList()).get(r.sym)),''],['Dữ liệu',B.length+' nến '+TFN[meta.tf]+' · '+dd2(B[0].t)+' → '+dd2(B[B.length-1].t),'']]
   .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
- const c=(v,b)=>`<td class="${cls(v||0)}">${pct(v)}${b?' · cháy':''}</td>`;
+ const c=(v,b)=>`<td class="${cls(v||0)}">${pct(v)}${b?' · '+b:''}</td>`;
  $('detTb').innerHTML='<tr><th>Phương pháp</th><th>Tổng lãi/lỗ</th><th>Nửa đầu</th><th>Nửa sau</th><th>Lưới tốt nhất</th><th>Đã chốt</th><th>Thả nổi</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Số lần cắt/bán</th></tr>'+
   KEYS.map(k=>{const t=r.bt[k],nm=esc(SN(k))+(k==r.best?' <span class="pos">· tốt nhất</span>':'')+(METHODS[k].warn?' <span class="wn">⚠ lạc quan</span>':''),w=k==mk(r)?'font-weight:700':'';
-   return t.e?`<tr style="${w}"><td>${nm}</td><td colspan="9" class="wn" style="text-align:left">${esc(t.e)}</td></tr>`:`<tr style="${w}"><td>${nm}</td>${c(t.rc,t.burn)}${c(r.h1[k])}${c(r.h2[k])}<td>${r.gs[k]&&r.gs[k].rc!=null?fmt(r.gs[k].st,2)+'% · '+pct(r.gs[k].rc,1):'–'}</td>${c(t.re)}${c(t.fl)}<td>${t.dd==null?'–':fmt(t.dd,2)+'%'}</td><td>${fmt(t.mo,0)}</td><td>${fmt(t.cy,0)}</td></tr>`}).join('');
+   return t.e?`<tr style="${w}"><td>${nm}</td><td colspan="9" class="wn" style="text-align:left">${esc(t.e)}</td></tr>`:`<tr style="${w}"><td>${nm}</td>${c(t.rc,t.burn?'cháy':t.over?'hết vốn':'')}${c(r.h1[k])}${c(r.h2[k])}<td>${r.gs[k]&&r.gs[k].rc!=null?fmt(r.gs[k].st,2)+'% · '+pct(r.gs[k].rc,1):'–'}</td>${c(t.re)}${c(t.fl)}<td>${t.dd==null?'–':fmt(t.dd,2)+'%'}</td><td>${fmt(t.mo,0)}</td><td>${fmt(t.cy,0)}</td></tr>`}).join('');
  /* Chọn phương pháp rồi bấm: thử trong Lab, hoặc tạo sổ ở Trợ lý gộp lệnh (chỉ phương pháp có ở đó) */
  const k0=mk(r)||KEYS[0],tg=!!window.tlGop;$('detGW').hidden=true;
  $('detB').innerHTML=`<select id="f_detK" aria-label="Phương pháp" style="flex:1 1 100%">${KEYS.map(k=>`<option value="${k}"${k==k0?' selected':''}>${esc(SN(k))}</option>`).join('')}</select>`+
@@ -1826,7 +1853,7 @@ $('detG').onclick=e=>{const b=e.target.closest('button[data-g]'),r=R.find(x=>x.s
 $('bst').onchange=()=>{readF();detail()};
 $('notes').innerHTML=['Giá lấy từ Binance, chỉ đọc. Bản trong claude.ai không tải được giá, hãy mở bản trên GitHub Pages.',
  'Bấm lọc là chạy thử mọi phương pháp trên từng sản phẩm. Ô “Phương pháp” trong Bộ lọc chỉ đổi cách xếp hạng: “Tất cả” xếp theo phương pháp tốt nhất của từng sản phẩm (kèm thứ nhì); chọn một phương pháp thì xếp theo phương pháp đó.',
- 'Chạy thử = đúng phương pháp của Lab, thông số mặc định, lưới theo % giá mở đầu tiên. Chấm điểm: vốn có hạn, phí 0,1% mỗi lệnh, tài khoản về 0 là cháy (−100%); lưới tối đa 20 lệnh dùng hết vốn; PP6, PP7 rủi ro 2% mỗi lệnh. Số % tính trên vốn tài khoản. “Thử trong Lab” điền vốn 1.000 và số lượng mỗi lệnh; Lab không tính phí lưới nên nhỉnh hơn một chút.',
+ 'Chạy thử = đúng phương pháp của Lab, thông số mặc định, lưới theo % giá mở đầu tiên. Chấm điểm: vốn có hạn, phí 0,1% mỗi lệnh, tài khoản về 0 là cháy (−100%); lưới tối đa 20 lệnh dùng hết vốn, hết tiền mặt thì dừng (“hết vốn”); PP6, PP7 rủi ro 2% mỗi lệnh. Số % tính trên vốn tài khoản. “Thử trong Lab” điền vốn 1.000 và số lượng mỗi lệnh; Lab không tính phí lưới nên nhỉnh hơn một chút.',
  'PP2, PP3, PP6, PP7 có bán khống (CFD); còn lại là spot.',
  'Nửa đầu / nửa sau: chạy riêng từng nửa số nến. Lãi ở cả hai nửa thì kết quả ổn định hơn.',
  'Lưới tốt nhất: mức lưới (trong '+STEPS.map(v=>fmt(v,2)+'%').join(', ')+' và mức bạn nhập) cho kết quả cao nhất trên chính dữ liệu đã tải, nên thường đẹp hơn thực tế.',
@@ -1872,11 +1899,11 @@ function keepR(){for(;;){const ks=Object.keys(RES);if(ks.length>MAXR){delete RES
   try{localStorage.setItem('tl_opt',JSON.stringify(RES));return}catch(e){if(ks.length<=1)return;delete RES[ks.sort((a,b)=>RES[a].at-RES[b].at)[0]]}}}
 
 /* ----- Chế độ của tab ----- */
-function mode(m){if(!['tim','opt','an'].includes(m))m='tim';U.mode=m;D('tabLoc').dataset.m=m;
+function mode(m){if(!['tim','opt','dm','an'].includes(m))m='tim';U.mode=m;D('tabLoc').dataset.m=m;
  for(const b of D('f_seg').children)b.classList.toggle('on',b.dataset.m==m);keepU();if(window.tlHdrRef)tlHdrRef()}
 D('f_seg').onclick=e=>{const b=e.target.closest('button[data-m]');if(b){mode(b.dataset.m);scrollTo({top:0})}};
 window.tlChips=window.tlChips||{};const chip0=tlChips.loc;
-tlChips.loc=()=>U.mode=='opt'?'Tối ưu · '+NM(U.m)+' · '+(U.kind=='all'?'Chung':U.sym.replace(/USDT$/,'')+' '+TFN[U.tf]):(U.mode=='an'?'Phân tích · ':'')+(chip0?chip0():'');
+tlChips.loc=()=>U.mode=='dm'?'Danh mục':U.mode=='opt'?'Tối ưu · '+NM(U.m)+' · '+(U.kind=='all'?'Chung':U.sym.replace(/USDT$/,'')+' '+TFN[U.tf]):(U.mode=='an'?'Phân tích · ':'')+(chip0?chip0():'');
 
 /* ----- Tải nến đã đóng từ Binance (khoảng 6 năm gần nhất) ----- */
 let gen=0;const STOP={};
@@ -1912,25 +1939,28 @@ function sim(k,p,B,tS,pt){const m=METHODS[k],q={};m.params.forEach(z=>{q[z.k]=z.
 /* Lưới: chạy theo từng chu kỳ opt.win ngày, mỗi chu kỳ dựng lưới mới tại giá mở đầu chu kỳ (lưới đặt theo % giá lúc dựng nên không chạy liền nhiều năm được).
    Mốc chu kỳ tính từ tS: chu kỳ bắt đầu từ tS trở đi là phần kiểm tra. Có chi phí opt.cost mỗi vòng (một nửa mỗi lần khớp).
    Một lần chạy cho mọi mức vốn fs: tài khoản (vốn chuẩn hóa = 1) = 1 + lãi/lỗ của lệnh trị giá 1 tiền mặt × f ÷ số lệnh tối đa.
-   Tài khoản về 0 trong chu kỳ là cháy (chu kỳ đó mất hết vốn). */
+   Tài khoản về 0 trong chu kỳ là cháy (chu kỳ đó mất hết vốn).
+   Kiểm tra tiền mặt: lưới mua số lượng cố định nên giá càng cao mỗi lệnh càng tốn tiền; tổng giá trị lệnh đang mở (giá vào) vượt
+   số vốn đang có (lưới CFD: vượt mức đòn bẩy đã chọn) là hết vốn → dừng chu kỳ ở mức hiện tại, chờ chu kỳ sau (thận trọng). */
 function simW(k,p,B,tS,fs,pt){const m=METHODS[k],o=m.opt,W=o.win*DAY,q0={};m.params.forEach(z=>{q0[z.k]=z.v});Object.assign(q0,o.fix,p);
  const sl=o.scale?o.slots(p):0,cf=(o.cost||0)/200,nF=fs.length,ms=B.length>1?B[1].t-B[0].t:DAY,WS=fs.map(()=>[]);let i=0;
  while(i<B.length){const w=Math.floor((B[i].t-tS)/W),t0=B[i].t;let j=i;while(j<B.length&&Math.floor((B[j].t-tS)/W)===w)j++;
   const a=B[i].o,q={...q0};if(o.scale)q.qty=1/a;
-  const st=fs.map(()=>({pk:1,dd:0,dead:0,e:1}));let n=0,mx=0,bad=false;
+  const st=fs.map(()=>({pk:1,dd:0,dead:0,fz:0,e:1}));let n=0,mx=0,bad=false;
   try{const s=m.make(q,a);let nl=0,fee=s.V?s.V*cf:0;const base=o.scale?1:(q.capital||10000);
    for(let t=i;t<j;t++){const b=B[t];s.cb=t-i+1;
     for(const v of (pt&&pt(b))||PTS(b)){if(Math.abs(v-s.x)>1e-12)s.feed(v);const L=s.log;if(L)for(;nl<L.length;nl++)fee+=(L[nl].q||0)*L[nl].x*cf;
      const u=s.real+s.fl-fee;
-     for(let z=0;z<nF;z++){const S=st[z];if(S.dead)continue;const e=o.scale?1+u*fs[z]/sl:1+u/base;
-      if(e<=0){S.dead=1;S.e=0;S.dd=1;continue}S.e=e;if(e>S.pk)S.pk=e;else{const d=1-e/S.pk;if(d>S.dd)S.dd=d}}}}
+     for(let z=0;z<nF;z++){const S=st[z];if(S.dead||S.fz)continue;const e=o.scale?1+u*fs[z]/sl:1+u/base;
+      if(e<=0){S.dead=1;S.e=0;S.dd=1;continue}
+      if(o.scale&&(s.not||0)>Math.max(1,fs[z])*(sl/fs[z])*e){S.fz=1;continue}S.e=e;if(e>S.pk)S.pk=e;else{const d=1-e/S.pk;if(d>S.dd)S.dd=d}}}}
    n=s.cyc||0;mx=s.maxNot||0}catch(e){bad=true}
-  for(let z=0;z<nF;z++)WS[z].push({w,y:new Date(t0).getUTCFullYear(),d:(B[j-1].t+ms-t0)/YR,r:bad?-1:st[z].e-1,dd:bad?1:st[z].dd,b:bad?1:st[z].dead,n,m:mx});
+  for(let z=0;z<nF;z++)WS[z].push({w,y:new Date(t0).getUTCFullYear(),d:(B[j-1].t+ms-t0)/YR,r:bad?-1:st[z].e-1,dd:bad?1:st[z].dd,b:bad?1:st[z].dead,v:bad?0:st[z].fz,n,m:mx});
   i=j}
  return WS.map(L=>{const I=L.filter(x=>x.w<0),O=L.filter(x=>x.w>=0),pr=A=>A.reduce((a,x)=>a*(1+x.r),1),yI=I.reduce((a,x)=>a+x.d,0);
   const gI=pr(I),cI=yI>0&&gI>0?Math.pow(gI,1/yI)-1:-1,dI=Math.max(0,...I.map(x=>x.dd)),yr={};
   for(const x of L)yr[x.y]=(1+(yr[x.y]??0))*(1+x.r)-1;
-  return{cI,dI,rO:pr(O)-1,dO:Math.max(0,...O.map(x=>x.dd)),nI:I.reduce((a,x)=>a+x.n,0),bI:I.reduce((a,x)=>a+x.b,0),bO:O.reduce((a,x)=>a+x.b,0),mO:Math.max(0,...O.map(x=>x.m)),sc:cI/Math.max(dI,0.05),yr}})}
+  return{cI,dI,rO:pr(O)-1,dO:Math.max(0,...O.map(x=>x.dd)),nI:I.reduce((a,x)=>a+x.n,0),bI:I.reduce((a,x)=>a+x.b,0),bO:O.reduce((a,x)=>a+x.b,0),vI:I.reduce((a,x)=>a+x.v,0),vO:O.reduce((a,x)=>a+x.v,0),mO:Math.max(0,...O.map(x=>x.m)),sc:cI/Math.max(dI,0.05),yr}})}
 
 /* ----- Tính bộ thông số tốt nhất ----- */
 const msg=t=>{$('stat').textContent=t};
@@ -1969,7 +1999,7 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
   const R={v:1,k,kind:one?'one':'all',sym:one?U.sym:null,tf:one?U.tf:null,tfs,syms:C.length?[...new Set(C.map(c=>c.sym))]:[],at:Date.now(),tS,
    from:Math.min(...C.map(c=>c.B[0].t)),to:Math.max(...C.map(c=>c.B[c.B.length-1].t)),cells:C.map(c=>c.sym+' '+TFN[c.tf]),skip,ks,P:L,
    raw:raw.map(r3),sm:sm.map(r3),cI:X.map(r=>r3(med(r.map(z=>z.cI)))),dI:X.map(r=>r3(med(r.map(z=>z.dI)))),rO:X.map(r=>r3(med(r.map(z=>z.rO)))),dO:X.map(r=>r3(med(r.map(z=>z.dO)))),
-   nI:X.map(r=>r.reduce((a,z)=>a+z.nI,0)),bI:X.map(r=>r.reduce((a,z)=>a+(z.bI||0),0)),bO:X.map(r=>r.reduce((a,z)=>a+(z.bO||0),0)),win:o.win||0,last:C[0].B[C[0].B.length-1].c,cO:X.map(r=>r.map(z=>r3(z.rO))),years,yr:X.map(r=>years.map(y=>r3(med(r.map(z=>z.yr[y]))))),sec:Math.round((Date.now()-t0)/1000)};
+   nI:X.map(r=>r.reduce((a,z)=>a+z.nI,0)),bI:X.map(r=>r.reduce((a,z)=>a+(z.bI||0),0)),bO:X.map(r=>r.reduce((a,z)=>a+(z.bO||0),0)),vI:X.map(r=>r.reduce((a,z)=>a+(z.vI||0),0)),vO:X.map(r=>r.reduce((a,z)=>a+(z.vO||0),0)),win:o.win||0,last:C[0].B[C[0].B.length-1].c,cO:X.map(r=>r.map(z=>r3(z.rO))),years,yr:X.map(r=>years.map(y=>r3(med(r.map(z=>z.yr[y]))))),sec:Math.round((Date.now()-t0)/1000)};
   /* Riêng có kiểm soát: nếu đã có kết quả Chung của phương pháp này, chỉ chọn trong 25% bộ tốt nhất của Chung */
   const ch=one?chungOf(k):null;let cand=L.map((_,i)=>i);
   if(ch){const top=new Set(ch.P.map((p,i)=>[i,ch.sm[i]]).sort((a,b)=>b[1]-a[1]).slice(0,Math.max(5,Math.ceil(ch.P.length*.25))).map(([i])=>pkey(ch.ks,ch.P[i])));
@@ -2055,7 +2085,7 @@ function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||
 <div class="m"><div><span>Lãi/năm · trong mẫu</span><b class="${cls(R.cI[i])}">${pc(R.cI[i])}</b><small>trung vị ${R.cells.length} ô · ${fmt(yI,1)} năm${o.win?' · chu kỳ '+o.win+' ngày':''}</small></div>
 <div><span>Sụt giảm lớn nhất</span><b class="neg">${pc(-R.dI[i])}</b><small>${o.win?'trong một chu kỳ · trong mẫu':'trong mẫu · rủi ro '+(o.fix.risk||2)+'%/lệnh'}</small></div>
 <div><span>Kiểm tra 12 tháng</span><b class="${cls(R.rO[i])}">${pc(R.rO[i])}</b><small>mặc định ${iD>=0?pc(R.rO[iD]):'–'}${one&&iR>=0?' · bộ chung '+pc(R.rO[iR]):''}</small></div>
-${o.win?`<div><span>Chu kỳ cháy tài khoản</span><b class="${burn?'neg':''}">${burn}</b><small>trong mẫu ${R.bI[i]} · kiểm tra ${R.bO[i]}</small></div>`:`<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div>`}</div>
+${o.win?`<div><span>Chu kỳ cháy tài khoản</span><b class="${burn?'neg':''}">${burn}</b><small>trong mẫu ${R.bI[i]} · kiểm tra ${R.bO[i]}${R.vI&&(R.vI[i]+R.vO[i])?' · hết vốn '+(R.vI[i]+R.vO[i]):''}</small></div>`:`<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div>`}</div>
 ${o.win?`<div class="grid" style="margin-top:10px"><label>Vốn của bạn (tiền mặt)<input id="o_cap" type="number" step="any" inputmode="decimal" value="${esc(U.capIn)}"></label>${o.scale?'<label>Mỗi lệnh (tiền mặt)<input id="o_ord" type="number" step="any" inputmode="decimal"></label>':''}</div><p class="cap" id="o_capC" style="margin-top:6px"></p>`:''}
 ${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
 ${sensH(R,i)}
@@ -2157,13 +2187,126 @@ $('notes').innerHTML=['Dữ liệu: khoảng 6 năm nến đã đóng từ Binan
  'Riêng: 1 sản phẩm · 1 khung. Dễ khớp quá mức, nên nếu đã có kết quả Chung thì chỉ chọn trong 25% bộ tốt nhất của Chung, luôn so với bộ chung và khuyên dùng bộ chung nếu bộ riêng không hơn.',
  'Điểm = lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%), lấy trung bình với các bộ lân cận để ưu tiên vùng ổn định.',
  'Giả định: phí 0,1% mỗi lệnh; PP6 chỉ mua, PP7 mua và bán (nến dữ liệu làm nến vùng), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.',
- 'Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.',
+ 'Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: tổng giá vào các lệnh đang mở vượt vốn đang có là hết vốn, dừng chu kỳ đó (thận trọng). “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.',
  'Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy hoặc Rất nhạy: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.',
  'Độ nhạy: chạy lại bộ đề xuất trên 6 tháng gần nhất với đường đi trong nến lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch nhiều là kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy”.',
  'Kết quả lưu trên máy (tối đa '+MAXR+'), quá 7 ngày nhắc tính lại; bộ đã tối ưu có ở ô “Bộ thông số” của Lab. Tối ưu luôn làm quá khứ đẹp hơn tương lai; hãy xem phần kiểm tra và độ tin cậy.'].map(t=>'<li>'+t+'</li>').join('');
 fillU();mode(U.mode);if(!RES[U.cur])savedOpts();show();
 /* Ô “Bộ thông số” của Lab được vẽ trước khi có danh sách bộ đã tối ưu: vẽ lại một lần */
 if(window.tlPresetFill)tlPresetFill();
+})();
+</script>
+
+<script>
+/* ===== Tab Lọc & tối ưu · chế độ Danh mục: PP6 Donchian (phần chính) + một phương pháp lưới (phần phụ) chung một tài khoản =====
+   PP6 tính rủi ro trên toàn bộ vốn; lưới dùng một phần vốn, chạy theo chu kỳ 90 ngày, có mức dừng khi lỗ.
+   Lãi/lỗ của từng sản phẩm cộng vào cùng một tài khoản (không nhân dồn giữa các sản phẩm). Nến H4 khoảng 6 năm, phí 0,1%. */
+(()=>{
+const $=id=>document.getElementById('m_'+id);
+const DAY=864e5,YR=365.25*DAY,H4=144e5,SPAN=6*YR,W=90*DAY,FEE=0.0005;
+const NET='Không tải được dữ liệu. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng.';
+const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pc=(v,d=0)=>v==null||!isFinite(v)?'–':(v>0?'+':'')+fmt(v*100,d)+'%';
+const symsOf=t=>[...new Set(String(t||'').toUpperCase().split(/[\s,;]+/).map(s=>s.replace(/[^A-Z0-9]/g,'')).filter(s=>/^[A-Z0-9]{5,20}$/.test(s)))];
+const NM=k=>'PP'+(Object.keys(METHODS).indexOf(k)+1);
+/* Thiết lập (lưu trên máy) */
+const M={d:'BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT',set:'ref',risk:1,g:'BTCUSDT, ETHUSDT',gm:'buyrb',gw:40,gst:4,gmx:40,gstop:25};
+try{const v=JSON.parse(localStorage.getItem('tl_dm')||'{}');if(v&&typeof v=='object')Object.assign(M,v)}catch(e){}
+const keep=()=>{try{localStorage.setItem('tl_dm',JSON.stringify(M))}catch(e){}};
+/* Bộ thông số PP6: mặc định, đề xuất chung, các bộ đã tối ưu */
+function sets(){const m=METHODS.donch,o=m.opt||{},d={};m.params.forEach(q=>{if(['n','x','atr','rr'].includes(q.k))d[q.k]=q.v});
+ return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved('donch'):[])]}
+function fill(){const L=sets();$('set').innerHTML=L.map(x=>`<option value="${esc(x.id)}">${esc(x.l)} · ${x.p.n}/${x.p.x}/${fmt(x.p.atr,2)}/${x.p.rr?'1:'+fmt(x.p.rr,1):'gồng'}</option>`).join('');
+ $('set').value=L.some(x=>x.id==M.set)?M.set:'ref';for(const k of ['d','risk','g','gm','gw','gst','gmx','gstop'])$(k).value=M[k]}
+function read(){M.set=$('set').value;M.d=$('d').value;M.g=$('g').value;M.gm=$('gm').value;for(const k of ['risk','gw','gst','gmx','gstop'])M[k]=parseFloat($(k).value);keep()}
+/* Tải nến H4 khoảng 6 năm (nhớ trong phiên) */
+const MEM={};let gen=0;const STOP={};
+async function candles(sym,g,on){if(MEM[sym])return MEM[sym];const now=Date.now();let s=now-SPAN,out=[];
+ while(s<now){const k=await bnGet(`/api/v3/klines?symbol=${sym}&interval=4h&startTime=${Math.floor(s)}&limit=1000`);if(g!==gen)throw STOP;if(!k.length)break;
+  for(const r of k)if(r[6]<now)out.push({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]});s=k[k.length-1][0]+H4;if(on)on(out.length);if(k.length<1000)break}
+ return MEM[sym]=out.filter(b=>b.o>0&&b.h>0&&b.l>0&&b.c>0)}
+/* PP6 trên một sản phẩm: lãi/lỗ (theo phần vốn) và giá trị vị thế theo thời gian */
+function pp6(B,p,risk){const m=METHODS.donch,q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:1,cost:0.1},p,{risk});
+ const s=m.make(q,B[0].o);s.B=B;const P=new Map();let n=0;
+ B.forEach((b,i)=>{s.cb=i+1;for(const v of PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);let x=0;for(const o of s.open.values())x+=o.q*b.c;P.set(b.t,[s.real+s.fl,x])});
+ for(const e of s.log||[])if(e.pl!=null)n++;return{P,n}}
+/* Lưới trên một sản phẩm: chu kỳ 90 ngày, đủ lệnh = 100% phần vốn; lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau */
+function grid(B,k,step,max,stop){const m=METHODS[k],o=m.opt,P=new Map();let cap=1,i=0,stops=0,burns=0,ov=0;
+ while(i<B.length){const t0=B[i].t;let j=i;while(j<B.length&&B[j].t<t0+W)j++;
+  const a=B[i].o,q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,{mode:'pct',step,qty:1/a,max,cap:0});const sl=o.slots(q);
+  const s=m.make(q,a);let nl=0,fee=0,e=1,off=false;
+  for(let t=i;t<j;t++){const b=B[t];
+   if(!off){for(const v of PTS(b)){if(Math.abs(v-s.x)>1e-12)s.feed(v);const L=s.log||[];for(;nl<L.length;nl++)fee+=(L[nl].q||0)*L[nl].x*FEE;
+     e=1+(s.real+s.fl-fee)/sl;if(e<=0){e=0;off=true;burns++;break}if(stop>0&&e<=1-stop){off=true;stops++;break}
+     /* Hết tiền mặt: tổng giá vào các lệnh đang mở vượt phần vốn hiện có → dừng chu kỳ */
+     if((s.not||0)>sl*e){off=true;ov++;break}}}
+   P.set(b.t,[cap*e-1,off?0:cap*s.open.size*b.c/a/sl])}
+  cap*=e;i=j}
+ return{P,stops,burns,ov}}
+/* Chỉ số của một đường vốn */
+function stat(T,E){const y=(T[T.length-1]-T[0])/YR;let pk=E[0],dd=0;for(const e of E){pk=Math.max(pk,e);dd=Math.max(dd,pk>0?1-e/pk:1)}
+ const yr={};let y0=new Date(T[0]).getUTCFullYear(),e0=E[0];T.forEach((t,i)=>{const yy=new Date(t).getUTCFullYear();if(yy!==y0){yr[y0]=E[i-1]/e0-1;e0=E[i-1];y0=yy}});yr[y0]=E[E.length-1]/e0-1;
+ const last=E[E.length-1];return{c:last>0?Math.pow(last/E[0],1/y)-1:-1,dd,yr,worst:Math.min(...Object.values(yr))}}
+/* ----- Chạy thử danh mục ----- */
+const msg=t=>{$('stat').textContent=t};
+async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,20),G=symsOf(M.g).slice(0,10),w=Math.min(Math.max(M.gw||0,0),100)/100,risk=M.risk;
+ if(!D.length&&!(G.length&&w>0))return $('err').textContent='Hãy nhập ít nhất một sản phẩm cho PP6 hoặc cho lưới.';
+ if(!(risk>0&&risk<=5))return $('err').textContent='Rủi ro mỗi lệnh phải trong khoảng 0–5%.';
+ if(G.length&&w>0&&!(M.gst>0&&M.gmx>=1))return $('err').textContent='Khoảng cách lưới và số lệnh tối đa phải lớn hơn 0.';
+ const set=sets().find(x=>x.id==M.set)||sets()[0],g=++gen;$('run').disabled=true;$('stop').hidden=false;
+ try{
+  const all=[...new Set([...D,...(w>0?G:[])])],B={};let j=0;
+  for(const s of all){j++;const lb=`Đang tải ${s} H4 (${j}/${all.length})…`;msg(lb);
+   try{B[s]=await candles(s,g,n=>msg(lb+' '+n+' nến'))}catch(e){if(e===STOP)throw e;if(e instanceof TypeError)throw Error(NET);throw Error('Không tải được '+s+': '+e.message)}
+   if(B[s].length<500)throw Error(s+' có quá ít dữ liệu (cần ít nhất khoảng 3 tháng).')}
+  msg('Đang chạy thử…');await new Promise(r=>setTimeout(r,0));
+  const RD={},RG={};for(const s of D)RD[s]=pp6(B[s],set.p,risk);if(w>0)for(const s of G)RG[s]=grid(B[s],M.gm,M.gst,M.gmx,(M.gstop||0)/100);if(g!==gen)throw STOP;
+  /* Dòng thời gian chung: mọi mốc nến H4 của các sản phẩm; sản phẩm chưa niêm yết thì chưa đóng góp */
+  const T=[...new Set(Object.values(B).flatMap(A=>A.map(b=>b.t)))].sort((a,b)=>a-b);
+  const last={},Ed=[],Eg=[],Ep=[],X=[];const wg=G.length?w/G.length:0;
+  for(const t of T){let pd=0,pg=0,xd=0,xg=0;
+   for(const s of D){const v=RD[s].P.get(t);if(v)last['d'+s]=v;const z=last['d'+s];if(z){pd+=z[0];xd+=z[1]}}
+   for(const s of (w>0?G:[])){const v=RG[s].P.get(t);if(v)last['g'+s]=v;const z=last['g'+s];if(z){pg+=wg*z[0];xg+=wg*z[1]}}
+   const e=1+pd+pg;Ed.push(1+pd);Eg.push(1+pg);Ep.push(e);X.push(e>0?(xd+xg)/e:0)}
+  /* Lấy mẫu mỗi ngày để tính chỉ số */
+  const I=T.map((_,i)=>i).filter(i=>i%6==0||i==T.length-1),Ts=I.map(i=>T[i]),pick=A=>I.map(i=>A[i]);
+  const R={at:Date.now(),from:T[0],to:T[T.length-1],D,G:w>0?G:[],w,set:set.l+' · '+set.p.n+'/'+set.p.x+'/'+fmt(set.p.atr,2)+'/'+(set.p.rr?'1:'+fmt(set.p.rr,1):'gồng'),risk,gm:M.gm,gst:M.gst,gmx:M.gmx,gstop:M.gstop,
+   p:stat(Ts,pick(Ep)),d:stat(Ts,pick(Ed)),g:w>0&&G.length?stat(Ts,pick(Eg)):null};
+  const xs=[...X].sort((a,b)=>a-b);R.xAvg=X.reduce((a,b)=>a+b,0)/X.length;R.x99=xs[Math.floor(xs.length*0.99)];R.xMax=xs[xs.length-1];
+  R.per=[...D.map(s=>({s,k:'PP6',v:RD[s].P.get(B[s][B[s].length-1].t)[0],n:RD[s].n})),...(w>0?G.map(s=>({s,k:NM(M.gm),v:RG[s].P.get(B[s][B[s].length-1].t)[0],st:RG[s].stops,bu:RG[s].burns,ov:RG[s].ov})):[])];
+  show(R);msg(`Xong: ${D.length} sản phẩm PP6 · ${w>0?G.length:0} sản phẩm lưới · ${new Date(R.from).toLocaleDateString('vi-VN')} → ${new Date(R.to).toLocaleDateString('vi-VN')}.`);
+  $('res').scrollIntoView({behavior:'smooth',block:'start'})}
+ catch(e){if(e===STOP)msg('Đã dừng.');else{msg('');$('err').textContent=e.message}}
+ finally{if(g===gen){$('run').disabled=false;$('stop').hidden=true}}}
+/* ----- Hiển thị ----- */
+function show(R){const C=$('res');C.hidden=false;const p=R.p,d=R.d,g=R.g,yrs=Object.keys(p.yr);
+ const V=[];
+ if(R.x99>1)V.push(['wn',`Có lúc cần hơn 100% vốn (99% thời gian dưới ${pc(R.x99)}, cao nhất ${pc(R.xMax)}): giảm rủi ro PP6, giảm vốn cho lưới hoặc bớt sản phẩm. Trên spot, mỗi lệnh không vượt quá tiền mặt đang có.`]);
+ const stops=R.per.reduce((a,x)=>a+(x.st||0),0),burns=R.per.reduce((a,x)=>a+(x.bu||0),0);
+ if(burns)V.push(['wn',`Lưới bị cháy ${burns} chu kỳ (mất hết phần vốn của chu kỳ đó). Đặt mức dừng hoặc dùng lưới thưa hơn.`]);
+ if(g&&p.dd<Math.min(d.dd,g.dd))V.push(['ok',`Kết hợp giảm sụt giảm: danh mục ${pc(-p.dd)} so với chỉ PP6 ${pc(-d.dd)} và chỉ phần lưới ${pc(-g.dd)}.`]);
+ const row=(l,z)=>z?`<tr><td>${l}</td><td class="${cls(z.c)}">${pc(z.c)}</td><td class="neg">${pc(-z.dd)}</td><td class="${cls(z.worst)}">${pc(z.worst)}</td></tr>`:'';
+ C.innerHTML=`<span class="lbl">Danh mục · ${R.D.length} sản phẩm PP6${R.G.length?' + '+R.G.length+' sản phẩm lưới ('+fmt(R.w*100,0)+'% vốn)':''} · H4</span>
+<div class="m" style="margin-top:8px"><div><span>Lãi/năm</span><b class="${cls(p.c)}">${pc(p.c)}</b></div><div><span>Sụt giảm lớn nhất</span><b class="neg">${pc(-p.dd)}</b></div>
+<div><span>Năm tệ nhất</span><b class="${cls(p.worst)}">${pc(p.worst)}</b></div><div><span>Vốn dùng TB · 99%</span><b>${pc(R.xAvg)} · ${pc(R.x99)}</b></div></div>
+${V.map(([c,t])=>`<p class="verd ${c}">${esc(t)}</p>`).join('')}
+<div class="sc" style="margin-top:10px"><table><tr><th>So sánh</th><th>Lãi/năm</th><th>Sụt giảm</th><th>Năm tệ nhất</th></tr>${row('Danh mục',p)}${row('Chỉ PP6 (toàn vốn)',d)}${g?row('Chỉ phần lưới',g):''}</table></div>
+<p class="cap" style="margin-top:8px">PP6: ${esc(R.set)} · rủi ro ${fmt(R.risk,2)}%/lệnh${R.G.length?` · lưới ${NM(R.gm)} ${fmt(R.gst,2)}% · tối đa ${R.gmx} lệnh · dừng khi lỗ ${R.gstop>0?fmt(R.gstop,0)+'%':'không'}${stops?' · đã dừng '+stops+' chu kỳ':''}`:''} · phí 0,1%</p>
+<details class="more"><summary>Từng năm</summary><div class="sc" style="margin-top:8px"><table><tr><th>Năm</th><th>Danh mục</th><th>PP6</th>${g?'<th>Lưới</th>':''}</tr>${yrs.map((y,i)=>`<tr><td>${y}${i==yrs.length-1?' (đến nay)':''}</td><td class="${cls(p.yr[y])}">${pc(p.yr[y])}</td><td class="${cls(d.yr[y])}">${pc(d.yr[y])}</td>${g?`<td class="${cls(g.yr[y])}">${pc(g.yr[y])}</td>`:''}</tr>`).join('')}</table></div></details>
+<details class="more"><summary>Từng sản phẩm</summary><div class="sc" style="margin-top:8px"><table><tr><th>Sản phẩm</th><th>Phần</th><th>Lãi/lỗ</th><th>Ghi chú</th></tr>${R.per.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.k}</td><td class="${cls(x.v)}">${pc(x.v)}</td><td>${x.k=='PP6'?x.n+' lệnh':[x.st?x.st+' lần dừng':'',x.ov?x.ov+' lần hết vốn':'',x.bu?x.bu+' lần cháy':''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>
+<p class="cap" style="margin-top:6px">PP6: lãi/lỗ cả giai đoạn tính theo % tổng vốn. Lưới: tính theo % phần vốn của sản phẩm đó.</p></details>`}
+/* ----- Sự kiện ----- */
+$('run').onclick=run;$('stop').onclick=()=>{gen++;$('run').disabled=false;$('stop').hidden=true;msg('Đã dừng.')};
+for(const k of ['set','d','risk','g','gm','gw','gst','gmx','gstop'])$(k).addEventListener('change',read);
+$('notes').innerHTML=['PP6 tính rủi ro trên toàn bộ vốn (chỉ mua, lệnh chờ ở đỉnh kênh). Lưới dùng phần vốn đã chọn, chia đều cho các sản phẩm lưới; phần còn lại là tiền mặt.',
+ 'Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).',
+ 'Lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản (không nhân dồn giữa các sản phẩm). Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.',
+ '“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản. Trên 100% nghĩa là cần đòn bẩy; trên spot thì mỗi lệnh chỉ mua tối đa bằng tiền mặt đang có.',
+ 'Các sản phẩm lớn hôm nay đều là sản phẩm đã sống sót; lưới mua lãi nhiều trong giai đoạn giá tăng mạnh. Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'].map(t=>'<li>'+t+'</li>').join('');
+fill();
+/* Bộ thông số đã tối ưu có thể đổi khi sang chế độ này: vẽ lại danh sách */
+document.getElementById('f_seg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m=='dm')fill()});
 })();
 </script>
 
@@ -2950,7 +3093,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.13';
+const APP_VER='2026-12-02.15';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
