@@ -218,7 +218,7 @@ details.pk{margin:0 0 10px}details.pk>summary{color:var(--tx);font-size:14px}
 .cg>span{display:block;font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin:10px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:none;padding:6px 11px;font-size:13px;border-radius:999px;background:var(--bg);color:var(--mu);border:1px solid var(--bd)}
 .chips button.on{background:rgba(79,140,255,.15);color:var(--ac);border-color:var(--ac)}
-button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-template-columns:1fr 1fr}
+button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
 .sumS{display:flex;gap:22px;margin-bottom:12px}.sumS div{display:flex;flex-direction:column}.sumS b{font:700 20px/1.2 var(--num)}.sumS span{font-size:11.5px;color:var(--mu)}.sumS .acc{color:var(--ac)}
 .pl{display:flex;flex-direction:column;gap:8px}
 .pc{border:1px solid var(--bd);border-radius:10px;padding:11px 12px;background:var(--bg);cursor:pointer}
@@ -252,22 +252,24 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <details class="more" id="r_addD"><summary>＋ Thêm nhắc</summary><div style="margin-top:10px">
 <label>Loại nhắc<select id="r_typ"><option value="book">Theo sổ Trợ lý gộp lệnh (mua/bán theo phương pháp)</option><option value="grid">Giá chạm mắc lưới</option><option value="px">Giá chạm mức</option><option value="don">Theo PP6 Donchian (phá kênh, có cắt lỗ)</option></select></label>
 <p class="cap" id="r_typInfo" style="margin-top:6px"></p>
-<div class="grid">
- <label id="r_bkW">Sổ<select id="r_bk"></select></label>
- <label>Mã sản phẩm trên Binance<input id="r_sym" placeholder="Ví dụ BTCUSDT" autocapitalize="characters" autocomplete="off" list="r_syms"></label>
+<div class="grid g2">
+ <label id="r_bkW" class="full">Sổ<select id="r_bk"></select></label>
+ <label>Sản phẩm (mã Binance)<input id="r_sym" placeholder="Ví dụ BTCUSDT" autocapitalize="characters" autocomplete="off" list="r_syms"></label>
  <label id="r_aW">Giá khởi tạo (mắc 0)<input id="r_a" type="number" step="any" inputmode="decimal"></label>
  <label id="r_stW">Khoảng cách lưới (% của giá khởi tạo)<input id="r_st" type="number" step="any" inputmode="decimal" value="1"></label>
- <label id="r_dirW">Điều kiện<select id="r_dir"><option value="1">Giá lên tới hoặc cao hơn</option><option value="-1">Giá xuống tới hoặc thấp hơn</option></select></label>
+ <label id="r_dirW" class="full">Điều kiện<select id="r_dir"><option value="1">Giá lên tới hoặc cao hơn</option><option value="-1">Giá xuống tới hoặc thấp hơn</option></select></label>
  <label id="r_xW">Mức giá<input id="r_x" type="number" step="any" inputmode="decimal"></label>
  <label id="r_tfW">Khung nến<select id="r_tf"><option value="15m">M15</option><option value="1h">H1</option><option value="4h" selected>H4</option><option value="1d">D1</option></select></label>
- <label id="r_dsW">Chiều giao dịch<select id="r_ds"><option value="buy">Chỉ mua (phá đỉnh kênh)</option><option value="both">Mua và bán</option></select></label>
- <label id="r_dsetW">Bộ thông số PP6<select id="r_dset"></select></label>
- <label id="r_dnW">Kênh vào lệnh (số nến)<input id="r_dn" type="number" step="1" min="2" inputmode="numeric"></label>
- <label id="r_dxW">Kênh thoát lệnh (số nến)<input id="r_dx" type="number" step="1" min="1" inputmode="numeric"></label>
- <label id="r_daW">Cắt lỗ ban đầu = hệ số × ATR 20 (0 = đáy kênh thoát)<input id="r_da" type="number" step="any" min="0" inputmode="decimal"></label>
- <label id="r_drW">Chốt lời = số lần khoảng cắt lỗ (0 = gồng theo kênh)<input id="r_dr" type="number" step="any" min="0" inputmode="decimal"></label>
- <label id="r_rpW">Sau khi nhắc<select id="r_rp"><option value="0">Tắt nhắc này</option><option value="1">Giữ lại, nhắc lần sau khi giá quay lại chạm mức</option></select></label>
+ <label id="r_dsW" class="full">Chiều giao dịch<select id="r_ds"><option value="buy">Chỉ mua (phá đỉnh kênh)</option><option value="both">Mua và bán</option></select></label>
+ <label id="r_dsetW" class="full">Bộ thông số PP6<select id="r_dset"></select></label>
+ <label id="r_rpW" class="full">Sau khi nhắc<select id="r_rp"><option value="0">Tắt nhắc này</option><option value="1">Giữ lại, nhắc lần sau khi giá quay lại chạm mức</option></select></label>
 </div>
+<details class="more" id="r_dpD" hidden><summary>Tùy chỉnh thông số PP6</summary><div class="grid g2" style="margin-top:8px">
+ <label id="r_dnW">Kênh vào (nến)<input id="r_dn" type="number" step="1" min="2" inputmode="numeric"></label>
+ <label id="r_dxW">Kênh ra (nến)<input id="r_dx" type="number" step="1" min="1" inputmode="numeric"></label>
+ <label id="r_daW">Cắt lỗ (× ATR)<input id="r_da" type="number" step="any" min="0" inputmode="decimal"></label>
+ <label id="r_drW">Chốt lời (× R; 0 = gồng)<input id="r_dr" type="number" step="any" min="0" inputmode="decimal"></label>
+</div></details>
 <datalist id="r_syms"></datalist>
 <div class="row"><button id="r_add">+ Thêm nhắc</button><button class="s" id="r_px0">Lấy giá hiện tại</button></div>
 <div class="err" id="r_err1"></div>
@@ -289,8 +291,8 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <section class="card">
 <h2>Nhật ký nhắc</h2>
-<div class="row" style="margin-top:0;margin-bottom:8px"><button class="s" id="r_clr">Xóa nhật ký</button></div>
 <div id="r_log"></div>
+<div class="row"><button class="s sm" id="r_clr">Xóa nhật ký</button></div>
 </section>
 
 <section class="card list">
@@ -372,18 +374,19 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <h2>Tạo sổ mới</h2>
 <label>Phương pháp<select id="g_nm"></select></label>
 <div class="mcard" id="g_minfo"></div>
-<div class="grid" style="margin-top:10px">
-<label>Tên sổ<input id="g_nName" placeholder="Ví dụ: VNM · PP1"></label>
-<label>Sản phẩm<input id="g_nProd" placeholder="Mã hoặc tên sản phẩm"></label>
-<label>Giá khởi tạo (mắc 0)<input id="g_nA" type="number" step="any" inputmode="decimal"></label>
+<div class="grid g2" style="margin-top:10px">
+<label>Tên sổ<input id="g_nName" placeholder="VNM · PP1"></label>
+<label>Sản phẩm<input id="g_nProd" placeholder="Mã sản phẩm"></label>
+<label>Giá khởi tạo<input id="g_nA" type="number" step="any" inputmode="decimal"></label>
 </div>
-<div class="grid" id="g_nParams" style="margin-top:10px"></div>
-<div class="grid" style="margin-top:10px">
-<label>Bước khối lượng của sàn (lô tối thiểu)<input id="g_nLot" type="number" step="any" value="1" inputmode="decimal"></label>
-<label>Số phiên chờ hàng về (0 = về ngay)<input id="g_nTn" type="number" step="1" value="0" inputmode="numeric"></label>
-<label>Ngày bắt đầu<input id="g_nD" type="date"></label>
+<div class="grid g2" id="g_nParams" style="margin-top:10px"></div>
+<details class="more"><summary>Thông số khác</summary><div class="grid g2" style="margin-top:8px">
+<div id="g_nParA" style="display:contents"></div>
+<label>Bước khối lượng (lô)<input id="g_nLot" type="number" step="any" value="1" inputmode="decimal"></label>
+<label>Phiên chờ hàng về<input id="g_nTn" type="number" step="1" value="0" inputmode="numeric"></label>
+<label class="full">Ngày bắt đầu<input id="g_nD" type="date"></label>
 </div>
-<p class="cap">Bước khối lượng: chứng khoán Việt Nam thường là 100, crypto có thể là 0,0001. Lệnh gợi ý được làm tròn theo bước này. Số phiên chờ hàng về: ví dụ 2 cho T+2.</p>
+<p class="cap" style="margin-top:6px">Bước khối lượng: chứng khoán Việt Nam thường 100, crypto có thể 0,0001. Phiên chờ hàng về: 2 cho T+2.</p></details>
 <div class="row"><button id="g_mkB">Tạo sổ</button><button class="s" id="g_cnB">Hủy</button></div>
 <p class="cap wn" id="g_pre" hidden></p>
 <div class="err" id="g_err1"></div>
@@ -433,12 +436,12 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div id="f_setup" data-lm="tim an">
 <section class="card">
 <h2>Sản phẩm và dữ liệu</h2>
-<div class="grid">
- <label>Nguồn danh sách<select id="f_src"><option value="top">Giao dịch nhiều nhất 24 giờ (Binance)</option><option value="list">Danh sách tự nhập</option></select></label>
+<div class="grid g2">
+ <label class="full">Nguồn danh sách<select id="f_src"><option value="top">Giao dịch nhiều nhất 24 giờ (Binance)</option><option value="list">Danh sách tự nhập</option></select></label>
  <label id="f_topW">Số sản phẩm<select id="f_top"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></label>
  <label>Khung nến<select id="f_tf"><option value="15m">M15</option><option value="1h">H1</option><option value="4h">H4</option><option value="1d">D1</option></select></label>
- <label>Số nến (50–1000)<input id="f_n" type="number" min="50" max="1000" step="1" inputmode="numeric"></label>
- <label>Khoảng cách lưới (% của giá khởi tạo)<input id="f_step" type="number" step="any" min="0" inputmode="decimal"></label>
+ <label>Số nến<input id="f_n" type="number" min="50" max="1000" step="1" inputmode="numeric"></label>
+ <label>Lưới (%)<input id="f_step" type="number" step="any" min="0" inputmode="decimal"></label>
 </div>
 
 <label id="f_listW" style="margin-top:10px" hidden>Mã sản phẩm theo Binance, cách nhau bằng dấu phẩy hoặc xuống dòng (tối đa 100 mã)<textarea id="f_list" autocapitalize="characters" autocomplete="off"></textarea></label>
@@ -549,11 +552,11 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <section class="card">
 <h2>Dữ liệu giá</h2>
-<div class="grid">
+<div class="grid g2">
  <label>Sản phẩm<select id="b_sym"></select></label>
  <label>Khung nến<select id="b_tf"></select></label>
  <label>Khoảng dữ liệu<select id="b_rg"><option value="n">Số nến gần nhất</option><option value="d">Theo ngày</option></select></label>
- <label id="b_nW">Số nến (10–10000)<input id="b_n" type="number" min="10" max="10000" step="1" inputmode="numeric"></label>
+ <label id="b_nW">Số nến<input id="b_n" type="number" min="10" max="10000" step="1" inputmode="numeric"></label>
  <label id="b_fW" hidden>Từ ngày<input id="b_from" type="date"></label>
  <label id="b_tW" hidden>Đến ngày<input id="b_to" type="date"></label>
 </div>
@@ -1359,7 +1362,9 @@ function renderNotes(m){$('notesT').textContent=m?'Giả định · '+MS[m].name
 
 /* ===== Tạo sổ ===== */
 function renderForm(){const m=$('nm').value,M=MS[m];$('minfo').innerHTML=`<b>${M.name}</b><small>${M.tag}</small><p>${M.desc}</p>`;
- $('nParams').innerHTML=PDEF[M.params].map(q=>`<label>${q.l}${q.t=='sel'?`<select id="g_q_${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==q.v?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="g_q_${q.k}" type="number" step="any" inputmode="decimal" value="${q.v}">`}</label>`).join('')}
+ /* Thông số ít chỉnh (kiểu lưới, tối đa lệnh, vốn tham chiếu) thu vào “Thông số khác” */
+ const GA=['mode','max','cap'],PP=PDEF[M.params],one=q=>`<label>${q.l}${q.t=='sel'?`<select id="g_q_${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==q.v?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="g_q_${q.k}" type="number" step="any" inputmode="decimal" value="${q.v}">`}</label>`;
+ $('nParams').innerHTML=PP.filter(q=>!GA.includes(q.k)).map(one).join('');$('nParA').innerHTML=PP.filter(q=>GA.includes(q.k)).map(one).join('')}
 function create(){err(1);try{const m=$('nm').value,p={},f=parseFloat;
  PDEF[MS[m].params].forEach(q=>{const v=$('q_'+q.k).value;p[q.k]=q.t=='sel'?v:f(v)});
  const a=f($('nA').value),lot=f($('nLot').value)||0,tn=parseInt($('nTn').value)||0,d=$('nD').value||today();
@@ -2768,6 +2773,8 @@ function jR(j){if(!(j.ef>0&&j.xf>0))return null;let rk=Math.abs(j.ef-j.sl0);if(!
  return((j.xf-j.ef)*j.d-(C.jfee/100)*j.ef)/rk}
 function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules.some(r=>r.t=='don');box.hidden=!has;if(!has)return;
  $b('jfee').value=C.jfee;
+ /* Chưa có lệnh thì không hiện các ô số liệu trống */
+ $b('jS').hidden=$b('jN').hidden=!C.jr.length;
  const D=C.jr.filter(j=>j.st=='closed'),A=D.map(jR).filter(v=>v!=null),S=D.filter(j=>j.rS!=null).map(j=>j.rS),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f2=v=>v==null?'–':(v>=0?'+':'')+fmt(v,2)+'R';
  const W=A.filter(v=>v>0).length,both=D.filter(j=>jR(j)!=null&&j.rS!=null),gap=avg(both.map(j=>jR(j)-j.rS));
  $b('jS').innerHTML=[['Lệnh đã đóng',fmt(D.length,0)+(A.length<D.length?` (${A.length} có giá khớp)`:''),''],['Thắng (thực tế)',A.length?fmt(W/A.length*100,0)+'%':'–',''],
@@ -2788,7 +2795,7 @@ function fillBooks(){const G=window.tlGop,B=G?Object.values(G.books()):[],v=$b('
 function guess(){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return;let s=String(b.prod||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s&&!/^[A-Z0-9]{2,}(USDT|USDC|FDUSD|BTC|ETH|BNB)$/.test(s))s+='USDT';$b('sym').value=s}
 const INFO={book:'Nhắc khi phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới, không cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới mức bạn chọn.',don:'Nhắc theo PP6 Donchian (phương pháp có lợi thế rõ nhất khi chạy thử): phá đỉnh kênh → mua; nhắc dời cắt lỗ và nhắc thoát. Nên dùng khung H4 và bộ thông số đã tối ưu.'};
 function form(){const t=$b('typ').value,sh=(id,v)=>{$b(id).hidden=!v};
- sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('tfW',t=='don');for(const k of ['dsW','dsetW','dnW','dxW','daW','drW'])sh(k,t=='don');if(t=='don'&&!$b('dn').value)donFill();sh('px0',t=='grid'||t=='px');$b('typInfo').textContent=INFO[t];
+ sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('tfW',t=='don');for(const k of ['dsW','dsetW','dpD'])sh(k,t=='don');if(t=='don'&&!$b('dn').value)donFill();sh('px0',t=='grid'||t=='px');$b('typInfo').textContent=INFO[t];
  if(t=='book'){fillBooks();if(!$b('sym').value)guess()}}
 async function px0(){const s=$b('sym').value.trim().toUpperCase();$b('err1').textContent='';if(!/^[A-Z0-9]{5,20}$/.test(s)){$b('err1').textContent='Hãy nhập mã sản phẩm, ví dụ BTCUSDT.';return}
  try{const j=await getJ('/api/v3/ticker/price?symbol='+s),p=+j.price;$b($b('typ').value=='grid'?'a':'x').value=+p.toPrecision(8)}catch(e){$b('err1').textContent=e.code==400?'Không tìm thấy mã '+s+' trên Binance.':NET}}
@@ -2912,7 +2919,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.9';
+const APP_VER='2026-12-02.10';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
