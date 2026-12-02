@@ -2304,17 +2304,21 @@ function pp6(B,p,risk){const m=METHODS.donch,q={};m.params.forEach(z=>{q[z.k]=z.
  const s=m.make(q,B[0].o);s.B=B;const P=new Map();let n=0;
  B.forEach((b,i)=>{s.cb=i+1;for(const v of PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);let x=0;for(const o of s.open.values())x+=o.q*b.c;P.set(b.t,[s.real+s.fl,x])});
  for(const e of s.log||[])if(e.pl!=null)n++;return{P,n}}
-/* PP6 trên spot (lớp bọc, không sửa logic PP6): chạy mọi sản phẩm cùng lúc theo thời gian; lệnh mới tốn hơn tiền mặt còn lại
-   (tài sản − giá trị đang giữ, kể cả phần lưới) thì chỉ mua phần tiền mặt còn lại, còn chưa tới 1% khối lượng thì bỏ lệnh */
-function pp6Cash(D,B,T,p,risk,gAt){const m=METHODS.donch,S={},P={},ix={};let cut=0,drop=0;
+/* PP6 trên spot, chung một tài khoản (lớp bọc, không sửa logic PP6): chạy mọi sản phẩm cùng lúc theo thời gian.
+   Lệnh mới tính lại khối lượng như Robot: rủi ro = tổng tài sản × rủi ro mỗi lệnh, giá trị lệnh tối đa bằng tổng tài sản;
+   tốn hơn tiền mặt còn lại (tài sản − giá trị đang giữ, kể cả phần lưới) thì chỉ mua phần còn lại, còn chưa tới 1% thì bỏ lệnh */
+function pp6Cash(D,B,T,p,risk,gAt){const m=METHODS.donch,S={},P={},ix={},dl={},rk=risk/100;let cut=0,drop=0;
  for(const s of D){const q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:1,cost:0.1},p,{risk});
   const st=m.make(q,B[s][0].o);st.B=B[s];S[s]=st;P[s]=new Map();ix[s]=0}
- const cash=g=>{let e=1+g[0],h=g[1];for(const s of D){const st=S[s];e+=st.real+st.fl;for(const o of st.open.values())h+=o.q*st.x}return e-h};
+ const eq=g=>{let e=1+g[0];for(const s of D)e+=S[s].real+S[s].fl;return e},
+  cash=g=>{let h=g[1];for(const s of D){const st=S[s];for(const o of st.open.values())h+=o.q*st.x}return eq(g)-h},
+  size=(st,o,nq)=>{st.not-=(o.q-nq)*o.e;o.R*=nq/o.q;o.q=nq};
  for(const t of T){const g=gAt(t);
   for(const s of D){const A=B[s],i=ix[s];if(i>=A.length||A[i].t!==t)continue;ix[s]++;const st=S[s],b=A[i];st.cb=i+1;
    for(const v of PTS(b))if(Math.abs(v-st.x)>1e-12){const k0=new Set(st.open.keys());st.feed(v);
-    for(const [k,o] of [...st.open])if(!k0.has(k)){const c=cash(g);if(c>=0)continue;const nq=o.q+c/o.e;
-     if(nq<o.q*0.01){st.open.delete(k);st.not-=o.q*o.e;drop++}else{st.not-=(o.q-nq)*o.e;o.R*=nq/o.q;o.q=nq;cut++}}}
+    for(const [k,o] of [...st.open])if(!k0.has(k)){const E=eq(g),no=()=>{st.open.delete(k);st.not-=o.q*o.e;if(dl[s]!==i-1&&dl[s]!==i)drop++;dl[s]=i};
+     if(!(E>0)){no();continue}const q1=Math.min(o.q*E*rk/o.R,E/o.e);size(st,o,q1);const c=cash(g);if(c>=0)continue;const nq=o.q+c/o.e;
+     if(nq<q1*0.01)no();else{size(st,o,nq);cut++}}}
    let x=0;for(const o of st.open.values())x+=o.q*b.c;P[s].set(t,[st.real+st.fl,x])}}
  return{P,cut,drop}}
 /* Lưới trên một sản phẩm: chu kỳ 90 ngày, đủ lệnh = 100% phần vốn; lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau */
@@ -2363,8 +2367,7 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
   const R={at:Date.now(),from:T[0],to:T[T.length-1],D,G:w>0?G:[],w,set:set.l+' · '+set.p.n+'/'+set.p.x+'/'+fmt(set.p.atr,2)+'/'+(set.p.rr?'1:'+fmt(set.p.rr,1):'gồng'),risk,gm:M.gm,gst:M.gst,gmx:M.gmx,gstop:M.gstop,
    p:stat(Ts,pick(Ep)),d:stat(Ts,pick(Ed)),g:w>0&&G.length?stat(Ts,pick(Eg)):null};
   const xs=[...X].sort((a,b)=>a-b);R.xAvg=X.reduce((a,b)=>a+b,0)/X.length;R.x99=xs[Math.floor(xs.length*0.99)];R.xMax=xs[xs.length-1];R.xDays=X.filter(x=>x>1).length*H4/DAY;
-  /* Spot: chỉ hiện khi có lệnh bị mua thiếu hoặc bỏ vì hết tiền mặt */
-  if(SP&&SP.cut+SP.drop){R.sp=stat(Ts,pick(Es));R.cut=SP.cut;R.drop=SP.drop}
+  if(SP){R.sp=stat(Ts,pick(Es));R.cut=SP.cut;R.drop=SP.drop}
   R.per=[...D.map(s=>({s,k:'PP6',v:RD[s].P.get(B[s][B[s].length-1].t)[0],n:RD[s].n})),...(w>0?G.map(s=>({s,k:NM(M.gm),v:RG[s].P.get(B[s][B[s].length-1].t)[0],st:RG[s].stops,bu:RG[s].burns,ov:RG[s].ov})):[])];
   show(R);msg(`Xong: ${D.length} sản phẩm PP6 · ${w>0?G.length:0} sản phẩm lưới · ${new Date(R.from).toLocaleDateString('vi-VN')} → ${new Date(R.to).toLocaleDateString('vi-VN')}.`);
   $('res').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -2373,7 +2376,10 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
 /* ----- Hiển thị ----- */
 function show(R){const C=$('res');C.hidden=false;const p=R.p,d=R.d,g=R.g,yrs=Object.keys(p.yr);
  const V=[];
- if(R.xMax>1)V.push(['wn',`Có ${fmt(R.xDays,0)} ngày cần hơn 100% vốn (cao nhất ${fmt(R.xMax*100,0)}%). Dòng “Spot”: hết tiền mặt thì chỉ mua phần còn lại (${R.cut} lệnh mua thiếu, ${R.drop} lần bỏ lệnh). Muốn đủ tiền: giảm rủi ro PP6, vốn cho lưới hoặc số sản phẩm.`]);
+ if(R.xMax>1)V.push(['wn',`Có ${fmt(R.xDays,0)} ngày cần hơn 100% vốn (cao nhất ${fmt(R.xMax*100,0)}%). Muốn đủ tiền: giảm rủi ro PP6, vốn cho lưới hoặc số sản phẩm.`]);
+ /* Spot tính rủi ro trên tổng tài sản (như Robot) nên lệnh to hơn khi tài khoản lớn lên */
+ if(R.sp){const t=[];if(R.sp.dd>p.dd*1.3)t.push(`Spot sụt giảm ${pc(-R.sp.dd)} so với ${pc(-p.dd)}: rủi ro tính trên tổng tài sản nên lệnh to dần khi tài khoản lớn lên.`);
+  if(R.cut+R.drop)t.push(`Spot thiếu tiền mặt: ${R.cut} lệnh mua thiếu, ${R.drop} lần bỏ lệnh.`);if(t.length)V.push(['wn',t.join(' ')])}
  const stops=R.per.reduce((a,x)=>a+(x.st||0),0),burns=R.per.reduce((a,x)=>a+(x.bu||0),0);
  if(burns)V.push(['wn',`Lưới bị cháy ${burns} chu kỳ (mất hết phần vốn của chu kỳ đó). Đặt mức dừng hoặc dùng lưới thưa hơn.`]);
  if(g&&p.dd<Math.min(d.dd,g.dd))V.push(['ok',`Kết hợp giảm sụt giảm: danh mục ${pc(-p.dd)} so với chỉ PP6 ${pc(-d.dd)} và chỉ phần lưới ${pc(-g.dd)}.`]);
@@ -2392,9 +2398,9 @@ $('run').onclick=run;$('stop').onclick=()=>{gen++;$('run').disabled=false;$('sto
 for(const k of ['set','d','risk','g','gm','gw','gst','gmx','gstop'])$(k).addEventListener('change',read);
 $('notes').innerHTML=['PP6 tính rủi ro trên toàn bộ vốn (chỉ mua, lệnh chờ ở đỉnh kênh). Lưới dùng phần vốn đã chọn, chia đều cho các sản phẩm lưới; phần còn lại là tiền mặt.',
  'Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).',
- 'Lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản (không nhân dồn giữa các sản phẩm). Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.',
+ 'Dòng “Danh mục”: lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản, mỗi sản phẩm tính rủi ro trên vốn ban đầu cộng lãi/lỗ của riêng nó (không nhân dồn giữa các sản phẩm), nên tài khoản càng lớn thì lệnh càng nhỏ so với tài khoản. Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.',
  '“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản (trung bình · cao nhất). Trên 100% nghĩa là cần đòn bẩy.',
- 'Dòng “Spot” (chỉ hiện khi có lúc thiếu tiền): chạy lại cùng tài khoản, lệnh PP6 mới tốn hơn tiền mặt còn lại (kể cả phần lưới đang giữ) thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh. Rủi ro mỗi lệnh vẫn tính như trên.',
+ 'Dòng “Spot”: chạy lại chung một tài khoản, tính khối lượng như Robot. Rủi ro mỗi lệnh tính trên tổng tài sản (mọi sản phẩm và phần lưới), giá trị một lệnh tối đa bằng tổng tài sản. Lệnh tốn hơn tiền mặt còn lại (kể cả phần lưới đang giữ) thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh.',
  'Các sản phẩm lớn hôm nay đều là sản phẩm đã sống sót; lưới mua lãi nhiều trong giai đoạn giá tăng mạnh. Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'].map(t=>'<li>'+t+'</li>').join('');
 fill();
 /* Bộ thông số đã tối ưu có thể đổi khi sang chế độ này: vẽ lại danh sách */
@@ -3276,7 +3282,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.28';
+const APP_VER='2026-12-02.29';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
