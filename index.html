@@ -375,11 +375,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <section class="card">
 <h2>Sức mạnh xu hướng</h2>
 <details class="more pk" id="ltpickD"><summary id="ltpickS">Sản phẩm</summary><div class="row" style="margin-top:8px"><button class="s sm" data-pk="all">Chọn hết</button><button class="s sm" data-pk="none">Bỏ hết</button></div><div id="ltpick"></div></details>
-<div class="grid g2">
- <label class="full">Công cụ đo<select id="lttool"></select></label>
- <label>Số nến<select id="ltn"><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="200">200</option></select></label>
-</div>
-<div class="row"><button id="ltgo">Tính xu hướng</button></div>
+<div class="row"><button class="s sm" id="ltgo">Cập nhật</button></div>
 <div class="st" id="ltst" hidden></div>
 <div id="ltw"><table id="ltm"></table></div>
 <div class="cleg" id="ltleg" hidden><span>−1 giảm mạnh nhất</span><i></i><span>+1 tăng mạnh nhất</span></div>
@@ -2678,7 +2674,7 @@ function renderPick(){const X=[...new Set([L.sym,...K.pick])].filter(s=>!SY.some
  $('lcpick').innerHTML=$('ltpick').innerHTML=LIVE_GR.map(g=>`<div class="cg"><span>${g[1]}</span><div class="chips">${SY.filter(s=>s[2]==g[0]).map(s=>bt(s[0])).join('')}</div></div>`).join('')+(X.length?`<div class="cg"><span>Mã khác</span><div class="chips">${X.map(bt).join('')}</div></div>`:'');
  const c=corrSyms();$('lcpickS').textContent=$('ltpickS').textContent='Sản phẩm ('+c.length+'): '+(c.length?c.map(short).join(', '):'chưa chọn')}
 /* Đổi lựa chọn thì tính lại sau một chút (dữ liệu đã tải được giữ lại) */
-const pickChanged=()=>{keepK();renderPick();clearTimeout(K.pt);K.pt=setTimeout(()=>{if(!$('tabLive').hidden){corr(true);if(XS.done)trend(true)}},700)};
+const pickChanged=()=>{keepK();renderPick();clearTimeout(K.pt);K.pt=setTimeout(()=>{if(!$('tabLive').hidden){corr(true);trend(true)}},700)};
 $('ltpick').onclick=e=>$('lcpick').onclick(e);
 $('ltpickD').onclick=e=>{const b=e.target.closest('button[data-pk]');if(b)(b.dataset.pk=='all'?$('lcall'):$('lcnone')).onclick()};
 $('lcpick').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const v=b.dataset.s;K.pick=K.pick.includes(v)?K.pick.filter(x=>x!=v):K.pick.concat(v);pickChanged()};
@@ -2732,33 +2728,24 @@ $('lcn').onchange=()=>{K.n=+$('lcn').value;keepK();corr(true)};
 const XT=[['1h','H1'],['4h','H4'],['1d','D1'],['1w','W1']];
 const f2z=v=>f2(Math.abs(v)<.005?0:v);
 const pS=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1).replace('.',',')+'%';
-/* Công cụ đo: f(B,N) trả về số đo của nến cuối (B: nến cũ → mới); u: cách hiện số gốc; c: giải thích */
-const XTOOL={
- reg:{l:'Độ dốc theo biến động (khuyên dùng)',u:v=>f2(v)+' σ',c:'Độ dốc đường thẳng khớp nhất với log giá N nến, đổi ra mức tăng cả đoạn rồi chia cho biến động (độ lệch chuẩn thay đổi mỗi nến × √N). So được sản phẩm biến động mạnh với sản phẩm ít biến động.',
-  f:(B,N)=>{const k=B.length;if(k<N+1)return null;const y=B.slice(k-N).map(b=>Math.log(b.c)),m=(N-1)/2,ym=y.reduce((a,b)=>a+b,0)/N;let sxy=0,sxx=0;y.forEach((v,i)=>{sxy+=(i-m)*(v-ym);sxx+=(i-m)**2});
-   const r=[];for(let i=k-N;i<k;i++)r.push(Math.log(B[i].c/B[i-1].c));const rm=r.reduce((a,b)=>a+b,0)/N,sd=Math.sqrt(r.reduce((a,b)=>a+(b-rm)**2,0)/N);return sd>0?sxy/sxx*(N-1)/(sd*Math.sqrt(N)):0}},
- roc:{l:'Thay đổi giá',u:pS,c:'(Giá đóng ÷ giá đóng N nến trước) − 1. Dễ hiểu nhưng sản phẩm biến động mạnh thường đứng ở hai đầu bảng.',
-  f:(B,N)=>{const k=B.length;return k<N+1?null:B[k-1].c/B[k-1-N].c-1}},
- er:{l:'Độ gọn của xu hướng',u:f2,c:'Quãng giá đi được trong N nến ÷ tổng quãng đường giá chạy lên xuống. Gần ±1: đi thẳng một chiều; gần 0: giật qua lại.',
-  f:(B,N)=>{const k=B.length;if(k<N+1)return null;let p=0;for(let i=k-N;i<k;i++)p+=Math.abs(B[i].c-B[i-1].c);return p>0?(B[k-1].c-B[k-1-N].c)/p:0}},
- ema:{l:'Khoảng cách tới EMA',u:v=>f2(v)+' ATR',c:'(Giá − EMA N nến) ÷ ATR 14. Dương: giá trên đường trung bình; càng lớn càng xa.',
-  f:(B,N)=>{const k=B.length;if(k<N+15)return null;const a=2/(N+1);let e=B[0].c,t=null;B.forEach((b,i)=>{e=i?e+a*(b.c-e):b.c;if(i){const tr=Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c));t=t==null?tr:t+(tr-t)/14}});return t>0?(B[k-1].c-e)/t:0}},
- don:{l:'Vị trí trong kênh giá',u:f2,c:'Vị trí giá đóng trong khoảng thấp nhất – cao nhất của N nến: −1 ở đáy, +1 ở đỉnh (giống kênh của PP6).',
-  f:(B,N)=>{const k=B.length;if(k<N)return null;let lo=Infinity,hi=-Infinity;for(let i=k-N;i<k;i++){lo=Math.min(lo,B[i].l);hi=Math.max(hi,B[i].h)}return hi>lo?2*(B[k-1].c-lo)/(hi-lo)-1:0}}};
-const XS={tool:'reg',n:50,sort:4,done:false,gen:0,cache:new Map(),R:null,sel:null};
-try{const v=JSON.parse(localStorage.getItem('tl_trend')||'{}');if(XTOOL[v.tool])XS.tool=v.tool;if([20,50,100,200].includes(+v.n))XS.n=+v.n;if(v.sort>=0&&v.sort<=4)XS.sort=v.sort}catch(e){}
-const keepX=()=>{try{localStorage.setItem('tl_trend',JSON.stringify({tool:XS.tool,n:XS.n,sort:XS.sort}))}catch(e){}};
-$('lttool').innerHTML=Object.entries(XTOOL).map(([k,t])=>`<option value="${k}">${t.l}</option>`).join('');$('lttool').value=XS.tool;$('ltn').value=XS.n;
-function xNote(){$('ltnote').innerHTML=[`<b>${XTOOL[XS.tool].l.replace(' (khuyên dùng)','')}</b>: ${XTOOL[XS.tool].c}`,
+/* Số đo xu hướng: độ dốc theo biến động, 50 nến. Độ dốc đường thẳng khớp nhất với log giá N nến, đổi ra mức tăng cả đoạn,
+   chia cho biến động (độ lệch chuẩn thay đổi mỗi nến × √N), để so được sản phẩm biến động mạnh với sản phẩm ít biến động */
+const XN=50;
+function xSlope(B,N){const k=B.length;if(k<N+1)return null;const y=B.slice(k-N).map(b=>Math.log(b.c)),m=(N-1)/2,ym=y.reduce((a,b)=>a+b,0)/N;let sxy=0,sxx=0;y.forEach((v,i)=>{sxy+=(i-m)*(v-ym);sxx+=(i-m)**2});
+ const r=[];for(let i=k-N;i<k;i++)r.push(Math.log(B[i].c/B[i-1].c));const rm=r.reduce((a,b)=>a+b,0)/N,sd=Math.sqrt(r.reduce((a,b)=>a+(b-rm)**2,0)/N);return sd>0?sxy/sxx*(N-1)/(sd*Math.sqrt(N)):0}
+const XS={n:XN,sort:4,done:false,gen:0,cache:new Map(),R:null,sel:null};
+try{const v=JSON.parse(localStorage.getItem('tl_trend')||'{}');if(v.sort>=0&&v.sort<=4)XS.sort=v.sort}catch(e){}
+const keepX=()=>{try{localStorage.setItem('tl_trend',JSON.stringify({sort:XS.sort}))}catch(e){}};
+function xNote(){$('ltnote').innerHTML=['Số đo: độ dốc xu hướng của 50 nến gần nhất, chia cho mức dao động của sản phẩm, để so được sản phẩm dao động mạnh với sản phẩm ít dao động.',
  'Mỗi cột chia cho số đo lớn nhất (theo trị tuyệt đối) của cột: xu hướng mạnh nhất cột là ±1; dương là tăng, âm là giảm, gần 0 là đi ngang.',
  'Cột TB: trung bình các cột khung nến. Bấm tên cột để xếp theo cột đó; bấm một ô để xem số đo gốc. Số tương đối chỉ có nghĩa trong nhóm sản phẩm đang chọn.',
- 'Nến đang chạy cũng được tính, nên số đổi theo giá. Mã niêm yết chưa đủ N nến ở khung lớn thì để “–”.',
- 'Bảng chỉ mô tả, không phải tín hiệu. Với PP6, lệnh vào khi giá đang mạnh, ở vùng cao lại có kết quả chạy thử tốt nhất, nên đừng bỏ lệnh chỉ vì sản phẩm “đã tăng nhiều”.'].map(x=>`<li>${x}</li>`).join('')}
+ 'Nến đang chạy cũng được tính, nên số đổi theo giá. Mã niêm yết chưa đủ 50 nến ở khung lớn thì để “–”.',
+ 'Bảng chỉ để nhìn tổng quan thị trường, không phải tín hiệu giao dịch.'].map(x=>`<li>${x}</li>`).join('')}
 /* Đưa một cột về thang −1…1: chia cho trị tuyệt đối lớn nhất, giữ dấu (dương = tăng, âm = giảm) */
 function xScale(V){const ok=V.filter(v=>v!=null);if(!ok.length)return V.map(()=>null);
  const m=Math.max(...ok.map(Math.abs));return V.map(v=>v==null?null:m>0?v/m:0)}
-function xCalc(){const S2=XS.syms;if(!S2)return;const t=XTOOL[XS.tool];
- const raw=XT.map(([tf])=>S2.map(s=>{const B=XS.cache.get(s+'|'+tf+'|'+XS.n);if(!B)return null;try{const v=t.f(B,XS.n);return isFinite(v)?v:null}catch(e){return null}}));
+function xCalc(){const S2=XS.syms;if(!S2)return;
+ const raw=XT.map(([tf])=>S2.map(s=>{const B=XS.cache.get(s+'|'+tf+'|'+XS.n);if(!B)return null;try{const v=xSlope(B,XS.n);return isFinite(v)?v:null}catch(e){return null}}));
  const sc=raw.map(xScale),tb=S2.map((s,i)=>{const a=sc.map(c=>c[i]).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null});
  XS.R={raw,sc:[...sc,tb]};xDraw()}
 function xDraw(){const S2=XS.syms,R=XS.R;if(!R)return;const sel=XS.sel||[],col=R.sc[XS.sort];
@@ -2773,7 +2760,7 @@ function xDraw(){const S2=XS.syms,R=XS.R;if(!R)return;const sel=XS.sel||[],col=R
 async function trend(useCache){const g=++XS.gen;XS.done=true;XS.sel=null;$('lterr').textContent='';$('ltinfo').textContent='';xNote();
  const syms=corrSyms(),st=$('ltst');
  if(syms.length<2){XS.R=null;$('ltm').innerHTML='';$('ltleg').hidden=true;st.hidden=false;st.textContent='Chọn ít nhất 2 sản phẩm để so sánh xu hướng.';return}
- if(!useCache)XS.cache.clear();const lim=Math.min(1000,XS.n*3+20),need=[];
+ if(!useCache)XS.cache.clear();const lim=XS.n+20,need=[];
  for(const s of syms)for(const [tf] of XT)if(!XS.cache.has(s+'|'+tf+'|'+XS.n))need.push([s,tf]);
  if(need.length){st.hidden=false;st.textContent=`Đang tải nến của ${syms.length} sản phẩm × ${XT.length} khung…`;$('ltgo').disabled=true}
  let bad=new Set();
@@ -2790,10 +2777,8 @@ $('ltm').onclick=e=>{const th=e.target.closest('th[data-c]');if(th){XS.sort=+th.
  if(XS.sel&&XS.sel[0]==i&&XS.sel[1]==j){XS.sel=null;$('ltinfo').textContent='';xDraw();return}
  XS.sel=[i,j];xDraw();const s=short(XS.syms[i]),v=XS.R.sc[j][i],col=XS.R.sc[j],rk=col.filter(x=>x!=null&&x>v).length+1,n=col.filter(x=>x!=null).length;
  $('ltinfo').innerHTML=j==4?`<b>${s} · TB các khung: <span class="${cls(v)}">${f2z(v)}</span></b> · xếp ${rk}/${n}`
-  :`<b>${s} · ${XT[j][1]} · ${XS.n} nến</b> · ${XTOOL[XS.tool].l.replace(' (khuyên dùng)','')}: <b class="${cls(XS.R.raw[j][i])}">${XTOOL[XS.tool].u(XS.R.raw[j][i])}</b> · tương đối ${f2z(v)} · xếp ${rk}/${n}`};
+  :`<b>${s} · ${XT[j][1]} · ${XS.n} nến</b> · độ dốc theo dao động <b class="${cls(XS.R.raw[j][i])}">${f2z(XS.R.raw[j][i])} σ</b> · tương đối ${f2z(v)} · xếp ${rk}/${n}`};
 $('ltgo').onclick=()=>trend(false);
-$('lttool').onchange=()=>{XS.tool=$('lttool').value;keepX();xNote();if(XS.R)xCalc()};
-$('ltn').onchange=()=>{XS.n=+$('ltn').value;keepX();if(XS.done)trend(true)};
 xNote();
 
 /* ----- Nút và chuyển tab ----- */
@@ -2810,7 +2795,7 @@ function show(t){if(!['lab','gop','loc','gia','bot'].includes(t))t='lab';const l
  [['lab','tabLab','tbLab'],['gop','tabGop','tbGop'],['loc','tabLoc','tbLoc'],['gia','tabLive','tbLive'],['bot','tabBot','tbBot']].forEach(([k,p,b])=>{$(p).hidden=k!==t;$(b).classList.toggle('on',k===t)});
  try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}
  try{localStorage.setItem('tl_tab',t)}catch(e){}
- if(live){if(!K.done&&!K.busy)corr();if(!L.started){L.started=true;load()}else{if(!L.ws&&!L.rt)conn(L.gen,0);paint()}}else if(t==='lab'){if(window.tlLabSyms)window.tlLabSyms(L.sym);if(S)charts()}
+ if(live){if(!K.done&&!K.busy)corr();if(!XS.done)trend(true);if(!L.started){L.started=true;load()}else{if(!L.ws&&!L.rt)conn(L.gen,0);paint()}}else if(t==='lab'){if(window.tlLabSyms)window.tlLabSyms(L.sym);if(S)charts()}
  if(window.tlBotView)window.tlBotView(t==='bot');
  if(window.tlHdr)window.tlHdr(t)}
 window.tlShow=show;
@@ -3229,7 +3214,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.18';
+const APP_VER='2026-12-02.19';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
