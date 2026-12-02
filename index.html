@@ -364,7 +364,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
  <div class="lpx"><b id="lpx">–</b><div id="lchg" class="cap"></div></div>
 </div>
 <label>Sản phẩm<select id="lsel"></select></label>
-<details class="more"><summary>Nhập mã khác</summary><div class="ins" style="margin-top:8px"><input id="lcus" placeholder="Mã theo Binance, ví dụ ADAUSDT" aria-label="Mã sản phẩm khác" autocapitalize="characters" autocomplete="off"><button id="lgo">Mở</button></div></details>
+<div class="ins" id="lcusW" hidden style="margin-top:8px"><input id="lcus" placeholder="Mã theo Binance, ví dụ ADAUSDT" aria-label="Mã sản phẩm khác" autocapitalize="characters" autocomplete="off"><button id="lgo">Mở</button></div>
 <div class="cw">
 <canvas id="lc"></canvas>
 <div class="ov tl"><button class="ovb" id="ltfB" aria-label="Khung thời gian" aria-expanded="false"></button><div class="ovr" id="ltf" hidden></div></div>
@@ -374,25 +374,21 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="err" id="lerr"></div>
 </section>
 <section class="card">
-<h2>Sức mạnh xu hướng</h2>
-<details class="more pk" id="ltpickD"><summary id="ltpickS">Sản phẩm</summary><div class="row" style="margin-top:8px"><button class="s sm" data-pk="all">Chọn hết</button><button class="s sm" data-pk="none">Bỏ hết</button></div><div id="ltpick"></div></details>
-<div class="row"><button class="s sm" id="ltgo">Cập nhật</button></div>
+<h2>So sánh sản phẩm</h2>
+<details class="more pk" id="lcpickD"><summary id="lcpickS">Sản phẩm</summary><div class="row" style="margin-top:8px"><button class="s sm" id="lcall">Chọn hết</button><button class="s sm" id="lcnone">Bỏ hết</button></div><div id="lcpick"></div></details>
+<div class="row" style="margin-top:6px"><button class="s sm" id="ltgo">Cập nhật</button></div>
+<div class="lb2" style="margin-top:14px;font-weight:600;color:var(--tx)">Sức mạnh xu hướng</div>
 <div class="st" id="ltst" hidden></div>
 <div id="ltw"><table id="ltm"></table></div>
 <div class="cleg" id="ltleg" hidden><span>−100 giảm mạnh nhất</span><i></i><span>100 tăng mạnh nhất</span></div>
 <div class="cap" id="ltinfo" style="margin-top:8px;text-align:center"></div>
 <div class="err" id="lterr"></div>
 <details class="more"><summary>Cách đọc bảng</summary><div style="margin-top:8px"><ul class="cap" id="ltnote"></ul></div></details>
-</section>
-
-<section class="card">
-<h2>Bản đồ tương quan</h2>
-<details class="more pk" id="lcpickD"><summary id="lcpickS">Sản phẩm</summary><div class="row" style="margin-top:8px"><button class="s sm" id="lcall">Chọn hết</button><button class="s sm" id="lcnone">Bỏ hết</button></div><div id="lcpick"></div></details>
+<div class="lb2" style="margin-top:18px;font-weight:600;color:var(--tx)">Tương quan</div>
 <div class="grid g2">
  <label>Khung nến<select id="lctf"></select></label>
  <label>Số nến<select id="lcn"><option value="100">100</option><option value="200">200</option><option value="500">500</option><option value="1000">1000</option></select></label>
 </div>
-<div class="row"><button id="lcgo">Tính tương quan</button></div>
 <div class="st" id="lcst" hidden></div>
 <div id="lcw"><table id="lcm"></table></div>
 <div class="cleg" id="lcleg" hidden><span>−1 nghịch chiều</span><i></i><span>+1 cùng chiều</span></div>
@@ -2380,7 +2376,7 @@ const dp=p=>p>=1000?2:p>=10?3:p>=1?4:6;
 const pf=p=>fmt(p,dp(p));
 
 function ui(){
- const sel=$('lsel');sel.innerHTML=symOpts([L.sym]);sel.value=L.sym;
+ const sel=$('lsel');sel.innerHTML=symOpts([L.sym])+'<option value="__cus">＋ Mã khác…</option>';sel.value=L.sym;
  $('ltf').innerHTML=TF.map(t=>`<button data-tf="${t[0]}" class="${t[0]==L.tf?'on':''}">${t[1]}</button>`).join('');
  $('ltfB').innerHTML=(TF.find(t=>t[0]==L.tf)||[0,L.tf])[1]+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px"><path d="M6 9l6 6 6-6"/></svg>';
  $('lname').textContent=L.sym;window.tlChips=window.tlChips||{};tlChips.gia=()=>L.sym+' · '+(TF.find(t=>t[0]==L.tf)||[0,L.tf])[1];if(window.tlHdrRef)tlHdrRef()}
@@ -2692,12 +2688,10 @@ const grp=s=>(SY.find(x=>x[0]==s)||[0,0,'x'])[2],grpName=g=>(LIVE_GR.find(x=>x[0
 const corrSyms=()=>{const a=SY.map(s=>s[0]).filter(s=>K.pick.includes(s));for(const s of K.pick)if(!a.includes(s))a.push(s);return a};
 /* Chọn sản phẩm: nút bật/tắt theo lĩnh vực; mã khác gồm mã đang xem và mã đã chọn trước đó */
 function renderPick(){const X=[...new Set([L.sym,...K.pick])].filter(s=>!SY.some(x=>x[0]==s)),bt=s=>`<button class="${K.pick.includes(s)?'on':''}" data-s="${s}">${short(s)}</button>`;
- $('lcpick').innerHTML=$('ltpick').innerHTML=LIVE_GR.map(g=>`<div class="cg"><span>${g[1]}</span><div class="chips">${SY.filter(s=>s[2]==g[0]).map(s=>bt(s[0])).join('')}</div></div>`).join('')+(X.length?`<div class="cg"><span>Mã khác</span><div class="chips">${X.map(bt).join('')}</div></div>`:'');
- const c=corrSyms();$('lcpickS').textContent=$('ltpickS').textContent='Sản phẩm ('+c.length+'): '+(c.length?c.map(short).join(', '):'chưa chọn')}
+ $('lcpick').innerHTML=LIVE_GR.map(g=>`<div class="cg"><span>${g[1]}</span><div class="chips">${SY.filter(s=>s[2]==g[0]).map(s=>bt(s[0])).join('')}</div></div>`).join('')+(X.length?`<div class="cg"><span>Mã khác</span><div class="chips">${X.map(bt).join('')}</div></div>`:'');
+ const c=corrSyms();$('lcpickS').textContent='Sản phẩm ('+c.length+'): '+(c.length?c.map(short).join(', '):'chưa chọn')}
 /* Đổi lựa chọn thì tính lại sau một chút (dữ liệu đã tải được giữ lại) */
 const pickChanged=()=>{keepK();renderPick();clearTimeout(K.pt);K.pt=setTimeout(()=>{if(!$('tabLive').hidden){corr(true);trend(true)}},700)};
-$('ltpick').onclick=e=>$('lcpick').onclick(e);
-$('ltpickD').onclick=e=>{const b=e.target.closest('button[data-pk]');if(b)(b.dataset.pk=='all'?$('lcall'):$('lcnone')).onclick()};
 $('lcpick').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const v=b.dataset.s;K.pick=K.pick.includes(v)?K.pick.filter(x=>x!=v):K.pick.concat(v);pickChanged()};
 $('lcall').onclick=()=>{K.pick=[...new Set([...SY.map(s=>s[0]),...K.pick])];pickChanged()};
 $('lcnone').onclick=()=>{K.pick=[];pickChanged()};
@@ -2713,9 +2707,9 @@ async function corr(useCache){const g=++K.gen;K.done=true;K.sel=null;$('lcerr').
  if(syms.length<2){K.busy=false;K.M=null;$('lcm').innerHTML='';$('lcleg').hidden=true;st.hidden=false;st.textContent='Chọn ít nhất 2 sản phẩm để xem tương quan.';return}
  if(!useCache)K.cache.clear();K.busy=true;
  const key=s=>s+'|'+K.tf+'|'+K.n,need=syms.filter(s=>!K.cache.has(key(s)));
- if(need.length){st.hidden=false;st.textContent=`Đang tải ${K.n} nến ${tfn} của ${need.length} sản phẩm…`;$('lcgo').disabled=true}
+ if(need.length){st.hidden=false;st.textContent=`Đang tải ${K.n} nến ${tfn} của ${need.length} sản phẩm…`;}
  const got=await Promise.all(need.map(s=>getJ(`/api/v3/klines?symbol=${s}&interval=${K.tf}&limit=${K.n}`).then(k=>k.map(r=>({t:r[0],c:+r[4]})),e=>null)));
- if(g!==K.gen)return;K.busy=false;$('lcgo').disabled=false;need.forEach((s,i)=>{if(got[i])K.cache.set(key(s),got[i])});
+ if(g!==K.gen)return;K.busy=false;need.forEach((s,i)=>{if(got[i])K.cache.set(key(s),got[i])});
  const res=syms.map(s=>K.cache.get(key(s))||null);
  const ok=[],R=[],bad=[];syms.forEach((s,i)=>{if(res[i]&&res[i].length>11){ok.push(s);R.push(rets(res[i]))}else bad.push(s)});
  if(ok.length<2){K.M=null;$('lcm').innerHTML='';$('lcleg').hidden=true;st.hidden=false;st.textContent='Không tính được tương quan.';
@@ -2741,7 +2735,7 @@ $('lcm').onclick=e=>{const td=e.target.closest('td[data-i]');if(!td||!K.M)return
  K.sel=[i,j];drawM();const a=short(K.syms[i]),b=short(K.syms[j]),r=K.M[i][j],ga=grpName(grp(K.syms[i])),gb=grpName(grp(K.syms[j]));
  $('lcinfo').innerHTML=i==j?`${a} với chính nó luôn là 1 · ${K.N[i][j]} nến có dữ liệu.`
   :`<b>${a} – ${b}: <span class="${r>=0?'pos':'neg'}">${f2(r)}</span></b> · tương quan ${word(r)} · tính trên ${K.N[i][j]} nến chung · ${ga==gb?'cùng lĩnh vực '+ga:ga+' với '+gb}.`};
-$('lcgo').onclick=()=>corr(false);renderPick();
+renderPick();
 $('lctf').onchange=()=>{K.tf=$('lctf').value;keepK();corr(true)};
 $('lcn').onchange=()=>{K.n=+$('lcn').value;keepK();corr(true)};
 
@@ -2799,7 +2793,8 @@ $('ltm').onclick=e=>{const th=e.target.closest('th[data-c]');if(th){XS.sort=+th.
  XS.sel=[i,j];xDraw();const s=short(XS.syms[i]),v=XS.R.sc[j][i],col=XS.R.sc[j],rk=col.filter(x=>x!=null&&x>v).length+1,n=col.filter(x=>x!=null).length;
  $('ltinfo').innerHTML=j==4?`<b>${s} · TB các khung: <span class="${cls(v)}">${p100(v)}</span></b> · xếp ${rk}/${n}`
   :`<b>${s} · ${XT[j][1]} · ${XS.n} nến</b> · độ dốc theo dao động <b class="${cls(XS.R.raw[j][i])}">${f2z(XS.R.raw[j][i])} σ</b> · tương đối ${p100(v)} · xếp ${rk}/${n}`};
-$('ltgo').onclick=()=>trend(false);
+/* Một nút Cập nhật cho cả bảng xu hướng và bản đồ tương quan */
+$('ltgo').onclick=()=>{corr(false);trend(false)};
 xNote();
 
 /* ----- Nút và chuyển tab ----- */
@@ -2808,8 +2803,8 @@ const pop=(b,r,on)=>{r.hidden=!on;b.classList.toggle('on',on);b.setAttribute('ar
 $('ltfB').onclick=()=>pop($('ltfB'),$('ltf'),$('ltf').hidden);
 $('lindB').onclick=indOpen;
 $('ltf').onclick=e=>{const b=e.target.closest('button');if(!b)return;pop($('ltfB'),$('ltf'),false);if(b.dataset.tf==L.tf)return;L.tf=b.dataset.tf;keep();load()};
-$('lsel').onchange=()=>{L.sym=$('lsel').value;keep();load();renderPick()};
-const go=()=>{const v=$('lcus').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{5,20}$/.test(v)){$('lerr').textContent='Mã không hợp lệ. Ví dụ: ADAUSDT, DOGEUSDT.';return}L.sym=v;$('lcus').value='';keep();load();renderPick()};
+$('lsel').onchange=()=>{if($('lsel').value=='__cus'){$('lsel').value=L.sym;$('lcusW').hidden=false;$('lcus').focus();return}L.sym=$('lsel').value;$('lcusW').hidden=true;keep();load();renderPick()};
+const go=()=>{const v=$('lcus').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z0-9]{5,20}$/.test(v)){$('lerr').textContent='Mã không hợp lệ. Ví dụ: ADAUSDT, DOGEUSDT.';return}L.sym=v;$('lcus').value='';$('lcusW').hidden=true;keep();load();renderPick()};
 $('lgo').onclick=go;$('lcus').onkeydown=e=>{if(e.key==='Enter')go()};
 $('lnow').onclick=()=>{L.off=0;L.cross=-1;paint()};
 function show(t){if(!['lab','gop','loc','gia','bot'].includes(t))t='lab';const live=t==='gia';
@@ -3242,7 +3237,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.25';
+const APP_VER='2026-12-02.26';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
