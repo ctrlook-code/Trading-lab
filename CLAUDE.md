@@ -11,7 +11,7 @@
      - *Tối ưu*: tải khoảng 6 năm nến, chạy thử mọi bộ thông số, chọn bộ tốt và ổn định trên phần đầu, kiểm tra trên 12 tháng cuối. Cách *Chung* (danh sách sản phẩm × khung H4 + D1) và *Riêng* (1 sản phẩm · 1 khung, có kiểm soát theo kết quả Chung). Có độ tin cậy, khóa / tự động (đổi một thông số thì các thông số khác nhảy theo, đã tính sẵn), áp vào Lab; kết quả lưu ở `localStorage` (`tl_opt`), quá 7 ngày nhắc tính lại.
      - *Phân tích*: phân tích giá trên nến đã tải.
   4. **Giá trực tuyến** – giá từ Binance, chỉ đọc, không giao dịch.
-  5. **Robot nhắc lệnh** – theo dõi giá Binance (nến 1 phút, WebSocket) khi app đang mở, nhắc khi giá chạm mắc cần đặt lệnh theo sổ của Trợ lý gộp lệnh, mắc lưới, mức giá, hoặc theo PP6 Donchian (nhắc mua khi phá đỉnh kênh kèm cắt lỗ, chốt lời, khối lượng gợi ý; theo dõi lệnh giả định, nhắc dời cắt lỗ theo kênh thoát mỗi nến đóng và nhắc thoát; bộ thông số lấy từ kết quả tối ưu, có nút “Tạo nhắc ở Robot” trong thẻ kết quả tối ưu của PP6); báo bằng âm thanh, khung nhắc và Telegram (tùy chọn). Chỉ nhắc, không đặt lệnh, không sửa sổ.
+  5. **Robot nhắc lệnh** – theo dõi giá Binance (nến 1 phút, WebSocket) khi app đang mở, nhắc khi giá chạm mắc cần đặt lệnh theo sổ của Trợ lý gộp lệnh, mắc lưới, mức giá, hoặc theo PP6 Donchian (nhắc mua khi phá đỉnh kênh kèm cắt lỗ, chốt lời, khối lượng gợi ý; theo dõi lệnh giả định, nhắc dời cắt lỗ theo kênh thoát mỗi nến đóng và nhắc thoát; bộ thông số lấy từ kết quả tối ưu, có nút “Tạo nhắc ở Robot” trong thẻ kết quả tối ưu của PP6; mỗi lệnh được ghi vào *Nhật ký lệnh PP6* (`C.jr` trong `tl_bot`): R theo tín hiệu, giá khớp thực tế do người dùng điền, R thực tế sau phí, trượt giá + phí, so với chạy thử, xuất CSV); báo bằng âm thanh, khung nhắc và Telegram (tùy chọn). Chỉ nhắc, không đặt lệnh, không sửa sổ.
 
 ## Vai trò của Claude (người dùng yêu cầu ghi nhớ lâu dài)
 - Claude là một người bạn đồng hành: không chỉ làm theo yêu cầu mà còn chủ động đưa ra lời khuyên, nhận xét thẳng thắn và gợi ý hay, để cả người dùng lẫn app ngày càng phát triển.
@@ -22,7 +22,7 @@
 ## Quy ước
 - Giao diện và chú thích (comment trong code) viết bằng tiếng Việt.
 - Gọi **"sản phẩm"** và **"tiền mặt"** thay cho coin/USDT.
-- Không tính phí và thuế trong mô phỏng của Lab (trừ ô “Chi phí” có sẵn của PP6, PP7, mặc định 0). Bộ tối ưu luôn tính chi phí 0,1% mỗi lệnh/vòng để kết quả sát thực tế và ghi rõ giả định này.
+- Không tính phí và thuế trong mô phỏng của Lab (trừ ô “Chi phí” có sẵn của PP6, PP7, mặc định 0); với phương pháp không có ô này (lưới), Lab chỉ hiện thêm “Phí ước tính (0,1%/vòng)” và “Lãi/lỗ sau phí ước tính” tính từ nhật ký giao dịch, không sửa logic. Bộ tối ưu luôn tính chi phí 0,1% mỗi lệnh/vòng để kết quả sát thực tế và ghi rõ giả định này.
 - Tải dữ liệu Binance: dùng hàm chung `bnGet(path)` (khai báo đầu script đầu tiên, cạnh `fmt`), không viết lại hàm tải riêng trong từng tab.
 - Phương pháp có kết quả mô phỏng không đáng tin thì khai báo `METHODS[k].warn` (lời cảnh báo): Lab hiện cảnh báo, Tìm sản phẩm không xếp phương pháp đó là “tốt nhất”.
 - Không sửa logic các phương pháp cũ nếu người dùng không yêu cầu.

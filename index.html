@@ -274,6 +274,19 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 </div></details>
 </section>
 
+<section class="card" id="r_jC" hidden>
+<h2>Nhật ký lệnh PP6</h2>
+<div class="m" id="r_jS"></div>
+<p class="cap" id="r_jN" style="margin-top:8px"></p>
+<div id="r_j"></div>
+<details class="more"><summary>Cách dùng, phí và xuất CSV</summary><div style="margin-top:8px">
+<p class="cap">Mỗi lần robot nhắc vào lệnh PP6, một dòng được tạo ở đây; khi robot nhắc thoát, dòng đó ghi giá thoát và R theo tín hiệu. Bạn điền giá thực khớp trên sàn (vào và ra) để app tính R thực tế sau phí. So R thực tế với R tín hiệu cho biết trượt giá và phí lấy mất bao nhiêu; so với kết quả chạy thử cho biết lợi thế có còn không. Không vào lệnh thì bấm “Không vào lệnh”, dòng đó không được tính.</p>
+<div class="grid"><label>Phí mỗi lệnh (% giá trị, cả mua và bán)<input id="r_jfee" type="number" step="any" min="0" inputmode="decimal"></label></div>
+<div class="row"><button class="s" id="r_jcsv">Hiện nhật ký dạng CSV để sao chép</button></div>
+<textarea id="r_jtx" readonly hidden style="margin-top:8px"></textarea>
+</div></details>
+</section>
+
 <section class="card">
 <h2>Nhật ký nhắc</h2>
 <div class="row" style="margin-top:0;margin-bottom:8px"><button class="s" id="r_clr">Xóa nhật ký</button></div>
@@ -1105,7 +1118,10 @@ function addHold(B){const k='hold|'+B.length+'|'+B[0].o+'|'+B[B.length-1].c;if(s
  saved.push({k,l:'Chỉ giữ sản phẩm (mua ở giá đầu, giữ đến cuối) · '+B.length+' nến',ddp:dd,pc:r,rc:r})}
 /* ===== Hiển thị ===== */
 function view(){
- const iv=!!S.sold||!!S.noLot,net=S.real+S.fl,M=[['Lợi nhuận đã chốt',fmt(S.real),cls(S.real)],['Thả nổi hiện tại',fmt(S.fl),cls(S.fl)],['Tổng lãi/lỗ',fmt(net),cls(net)],
+ const iv=!!S.sold||!!S.noLot,net=S.real+S.fl;
+ /* Phương pháp không có ô “Chi phí” (lưới): ước tính phí 0,1% mỗi vòng (0,05% mỗi lần khớp) từ nhật ký giao dịch, không sửa logic phương pháp */
+ let fe=null;if(!('cost' in S.p)){fe=S.V?S.V*0.0005:0;for(const e of S.log||[])fe+=(e.q||0)*e.x*0.0005}
+ const M=[['Lợi nhuận đã chốt',fmt(S.real),cls(S.real)],['Thả nổi hiện tại',fmt(S.fl),cls(S.fl)],['Tổng lãi/lỗ',fmt(net),cls(net)],...(fe!=null?[['Phí ước tính (0,1%/vòng)',fmt(-fe),fe>0?'neg':''],['Lãi/lỗ sau phí ước tính',fmt(net-fe),cls(net-fe)]]:[]),
  ['Sụt giảm tối đa',fmt(S.dd)+(S.p.cap>0?' ('+fmt(S.dd/S.p.cap*100,1)+'%)':''),''],['Lỗ thả nổi tệ nhất',fmt(S.worst),cls(S.worst)],[iv?'Lô mua thêm đang giữ tối đa':'Lệnh mở tối đa',fmt(S.maxOpen,0),''],
  ['Vốn chiếm dụng tối đa',fmt(S.maxNot),''],[iv?'Số lần bán':'Số lần cắt lệnh',fmt(S.cyc,0),''],[iv?'Lãi TB mỗi lần bán':'Lãi TB mỗi lần cắt',fmt(S.cyc?S.real/S.cyc:0,3),''],[iv?'Lô mua thêm đang giữ':'Lệnh đang mở',fmt(S.open.size,0),'']].concat(S.extra?S.extra():[]);
  $('metrics').innerHTML=M.filter(m=>!(S.noLot&&/^Lô mua thêm/.test(m[0]))).map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
@@ -2565,8 +2581,8 @@ const hms=t=>hm(t)+':'+p2(new Date(t).getSeconds());
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length};
 
 /* ===== Dữ liệu lưu trong trình duyệt: cài đặt, các nhắc, nhật ký, nến đã xem tới đâu ===== */
-let C={on:false,snd:true,wake:true,ntf:false,rep:15,tg:{tk:'',chat:'',on:false},rules:[],log:[],seen:{}};
-try{const v=JSON.parse(localStorage.getItem('tl_bot')||'null');if(v&&Array.isArray(v.rules))C={...C,...v,tg:{...C.tg,...(v.tg||{})},seen:v.seen||{},log:v.log||[]}}catch(e){}
+let C={on:false,snd:true,wake:true,ntf:false,rep:15,tg:{tk:'',chat:'',on:false},rules:[],log:[],seen:{},jr:[],jfee:0.1};
+try{const v=JSON.parse(localStorage.getItem('tl_bot')||'null');if(v&&Array.isArray(v.rules))C={...C,...v,tg:{...C.tg,...(v.tg||{})},seen:v.seen||{},log:v.log||[],jr:Array.isArray(v.jr)?v.jr:[]}}catch(e){}
 /* Nhắc nến quét CRT đã bỏ khỏi Robot (PP7 chưa có lợi thế sau phí): xóa nhắc cũ và ghi lại trong nhật ký */
 {const n=C.rules.filter(r=>r.t=='crt').length;if(n){C.rules=C.rules.filter(r=>r.t!='crt');C.log.unshift({ts:Date.now(),title:'Đã bỏ '+n+' nhắc nến quét CRT',body:'Robot không còn nhắc theo CRT vì phương pháp này chưa có lợi thế sau phí trong các lần chạy thử. CRT vẫn có trong Lab để nghiên cứu.',sym:'–'});try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}}}
 let svT=0;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}},300)};
@@ -2642,14 +2658,16 @@ async function donChan(r,op,ms){const q=r.p,need=Math.max(q.n,q.x,20)+40;
   if(ns!==P.sl){P.sl=ns;notify({r,title:`${r.sym} ${TFL[r.tf]}: dời cắt lỗ ${P.d>0?'lên':'xuống'} ${pf(ns)}`,body:`Lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)}: cắt lỗ mới ${pf(ns)} (${P.d>0?'đáy':'đỉnh'} ${q.x} nến gần nhất).`+(R.px[r.sym]?` Giá hiện tại ${pf(R.px[r.sym])}.`:'')+'\nHãy sửa lệnh cắt lỗ trên sàn.'})}}}
 function donTick(r,p,op,cu){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos;
  if(P){const hs=P.d>0?p<=P.sl:p>=P.sl,ht=P.tp!=null&&(P.d>0?p>=P.tp:p<=P.tp);if(!hs&&!ht)return;
-  const y=hs?P.sl:P.tp,rm=(y-P.e)*P.d/Math.abs(P.e-P.s0);r.pos=null;r.blk=op;save();
+  const y=hs?P.sl:P.tp,rm=(y-P.e)*P.d/Math.abs(P.e-P.s0);r.pos=null;r.blk=op;
+  const j=C.jr.find(z=>z.id===P.j);if(j&&j.st=='open'){j.st='closed';j.x=y;j.tx=Date.now();j.why=hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời';j.rS=rm}save();
   notify({r,cu,title:`${r.sym} ${TF}: THOÁT lệnh ${P.d>0?'MUA':'BÁN'} · ${hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời'}`,
    body:`Giá ${pf(p)} chạm ${hs?'mức cắt lỗ':'mức chốt lời'} ${pf(y)}. Lệnh vào ${pf(P.e)} · kết quả khoảng ${(rm>=0?'+':'')+fmt(rm,2)}R (chưa tính phí).`});return}
  if(r.blk===op)return;
  const d=p>=h.hi&&r.side!='sell'?1:p<=h.lo&&r.side=='both'?-1:0;if(!d)return;
  const e=p,sl=q.atr>0&&h.atr>0?e-d*q.atr*h.atr:d>0?h.xl:h.xh;if(!((e-sl)*d>0))return;
  const rk=Math.abs(e-sl),tp=q.rr>0?e+d*q.rr*rk:null;
- r.pos={d,e,sl,s0:sl,tp,t:Date.now()};save();
+ const j={id:'j'+Date.now(),sym:r.sym,tf:r.tf,d,e,sl0:sl,tp,t:Date.now(),q:{...q},st:'open'};C.jr.unshift(j);if(C.jr.length>300)C.jr.length=300;
+ r.pos={d,e,sl,s0:sl,tp,t:Date.now(),j:j.id};save();
  notify({r,cu,title:`${r.sym} ${TF}: PP6 → ${d>0?'MUA':'BÁN'} (phá ${d>0?'đỉnh':'đáy'} kênh ${q.n} nến)`,
   body:`Giá ${pf(p)} ${d>0?'vượt đỉnh':'thủng đáy'} kênh ${pf(d>0?h.hi:h.lo)}.\nCắt lỗ ${pf(sl)} (${q.atr>0?fmt(q.atr,2)+' × ATR':d>0?'đáy kênh thoát':'đỉnh kênh thoát'}, cách ${fmt(rk/e*100,2)}%)`+
    (tp!=null?` · chốt lời ${pf(tp)} (1:${fmt(q.rr,1)})`:' · không chốt lời cố định, cắt lỗ dời theo kênh '+q.x+' nến')+
@@ -2712,7 +2730,7 @@ function again(g,i){clearTimeout(R.rt);const w=Math.min(30000,1000*2**R.retry++)
 /* ===== Báo nhắc: trên màn hình, âm thanh, thông báo hệ thống, Telegram ===== */
 function notify(o){const ts=Date.now(),title=(o.cu?'Nhắc bù · ':'')+o.title,body=(o.cu?`Giá đã chạm trong lúc robot tạm dừng (từ ${dt(o.cu)}).\n`:'')+o.body;
  const e={ts,title,body,sym:o.r.sym,book:o.book||null,y:o.y||null};C.log.unshift(e);if(C.log.length>100)C.log.length=100;save();
- toast(e);beep();sysN(e);if(C.tg.on)tg(title+'\n'+body);renderLog()}
+ toast(e);beep();sysN(e);if(C.tg.on)tg(title+'\n'+body);renderLog();renderJ()}
 let tN=0;
 function toast(e){let d=document.getElementById('botT');tN=d?tN+1:0;if(!d){d=document.createElement('div');d.id='botT';document.body.appendChild(d)}
  const G=window.tlGop,bk=e.book&&G&&G.books()[e.book];
@@ -2774,7 +2792,23 @@ function renderRules(){$b('rules').innerHTML=C.rules.length?C.rules.map(ruleHTML
 const lazyRules=()=>{if(R.rr)return;R.rr=setTimeout(()=>{R.rr=0;if(R.view)renderRules()},1000)};
 function renderLog(){if(!R.view)return;const L=C.log.slice(0,50),G=window.tlGop;
  $b('log').innerHTML=L.length?L.map((e,i)=>`<div class="lg"><time>${dt(e.ts)}:${p2(new Date(e.ts).getSeconds())}</time><b>${esc(e.title)}</b><div>${esc(e.body)}</div>${e.book&&G&&G.books()[e.book]?`<button class="s" data-lo="${i}">Mở sổ &amp; tính lệnh</button>`:''}</div>`).join(''):'<p class="cap">Chưa có lần nhắc nào.</p>'}
-function renderAll(){status();if(!R.view)return;renderRules();renderLog()}
+/* ===== Nhật ký lệnh PP6: R theo tín hiệu và R thực tế (theo giá khớp bạn điền, sau phí) ===== */
+function jR(j){if(!(j.ef>0&&j.xf>0))return null;let rk=Math.abs(j.ef-j.sl0);if(!((j.ef-j.sl0)*j.d>0))rk=Math.abs(j.e-j.sl0);if(!(rk>0))return null;
+ return((j.xf-j.ef)*j.d-(C.jfee/100)*j.ef)/rk}
+function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules.some(r=>r.t=='don');box.hidden=!has;if(!has)return;
+ $b('jfee').value=C.jfee;
+ const D=C.jr.filter(j=>j.st=='closed'),A=D.map(jR).filter(v=>v!=null),S=D.filter(j=>j.rS!=null).map(j=>j.rS),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f2=v=>v==null?'–':(v>=0?'+':'')+fmt(v,2)+'R';
+ const W=A.filter(v=>v>0).length,both=D.filter(j=>jR(j)!=null&&j.rS!=null),gap=avg(both.map(j=>jR(j)-j.rS));
+ $b('jS').innerHTML=[['Lệnh đã đóng',fmt(D.length,0)+(A.length<D.length?` (${A.length} có giá khớp)`:''),''],['Thắng (thực tế)',A.length?fmt(W/A.length*100,0)+'%':'–',''],
+  ['R TB theo tín hiệu',f2(avg(S)),cls(avg(S)||0)],['R TB thực tế sau phí',f2(avg(A)),cls(avg(A)||0)],['Tổng R thực tế',A.length?f2(A.reduce((x,y)=>x+y,0)):'–',cls(A.reduce((x,y)=>x+y,0))],['Trượt giá + phí TB',f2(gap),cls(gap||0)]]
+  .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
+ $b('jN').textContent=(A.length<20?`Mới có ${A.length}/20 lệnh có giá khớp: chưa đủ để kết luận. `:'')+'Chạy thử PP6 (H4, 12 sản phẩm, 2018–2026, sau phí 0,1%): khoảng +0,3R mỗi lệnh, thắng khoảng 35%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.';
+ const L=C.jr.slice(0,40),TF=t=>TFL[t]||t,st={open:'đang mở',closed:'đã đóng',skip:'không vào'};
+ $b('j').innerHTML=L.map(j=>{const ra=jR(j);return`<div class="rule${j.st=='skip'?' off':''}" data-j="${j.id}"><b>${esc(j.sym)} ${TF(j.tf)} · ${j.d>0?'MUA':'BÁN'} · ${st[j.st]}<small class="cap" style="font-weight:400"> · ${dt(j.t)}</small></b>
+<p class="cap">Tín hiệu vào ${pf(j.e)} · cắt lỗ ban đầu ${pf(j.sl0)}${j.tp!=null?' · chốt lời '+pf(j.tp):''}${j.st=='closed'?`<br>Tín hiệu ra ${pf(j.x)} (${j.why}, ${dt(j.tx)}) · <b style="display:inline" class="${cls(j.rS)}">${f2(j.rS)}</b> theo tín hiệu`:''}${ra!=null?`<br>Thực tế sau phí: <b style="display:inline" class="${cls(ra)}">${f2(ra)}</b>`:''}</p>
+${j.st=='skip'?'':`<div class="grid g2" style="margin-top:6px"><label>Giá khớp vào<input data-f="ef" type="number" step="any" inputmode="decimal" value="${j.ef??''}"></label><label>Giá khớp ra<input data-f="xf" type="number" step="any" inputmode="decimal" value="${j.xf??''}"${j.st=='open'?' placeholder="khi đã thoát"':''}></label></div>`}
+<div class="row"><button class="s" data-ja="skip">${j.st=='skip'?'Tính lại lệnh này':'Không vào lệnh'}</button><button class="x" data-ja="del">${R.jdel===j.id?'Bấm lần nữa để xóa':'Xóa'}</button></div></div>`}).join('')||'<p class="cap">Chưa có lệnh nào. Robot tạo dòng ở đây mỗi lần nhắc vào lệnh PP6.</p>'}
+function renderAll(){status();if(!R.view)return;renderRules();renderJ();renderLog()}
 
 /* ===== Form thêm nhắc ===== */
 function fillBooks(){const G=window.tlGop,B=G?Object.values(G.books()):[],v=$b('bk').value;
@@ -2819,10 +2853,22 @@ $b('rules').onclick=e=>{const el=e.target.closest('button[data-a]');if(!el)retur
  if(a=='del'){if(R.del!==r.id){R.del=r.id;renderRules();return}C.rules=C.rules.filter(x=>x!==r);R.T.delete(r.id);R.del=null}
  else if(a=='tg'){r.on=!r.on;if(r.on){r.since=Date.now();r.armed=true;r.u=r.d=null;r.ck=null;r.ch=null}}
  else if(a=='op'){window.tlGop.open(r.book,R.px[r.sym]);return}
- else if(a=='np'){r.pos=null;r.blk=r.ch?r.ch.op:null}
+ else if(a=='np'){const j=r.pos&&C.jr.find(z=>z.id===r.pos.j);if(j&&j.st=='open')j.st='skip';r.pos=null;r.blk=r.ch?r.ch.op:null}
  R.del=null;save();if(C.on&&syms().join(',')!==R.syms)connect();renderAll()};
 $b('log').onclick=e=>{const el=e.target.closest('button[data-lo]');if(!el)return;const x=C.log[+el.dataset.lo];if(x&&x.book)window.tlGop.open(x.book,x.y)};
 $b('clr').onclick=()=>{C.log=[];save();renderLog()};
+/* Nhật ký lệnh PP6: điền giá khớp, không vào lệnh, xóa, phí, CSV */
+$b('j').addEventListener('change',e=>{const el=e.target.closest('input[data-f]'),c=e.target.closest('[data-j]');if(!el||!c)return;const j=C.jr.find(z=>z.id==c.dataset.j);if(!j)return;
+ const v=parseFloat(el.value);j[el.dataset.f]=v>0?v:null;save();
+ /* Vẽ lại sau khi ô nhập mất tiêu điểm xong (vẽ ngay lúc đó làm trình duyệt báo lỗi, có thể mất chữ vừa gõ) */
+ setTimeout(renderJ,0)});
+$b('j').addEventListener('click',e=>{const b=e.target.closest('button[data-ja]'),c=e.target.closest('[data-j]');if(!b||!c)return;const j=C.jr.find(z=>z.id==c.dataset.j);if(!j)return;
+ if(b.dataset.ja=='del'){if(R.jdel!==j.id){R.jdel=j.id;renderJ();return}C.jr=C.jr.filter(z=>z!==j);for(const r of C.rules)if(r.pos&&r.pos.j===j.id)r.pos.j=null}
+ else j.st=j.st=='skip'?(j.x!=null?'closed':'open'):'skip';R.jdel=null;save();renderJ()});
+$b('jfee').onchange=()=>{const v=parseFloat($b('jfee').value);C.jfee=v>=0?v:0.1;save();renderJ()};
+$b('jcsv').onclick=()=>{const t=$b('jtx'),q=v=>v==null?'':String(v),L=[['thoi_gian_vao','san_pham','khung','chieu','tin_hieu_vao','cat_lo_ban_dau','chot_loi','trang_thai','thoi_gian_ra','tin_hieu_ra','ly_do','R_tin_hieu','gia_khop_vao','gia_khop_ra','R_thuc_te_sau_phi'].join(',')]
+  .concat(C.jr.slice().reverse().map(j=>[new Date(j.t).toISOString(),j.sym,TFL[j.tf]||j.tf,j.d>0?'MUA':'BAN',j.e,j.sl0,q(j.tp),j.st,j.tx?new Date(j.tx).toISOString():'',q(j.x),q(j.why),j.rS!=null?j.rS.toFixed(3):'',q(j.ef),q(j.xf),jR(j)!=null?jR(j).toFixed(3):''].join(',')));
+ t.value=L.join('\n');t.hidden=false;t.select()};
 const tgS=(m,c)=>{const s=$b('tgS');s.hidden=!m;s.innerHTML=m?`<span class="${c||''}">${esc(m)}</span>`:''};
 $b('tk').onchange=()=>{C.tg.tk=$b('tk').value.trim();save()};$b('chat').onchange=()=>{C.tg.chat=$b('chat').value.trim();save()};
 $b('tgOn').onchange=()=>{C.tg.on=$b('tgOn').checked;save();if(C.tg.on&&!(C.tg.tk&&C.tg.chat))tgS('Hãy nhập mã bot và chat ID rồi bấm “Gửi thử”.','wn')};
@@ -2895,7 +2941,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.6';
+const APP_VER='2026-12-02.7';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
