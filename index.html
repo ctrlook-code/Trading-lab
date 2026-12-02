@@ -2304,6 +2304,19 @@ function pp6(B,p,risk){const m=METHODS.donch,q={};m.params.forEach(z=>{q[z.k]=z.
  const s=m.make(q,B[0].o);s.B=B;const P=new Map();let n=0;
  B.forEach((b,i)=>{s.cb=i+1;for(const v of PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);let x=0;for(const o of s.open.values())x+=o.q*b.c;P.set(b.t,[s.real+s.fl,x])});
  for(const e of s.log||[])if(e.pl!=null)n++;return{P,n}}
+/* PP6 trên spot (lớp bọc, không sửa logic PP6): chạy mọi sản phẩm cùng lúc theo thời gian; lệnh mới tốn hơn tiền mặt còn lại
+   (tài sản − giá trị đang giữ, kể cả phần lưới) thì chỉ mua phần tiền mặt còn lại, còn chưa tới 1% khối lượng thì bỏ lệnh */
+function pp6Cash(D,B,T,p,risk,gAt){const m=METHODS.donch,S={},P={},ix={};let cut=0,drop=0;
+ for(const s of D){const q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:1,cost:0.1},p,{risk});
+  const st=m.make(q,B[s][0].o);st.B=B[s];S[s]=st;P[s]=new Map();ix[s]=0}
+ const cash=g=>{let e=1+g[0],h=g[1];for(const s of D){const st=S[s];e+=st.real+st.fl;for(const o of st.open.values())h+=o.q*st.x}return e-h};
+ for(const t of T){const g=gAt(t);
+  for(const s of D){const A=B[s],i=ix[s];if(i>=A.length||A[i].t!==t)continue;ix[s]++;const st=S[s],b=A[i];st.cb=i+1;
+   for(const v of PTS(b))if(Math.abs(v-st.x)>1e-12){const k0=new Set(st.open.keys());st.feed(v);
+    for(const [k,o] of [...st.open])if(!k0.has(k)){const c=cash(g);if(c>=0)continue;const nq=o.q+c/o.e;
+     if(nq<o.q*0.01){st.open.delete(k);st.not-=o.q*o.e;drop++}else{st.not-=(o.q-nq)*o.e;o.R*=nq/o.q;o.q=nq;cut++}}}
+   let x=0;for(const o of st.open.values())x+=o.q*b.c;P[s].set(t,[st.real+st.fl,x])}}
+ return{P,cut,drop}}
 /* Lưới trên một sản phẩm: chu kỳ 90 ngày, đủ lệnh = 100% phần vốn; lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau */
 function grid(B,k,step,max,stop){const m=METHODS[k],o=m.opt,P=new Map();let cap=1,i=0,stops=0,burns=0,ov=0;
  while(i<B.length){const t0=B[i].t;let j=i;while(j<B.length&&B[j].t<t0+W)j++;
@@ -2337,16 +2350,21 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
   const RD={},RG={};for(const s of D)RD[s]=pp6(B[s],set.p,risk);if(w>0)for(const s of G)RG[s]=grid(B[s],M.gm,M.gst,M.gmx,(M.gstop||0)/100);if(g!==gen)throw STOP;
   /* Dòng thời gian chung: mọi mốc nến H4 của các sản phẩm; sản phẩm chưa niêm yết thì chưa đóng góp */
   const T=[...new Set(Object.values(B).flatMap(A=>A.map(b=>b.t)))].sort((a,b)=>a-b);
-  const last={},Ed=[],Eg=[],Ep=[],X=[];const wg=G.length?w/G.length:0;
-  for(const t of T){let pd=0,pg=0,xd=0,xg=0;
-   for(const s of D){const v=RD[s].P.get(t);if(v)last['d'+s]=v;const z=last['d'+s];if(z){pd+=z[0];xd+=z[1]}}
-   for(const s of (w>0?G:[])){const v=RG[s].P.get(t);if(v)last['g'+s]=v;const z=last['g'+s];if(z){pg+=wg*z[0];xg+=wg*z[1]}}
-   const e=1+pd+pg;Ed.push(1+pd);Eg.push(1+pg);Ep.push(e);X.push(e>0?(xd+xg)/e:0)}
+  const last={},Ed=[],Eg=[],Ep=[],X=[],Es=[];const wg=G.length?w/G.length:0;
+  /* Lãi/lỗ và giá trị đang giữ của phần lưới tại mốc t (theo tài khoản) */
+  const mkG=()=>{const gl={};return t=>{let pg=0,xg=0;for(const s of (w>0?G:[])){const v=RG[s].P.get(t);if(v)gl[s]=v;const z=gl[s];if(z){pg+=wg*z[0];xg+=wg*z[1]}}return[pg,xg]}},gAt=mkG();
+  const SP=D.length?pp6Cash(D,B,T,set.p,risk,mkG()):null;if(g!==gen)throw STOP;
+  for(const t of T){let pd=0,xd=0,ps=0;const [pg,xg]=gAt(t);
+   for(const s of D){const v=RD[s].P.get(t);if(v)last['d'+s]=v;const z=last['d'+s];if(z){pd+=z[0];xd+=z[1]}
+    const u=SP.P[s].get(t);if(u)last['s'+s]=u;const y=last['s'+s];if(y)ps+=y[0]}
+   const e=1+pd+pg;Ed.push(1+pd);Eg.push(1+pg);Ep.push(e);Es.push(1+ps+pg);X.push(e>0?(xd+xg)/e:0)}
   /* Lấy mẫu mỗi ngày để tính chỉ số */
   const I=T.map((_,i)=>i).filter(i=>i%6==0||i==T.length-1),Ts=I.map(i=>T[i]),pick=A=>I.map(i=>A[i]);
   const R={at:Date.now(),from:T[0],to:T[T.length-1],D,G:w>0?G:[],w,set:set.l+' · '+set.p.n+'/'+set.p.x+'/'+fmt(set.p.atr,2)+'/'+(set.p.rr?'1:'+fmt(set.p.rr,1):'gồng'),risk,gm:M.gm,gst:M.gst,gmx:M.gmx,gstop:M.gstop,
    p:stat(Ts,pick(Ep)),d:stat(Ts,pick(Ed)),g:w>0&&G.length?stat(Ts,pick(Eg)):null};
-  const xs=[...X].sort((a,b)=>a-b);R.xAvg=X.reduce((a,b)=>a+b,0)/X.length;R.x99=xs[Math.floor(xs.length*0.99)];R.xMax=xs[xs.length-1];
+  const xs=[...X].sort((a,b)=>a-b);R.xAvg=X.reduce((a,b)=>a+b,0)/X.length;R.x99=xs[Math.floor(xs.length*0.99)];R.xMax=xs[xs.length-1];R.xDays=X.filter(x=>x>1).length*H4/DAY;
+  /* Spot: chỉ hiện khi có lệnh bị mua thiếu hoặc bỏ vì hết tiền mặt */
+  if(SP&&SP.cut+SP.drop){R.sp=stat(Ts,pick(Es));R.cut=SP.cut;R.drop=SP.drop}
   R.per=[...D.map(s=>({s,k:'PP6',v:RD[s].P.get(B[s][B[s].length-1].t)[0],n:RD[s].n})),...(w>0?G.map(s=>({s,k:NM(M.gm),v:RG[s].P.get(B[s][B[s].length-1].t)[0],st:RG[s].stops,bu:RG[s].burns,ov:RG[s].ov})):[])];
   show(R);msg(`Xong: ${D.length} sản phẩm PP6 · ${w>0?G.length:0} sản phẩm lưới · ${new Date(R.from).toLocaleDateString('vi-VN')} → ${new Date(R.to).toLocaleDateString('vi-VN')}.`);
   $('res').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -2355,16 +2373,16 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
 /* ----- Hiển thị ----- */
 function show(R){const C=$('res');C.hidden=false;const p=R.p,d=R.d,g=R.g,yrs=Object.keys(p.yr);
  const V=[];
- if(R.x99>1)V.push(['wn',`Có lúc cần hơn 100% vốn (99% thời gian dưới ${pc(R.x99)}, cao nhất ${pc(R.xMax)}): giảm rủi ro PP6, giảm vốn cho lưới hoặc bớt sản phẩm. Trên spot, mỗi lệnh không vượt quá tiền mặt đang có.`]);
+ if(R.xMax>1)V.push(['wn',`Có ${fmt(R.xDays,0)} ngày cần hơn 100% vốn (cao nhất ${fmt(R.xMax*100,0)}%). Dòng “Spot”: hết tiền mặt thì chỉ mua phần còn lại (${R.cut} lệnh mua thiếu, ${R.drop} lần bỏ lệnh). Muốn đủ tiền: giảm rủi ro PP6, vốn cho lưới hoặc số sản phẩm.`]);
  const stops=R.per.reduce((a,x)=>a+(x.st||0),0),burns=R.per.reduce((a,x)=>a+(x.bu||0),0);
  if(burns)V.push(['wn',`Lưới bị cháy ${burns} chu kỳ (mất hết phần vốn của chu kỳ đó). Đặt mức dừng hoặc dùng lưới thưa hơn.`]);
  if(g&&p.dd<Math.min(d.dd,g.dd))V.push(['ok',`Kết hợp giảm sụt giảm: danh mục ${pc(-p.dd)} so với chỉ PP6 ${pc(-d.dd)} và chỉ phần lưới ${pc(-g.dd)}.`]);
  const row=(l,z)=>z?`<tr><td>${l}</td><td class="${cls(z.c)}">${pc(z.c)}</td><td class="neg">${pc(-z.dd)}</td><td class="${cls(z.worst)}">${pc(z.worst)}</td></tr>`:'';
  C.innerHTML=`<span class="lbl">Danh mục · ${R.D.length} sản phẩm PP6${R.G.length?' + '+R.G.length+' sản phẩm lưới ('+fmt(R.w*100,0)+'% vốn)':''} · H4</span>
 <div class="m" style="margin-top:8px"><div><span>Lãi/năm</span><b class="${cls(p.c)}">${pc(p.c)}</b></div><div><span>Sụt giảm lớn nhất</span><b class="neg">${pc(-p.dd)}</b></div>
-<div><span>Năm tệ nhất</span><b class="${cls(p.worst)}">${pc(p.worst)}</b></div><div><span>Vốn dùng</span><b>${fmt(R.xAvg*100,0)}% <small style="font-weight:400;color:var(--mu)">· lúc cao ${fmt(R.x99*100,0)}%</small></b></div></div>
+<div><span>Năm tệ nhất</span><b class="${cls(p.worst)}">${pc(p.worst)}</b></div><div><span>Vốn dùng</span><b>${fmt(R.xAvg*100,0)}% <small style="font-weight:400;color:var(--mu)">· cao nhất ${fmt(R.xMax*100,0)}%</small></b></div></div>
 ${V.map(([c,t])=>`<p class="verd ${c}">${esc(t)}</p>`).join('')}
-<div class="sc" style="margin-top:10px"><table style="font-size:12px"><tr><th></th><th>Lãi/năm</th><th>Sụt giảm</th><th>Năm tệ</th></tr>${row('Danh mục',p)}${row('Chỉ PP6',d)}${g?row('Chỉ lưới',g):''}</table></div>
+<div class="sc" style="margin-top:10px"><table style="font-size:12px"><tr><th></th><th>Lãi/năm</th><th>Sụt giảm</th><th>Năm tệ</th></tr>${row('Danh mục',p)}${row('Spot',R.sp)}${row('Chỉ PP6',d)}${g?row('Chỉ lưới',g):''}</table></div>
 <p class="cap" style="margin-top:8px">PP6: ${esc(R.set)} · rủi ro ${fmt(R.risk,2)}%/lệnh${R.G.length?` · lưới ${NM(R.gm)} ${fmt(R.gst,2)}% · tối đa ${R.gmx} lệnh · dừng khi lỗ ${R.gstop>0?fmt(R.gstop,0)+'%':'không'}${stops?' · đã dừng '+stops+' chu kỳ':''}`:''} · phí 0,1%</p>
 <details class="more"><summary>Từng năm</summary><div class="sc" style="margin-top:8px"><table><tr><th>Năm</th><th>Danh mục</th><th>PP6</th>${g?'<th>Lưới</th>':''}</tr>${yrs.map((y,i)=>`<tr><td>${y}${i==yrs.length-1?' (đến nay)':''}</td><td class="${cls(p.yr[y])}">${pc(p.yr[y])}</td><td class="${cls(d.yr[y])}">${pc(d.yr[y])}</td>${g?`<td class="${cls(g.yr[y])}">${pc(g.yr[y])}</td>`:''}</tr>`).join('')}</table></div></details>
 <details class="more"><summary>Từng sản phẩm</summary><div class="sc" style="margin-top:8px"><table><tr><th>Sản phẩm</th><th>Phần</th><th>Lãi/lỗ</th><th>Ghi chú</th></tr>${R.per.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.k}</td><td class="${cls(x.v)}">${pc(x.v)}</td><td>${x.k=='PP6'?x.n+' lệnh':[x.st?x.st+' lần dừng':'',x.ov?x.ov+' lần hết vốn':'',x.bu?x.bu+' lần cháy':''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>
@@ -2375,7 +2393,8 @@ for(const k of ['set','d','risk','g','gm','gw','gst','gmx','gstop'])$(k).addEven
 $('notes').innerHTML=['PP6 tính rủi ro trên toàn bộ vốn (chỉ mua, lệnh chờ ở đỉnh kênh). Lưới dùng phần vốn đã chọn, chia đều cho các sản phẩm lưới; phần còn lại là tiền mặt.',
  'Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).',
  'Lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản (không nhân dồn giữa các sản phẩm). Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.',
- '“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản. Trên 100% nghĩa là cần đòn bẩy; trên spot thì mỗi lệnh chỉ mua tối đa bằng tiền mặt đang có.',
+ '“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản (trung bình · cao nhất). Trên 100% nghĩa là cần đòn bẩy.',
+ 'Dòng “Spot” (chỉ hiện khi có lúc thiếu tiền): chạy lại cùng tài khoản, lệnh PP6 mới tốn hơn tiền mặt còn lại (kể cả phần lưới đang giữ) thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh. Rủi ro mỗi lệnh vẫn tính như trên.',
  'Các sản phẩm lớn hôm nay đều là sản phẩm đã sống sót; lưới mua lãi nhiều trong giai đoạn giá tăng mạnh. Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'].map(t=>'<li>'+t+'</li>').join('');
 fill();
 /* Bộ thông số đã tối ưu có thể đổi khi sang chế độ này: vẽ lại danh sách */
@@ -3257,7 +3276,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.27';
+const APP_VER='2026-12-02.28';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
