@@ -7,11 +7,11 @@
   1. **Lab mô phỏng**
   2. **Trợ lý gộp lệnh**
   3. **Lọc & tối ưu** – thanh chọn 3 chế độ ở đầu tab, mỗi lúc chỉ hiện một (phần tử có `data-lm` chỉ hiện ở chế độ ghi trong đó):
-     - *Tìm sản phẩm*: tải nến lịch sử từ Binance, chạy thử các phương pháp của Lab và xếp hạng sản phẩm hợp với từng phương pháp.
+     - *Tìm sản phẩm*: tải nến lịch sử từ Binance, chạy thử các phương pháp của Lab và xếp hạng sản phẩm hợp với từng phương pháp; chấm điểm công bằng như Tối ưu (vốn có hạn, phí 0,1%, báo cháy; lưới tối đa 20 lệnh dùng hết vốn).
      - *Tối ưu*: tải khoảng 6 năm nến, chạy thử mọi bộ thông số, chọn bộ tốt và ổn định trên phần đầu, kiểm tra trên 12 tháng cuối. Cách *Chung* (danh sách sản phẩm × khung H4 + D1) và *Riêng* (1 sản phẩm · 1 khung, có kiểm soát theo kết quả Chung). Có độ tin cậy, khóa / tự động (đổi một thông số thì các thông số khác nhảy theo, đã tính sẵn), áp vào Lab; kết quả lưu ở `localStorage` (`tl_opt`), quá 7 ngày nhắc tính lại.
      - *Phân tích*: phân tích giá trên nến đã tải.
   4. **Giá trực tuyến** – giá từ Binance, chỉ đọc, không giao dịch.
-  5. **Robot nhắc lệnh** – theo dõi giá Binance (nến 1 phút, WebSocket) khi app đang mở, nhắc khi giá chạm mắc cần đặt lệnh theo sổ của Trợ lý gộp lệnh, mắc lưới, mức giá, khi có nến quét CRT (khung M15/H1/H4/D1), hoặc theo PP7 Donchian (nhắc mua khi phá đỉnh kênh kèm cắt lỗ, chốt lời, khối lượng gợi ý; theo dõi lệnh giả định, nhắc dời cắt lỗ theo kênh thoát mỗi nến đóng và nhắc thoát; bộ thông số lấy từ kết quả tối ưu, có nút “Tạo nhắc ở Robot” trong thẻ kết quả tối ưu của PP7); báo bằng âm thanh, khung nhắc và Telegram (tùy chọn). Chỉ nhắc, không đặt lệnh, không sửa sổ.
+  5. **Robot nhắc lệnh** – theo dõi giá Binance (nến 1 phút, WebSocket) khi app đang mở, nhắc khi giá chạm mắc cần đặt lệnh theo sổ của Trợ lý gộp lệnh, mắc lưới, mức giá, hoặc theo PP6 Donchian (nhắc mua khi phá đỉnh kênh kèm cắt lỗ, chốt lời, khối lượng gợi ý; theo dõi lệnh giả định, nhắc dời cắt lỗ theo kênh thoát mỗi nến đóng và nhắc thoát; bộ thông số lấy từ kết quả tối ưu, có nút “Tạo nhắc ở Robot” trong thẻ kết quả tối ưu của PP6); báo bằng âm thanh, khung nhắc và Telegram (tùy chọn). Chỉ nhắc, không đặt lệnh, không sửa sổ.
 
 ## Vai trò của Claude (người dùng yêu cầu ghi nhớ lâu dài)
 - Claude là một người bạn đồng hành: không chỉ làm theo yêu cầu mà còn chủ động đưa ra lời khuyên, nhận xét thẳng thắn và gợi ý hay, để cả người dùng lẫn app ngày càng phát triển.
@@ -22,17 +22,18 @@
 ## Quy ước
 - Giao diện và chú thích (comment trong code) viết bằng tiếng Việt.
 - Gọi **"sản phẩm"** và **"tiền mặt"** thay cho coin/USDT.
-- Không tính phí và thuế trong mô phỏng của Lab (trừ ô “Chi phí” có sẵn của PP7, PP8, mặc định 0). Bộ tối ưu luôn tính chi phí 0,1% mỗi lệnh/vòng để kết quả sát thực tế và ghi rõ giả định này.
+- Không tính phí và thuế trong mô phỏng của Lab (trừ ô “Chi phí” có sẵn của PP6, PP7, mặc định 0). Bộ tối ưu luôn tính chi phí 0,1% mỗi lệnh/vòng để kết quả sát thực tế và ghi rõ giả định này.
 - Tải dữ liệu Binance: dùng hàm chung `bnGet(path)` (khai báo đầu script đầu tiên, cạnh `fmt`), không viết lại hàm tải riêng trong từng tab.
 - Phương pháp có kết quả mô phỏng không đáng tin thì khai báo `METHODS[k].warn` (lời cảnh báo): Lab hiện cảnh báo, Tìm sản phẩm không xếp phương pháp đó là “tốt nhất”.
 - Không sửa logic các phương pháp cũ nếu người dùng không yêu cầu.
+- Bỏ phương pháp thì các phương pháp sau lùi số (PP…); sửa mọi chỗ ghi số bằng chữ và thêm tên phương pháp đã bỏ vào `renumSaved` để kịch bản đã lưu hiện “Đã bỏ”.
 - Giao diện theo hướng B (người dùng đã chọn): luôn tối, nền trang đen, khung xám than viền mảnh, nhãn in hoa nhỏ, số quan trọng dùng chữ số đều cột (`--num`), thanh tab có biểu tượng ở dưới cùng.
   Mỗi tab: việc chính và nút chính ở đầu; thiết lập, giải thích, giả định thu vào mục bấm để mở (`details`); bảng rộng đổi thành thẻ cho điện thoại. Màu lấy từ biến trong `:root`, xanh = lãi/tăng, đỏ = lỗ/giảm.
 
 ## Bộ tối ưu thông số (quy ước khi thêm phương pháp)
 - Bộ tối ưu dùng chung cho mọi phương pháp. Phương pháp muốn được tối ưu thì khai báo `METHODS[k].opt` (thông số dò và giá trị thử `grid`, điều kiện `ok`, giả định cố định `fix`, khung `tfs`/`tfAll`, nhãn `lbl`, cách hiện `fv`, bộ đề xuất có sẵn `ref`); chưa đủ điều kiện thì khai báo `optNo` (lý do). Xem khối khai báo ngay sau `METHODS.crt.notes`.
-- Chỉ bật tối ưu khi phương pháp đã: chạy với vốn có hạn (báo cháy khi tài khoản về 0), có tính phí, và kết quả không phụ thuộc vào sai lệch của mô phỏng (giả định đường giá O→L→H→C trong nến). Đã bật: PP1–PP4, PP6 (lưới), PP7, PP8. Chưa bật: PP5 (lạc quan do mô phỏng).
-- Hai kiểu chạy thử: theo tài khoản, chạy liền cả giai đoạn (PP7, PP8: khai báo `fix.capital`, `fix.risk`, `fix.cost`); và theo chu kỳ `win` ngày (lưới: mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ, nhân dồn các chu kỳ; `scale` là thông số vốn được suy ra không cần chạy lại vì lãi/lỗ tỷ lệ với độ lớn lệnh, `slots` là số lệnh khi đủ lệnh, `zone` là chiều giá làm lưới ôm lệnh, `cost` là chi phí một vòng). Lưới spot (PP1, PP4) không thử quá 100% vốn.
+- Chỉ bật tối ưu khi phương pháp đã: chạy với vốn có hạn (báo cháy khi tài khoản về 0), có tính phí, và kết quả không phụ thuộc vào sai lệch của mô phỏng (giả định đường giá O→L→H→C trong nến). Đã bật cho cả 7 phương pháp: PP1–PP5 (lưới), PP6 Donchian, PP7 CRT. (Direction Grid đã bị bỏ khỏi app vì kết quả mô phỏng không đáng tin ở mọi khung nến; nhắc CRT đã bị bỏ khỏi Robot vì CRT chưa có lợi thế sau phí.)
+- Hai kiểu chạy thử: theo tài khoản, chạy liền cả giai đoạn (PP6, PP7: khai báo `fix.capital`, `fix.risk`, `fix.cost`); và theo chu kỳ `win` ngày (lưới: mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ, nhân dồn các chu kỳ; `scale` là thông số vốn được suy ra không cần chạy lại vì lãi/lỗ tỷ lệ với độ lớn lệnh, `slots` là số lệnh khi đủ lệnh, `zone` là chiều giá làm lưới ôm lệnh, `cost` là chi phí một vòng). Lưới spot (PP1, PP4, PP5) không thử quá 100% vốn.
 - Kiểm tra độ nhạy (tự chạy cho bộ đề xuất sau mỗi lần tối ưu, có nút cho bộ đang khóa): chạy lại đúng bộ thông số trên đúng các nến, nhưng 6 tháng gần nhất thay đường đi giả định trong nến (O→L→H→C) bằng đường đi từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15); so lãi/lỗ, số lệnh (theo tài khoản), số lần cháy và vị thế tối đa (lưới). Mức Ổn định / Hơi nhạy / Rất nhạy ảnh hưởng độ tin cậy và lời nhận xét. Phương pháp mới tự được kiểm tra, không cần viết thêm.
 - Lab: ô “Vốn tài khoản” (`cap`) của lưới dùng để báo cháy: tổng lãi/lỗ làm tài khoản về 0 thì mô phỏng dừng (xử lý ở lớp bọc `trackTouch`, không sửa logic phương pháp).
 - Lab: phương pháp có `opt` tự có ô “Bộ thông số” (Mặc định, Đề xuất chung, các kết quả đã tối ưu).
