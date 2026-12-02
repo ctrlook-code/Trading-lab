@@ -378,7 +378,6 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="grid g2">
  <label class="full">Công cụ đo<select id="lttool"></select></label>
  <label>Số nến<select id="ltn"><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="200">200</option></select></label>
- <label>Thang<select id="ltsc"><option value="abs">Giữ dấu</option><option value="mm">Mạnh 1 · yếu −1</option></select></label>
 </div>
 <div class="row"><button id="ltgo">Tính xu hướng</button></div>
 <div class="st" id="ltst" hidden></div>
@@ -2746,18 +2745,17 @@ const XTOOL={
   f:(B,N)=>{const k=B.length;if(k<N+15)return null;const a=2/(N+1);let e=B[0].c,t=null;B.forEach((b,i)=>{e=i?e+a*(b.c-e):b.c;if(i){const tr=Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c));t=t==null?tr:t+(tr-t)/14}});return t>0?(B[k-1].c-e)/t:0}},
  don:{l:'Vị trí trong kênh giá',u:f2,c:'Vị trí giá đóng trong khoảng thấp nhất – cao nhất của N nến: −1 ở đáy, +1 ở đỉnh (giống kênh của PP6).',
   f:(B,N)=>{const k=B.length;if(k<N)return null;let lo=Infinity,hi=-Infinity;for(let i=k-N;i<k;i++){lo=Math.min(lo,B[i].l);hi=Math.max(hi,B[i].h)}return hi>lo?2*(B[k-1].c-lo)/(hi-lo)-1:0}}};
-const XS={tool:'reg',n:50,sc:'abs',sort:4,done:false,gen:0,cache:new Map(),R:null,sel:null};
-try{const v=JSON.parse(localStorage.getItem('tl_trend')||'{}');if(XTOOL[v.tool])XS.tool=v.tool;if([20,50,100,200].includes(+v.n))XS.n=+v.n;if(['abs','mm'].includes(v.sc))XS.sc=v.sc;if(v.sort>=0&&v.sort<=4)XS.sort=v.sort}catch(e){}
-const keepX=()=>{try{localStorage.setItem('tl_trend',JSON.stringify({tool:XS.tool,n:XS.n,sc:XS.sc,sort:XS.sort}))}catch(e){}};
-$('lttool').innerHTML=Object.entries(XTOOL).map(([k,t])=>`<option value="${k}">${t.l}</option>`).join('');$('lttool').value=XS.tool;$('ltn').value=XS.n;$('ltsc').value=XS.sc;
+const XS={tool:'reg',n:50,sort:4,done:false,gen:0,cache:new Map(),R:null,sel:null};
+try{const v=JSON.parse(localStorage.getItem('tl_trend')||'{}');if(XTOOL[v.tool])XS.tool=v.tool;if([20,50,100,200].includes(+v.n))XS.n=+v.n;if(v.sort>=0&&v.sort<=4)XS.sort=v.sort}catch(e){}
+const keepX=()=>{try{localStorage.setItem('tl_trend',JSON.stringify({tool:XS.tool,n:XS.n,sort:XS.sort}))}catch(e){}};
+$('lttool').innerHTML=Object.entries(XTOOL).map(([k,t])=>`<option value="${k}">${t.l}</option>`).join('');$('lttool').value=XS.tool;$('ltn').value=XS.n;
 function xNote(){$('ltnote').innerHTML=[`<b>${XTOOL[XS.tool].l.replace(' (khuyên dùng)','')}</b>: ${XTOOL[XS.tool].c}`,
- XS.sc=='abs'?'Thang “Giữ dấu”: mỗi cột chia cho số đo lớn nhất (theo trị tuyệt đối) của cột. Xu hướng mạnh nhất cột là ±1; dương là tăng, âm là giảm, gần 0 là đi ngang.':'Thang “Mạnh nhất 1, yếu nhất −1”: trong mỗi cột, sản phẩm mạnh nhất là 1, yếu nhất là −1, còn lại xếp theo tỷ lệ. Khi cả nhóm cùng tăng, sản phẩm tăng ít nhất vẫn là −1 (đỏ) dù giá không giảm.',
+ 'Mỗi cột chia cho số đo lớn nhất (theo trị tuyệt đối) của cột: xu hướng mạnh nhất cột là ±1; dương là tăng, âm là giảm, gần 0 là đi ngang.',
  'Cột TB: trung bình các cột khung nến. Bấm tên cột để xếp theo cột đó; bấm một ô để xem số đo gốc. Số tương đối chỉ có nghĩa trong nhóm sản phẩm đang chọn.',
  'Nến đang chạy cũng được tính, nên số đổi theo giá. Mã niêm yết chưa đủ N nến ở khung lớn thì để “–”.',
  'Bảng chỉ mô tả, không phải tín hiệu. Với PP6, lệnh vào khi giá đang mạnh, ở vùng cao lại có kết quả chạy thử tốt nhất, nên đừng bỏ lệnh chỉ vì sản phẩm “đã tăng nhiều”.'].map(x=>`<li>${x}</li>`).join('')}
-/* Đưa một cột về thang −1…1 */
+/* Đưa một cột về thang −1…1: chia cho trị tuyệt đối lớn nhất, giữ dấu (dương = tăng, âm = giảm) */
 function xScale(V){const ok=V.filter(v=>v!=null);if(!ok.length)return V.map(()=>null);
- if(XS.sc=='mm'){const lo=Math.min(...ok),hi=Math.max(...ok);return V.map(v=>v==null?null:hi>lo?2*(v-lo)/(hi-lo)-1:0)}
  const m=Math.max(...ok.map(Math.abs));return V.map(v=>v==null?null:m>0?v/m:0)}
 function xCalc(){const S2=XS.syms;if(!S2)return;const t=XTOOL[XS.tool];
  const raw=XT.map(([tf])=>S2.map(s=>{const B=XS.cache.get(s+'|'+tf+'|'+XS.n);if(!B)return null;try{const v=t.f(B,XS.n);return isFinite(v)?v:null}catch(e){return null}}));
@@ -2771,8 +2769,7 @@ function xDraw(){const S2=XS.syms,R=XS.R;if(!R)return;const sel=XS.sel||[],col=R
    if(v==null){h+=`<td class="na${tb}">–</td>`;return}
    const a=Math.abs(v),al=(.1+.9*a).toFixed(3),bg=v>=0?`rgba(22,163,74,${al})`:`rgba(220,38,38,${al})`;
    h+=`<td class="${a>=.6?'w':''}${tb}${on}" style="background:${bg}" data-i="${i}" data-j="${j}">${f2z(v)}</td>`});h+='</tr>'}
- $('ltm').innerHTML=h;$('ltleg').hidden=false;
- $('ltleg').firstElementChild.textContent=XS.sc=='mm'?'−1 yếu nhất':'−1 giảm mạnh nhất';$('ltleg').lastElementChild.textContent=XS.sc=='mm'?'+1 mạnh nhất':'+1 tăng mạnh nhất'}
+ $('ltm').innerHTML=h;$('ltleg').hidden=false}
 async function trend(useCache){const g=++XS.gen;XS.done=true;XS.sel=null;$('lterr').textContent='';$('ltinfo').textContent='';xNote();
  const syms=corrSyms(),st=$('ltst');
  if(syms.length<2){XS.R=null;$('ltm').innerHTML='';$('ltleg').hidden=true;st.hidden=false;st.textContent='Chọn ít nhất 2 sản phẩm để so sánh xu hướng.';return}
@@ -2796,7 +2793,6 @@ $('ltm').onclick=e=>{const th=e.target.closest('th[data-c]');if(th){XS.sort=+th.
   :`<b>${s} · ${XT[j][1]} · ${XS.n} nến</b> · ${XTOOL[XS.tool].l.replace(' (khuyên dùng)','')}: <b class="${cls(XS.R.raw[j][i])}">${XTOOL[XS.tool].u(XS.R.raw[j][i])}</b> · tương đối ${f2z(v)} · xếp ${rk}/${n}`};
 $('ltgo').onclick=()=>trend(false);
 $('lttool').onchange=()=>{XS.tool=$('lttool').value;keepX();xNote();if(XS.R)xCalc()};
-$('ltsc').onchange=()=>{XS.sc=$('ltsc').value;keepX();xNote();if(XS.R)xCalc()};
 $('ltn').onchange=()=>{XS.n=+$('ltn').value;keepX();if(XS.done)trend(true)};
 xNote();
 
@@ -3233,7 +3229,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.17';
+const APP_VER='2026-12-02.18';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
