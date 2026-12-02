@@ -378,7 +378,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="row"><button class="s sm" id="ltgo">Cập nhật</button></div>
 <div class="st" id="ltst" hidden></div>
 <div id="ltw"><table id="ltm"></table></div>
-<div class="cleg" id="ltleg" hidden><span>−1 giảm mạnh nhất</span><i></i><span>+1 tăng mạnh nhất</span></div>
+<div class="cleg" id="ltleg" hidden><span>−100 giảm mạnh nhất</span><i></i><span>100 tăng mạnh nhất</span></div>
 <div class="cap" id="ltinfo" style="margin-top:8px;text-align:center"></div>
 <div class="err" id="lterr"></div>
 <details class="more"><summary>Cách đọc bảng</summary><div style="margin-top:8px"><ul class="cap" id="ltnote"></ul></div></details>
@@ -2724,9 +2724,9 @@ $('lcgo').onclick=()=>corr(false);renderPick();
 $('lctf').onchange=()=>{K.tf=$('lctf').value;keepK();corr(true)};
 $('lcn').onchange=()=>{K.n=+$('lcn').value;keepK();corr(true)};
 
-/* ----- Bảng sức mạnh xu hướng: mỗi sản phẩm × khung nến; trong từng cột, số được đưa về thang −1…1 theo các sản phẩm đang chọn ----- */
+/* ----- Bảng sức mạnh xu hướng: mỗi sản phẩm × khung nến; trong từng cột, số được đưa về thang −100…100 theo các sản phẩm đang chọn ----- */
 const XT=[['1h','H1'],['4h','H4'],['1d','D1'],['1w','W1']];
-const f2z=v=>f2(Math.abs(v)<.005?0:v);
+const f2z=v=>f2(Math.abs(v)<.005?0:v),p100=v=>{const r=Math.round(v*100);return r<0?'−'+(-r):String(r)};
 const pS=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1).replace('.',',')+'%';
 /* Số đo xu hướng: độ dốc theo biến động, 50 nến. Độ dốc đường thẳng khớp nhất với log giá N nến, đổi ra mức tăng cả đoạn,
    chia cho biến động (độ lệch chuẩn thay đổi mỗi nến × √N), để so được sản phẩm biến động mạnh với sản phẩm ít biến động */
@@ -2737,7 +2737,7 @@ const XS={n:XN,sort:4,done:false,gen:0,cache:new Map(),R:null,sel:null};
 try{const v=JSON.parse(localStorage.getItem('tl_trend')||'{}');if(v.sort>=0&&v.sort<=4)XS.sort=v.sort}catch(e){}
 const keepX=()=>{try{localStorage.setItem('tl_trend',JSON.stringify({sort:XS.sort}))}catch(e){}};
 function xNote(){$('ltnote').innerHTML=['Số đo: độ dốc xu hướng của 50 nến gần nhất, chia cho mức dao động của sản phẩm, để so được sản phẩm dao động mạnh với sản phẩm ít dao động.',
- 'Mỗi cột chia cho số đo lớn nhất (theo trị tuyệt đối) của cột: xu hướng mạnh nhất cột là ±1; dương là tăng, âm là giảm, gần 0 là đi ngang.',
+ 'Mỗi cột chia cho số đo lớn nhất (theo trị tuyệt đối) của cột: xu hướng mạnh nhất cột là 100 (tăng) hoặc −100 (giảm); dương là tăng, âm là giảm, gần 0 là đi ngang.',
  'Cột TB: trung bình các cột khung nến. Bấm tên cột để xếp theo cột đó; bấm một ô để xem số đo gốc. Số tương đối chỉ có nghĩa trong nhóm sản phẩm đang chọn.',
  'Nến đang chạy cũng được tính, nên số đổi theo giá. Mã niêm yết chưa đủ 50 nến ở khung lớn thì để “–”.',
  'Bảng chỉ để nhìn tổng quan thị trường, không phải tín hiệu giao dịch.'].map(x=>`<li>${x}</li>`).join('')}
@@ -2755,7 +2755,7 @@ function xDraw(){const S2=XS.syms,R=XS.R;if(!R)return;const sel=XS.sel||[],col=R
   R.sc.forEach((c,j)=>{const v=c[i],tb=j==4?' tb':'',on=sel[0]==i&&sel[1]==j?' on':'';
    if(v==null){h+=`<td class="na${tb}">–</td>`;return}
    const a=Math.abs(v),al=(.1+.9*a).toFixed(3),bg=v>=0?`rgba(22,163,74,${al})`:`rgba(220,38,38,${al})`;
-   h+=`<td class="${a>=.6?'w':''}${tb}${on}" style="background:${bg}" data-i="${i}" data-j="${j}">${f2z(v)}</td>`});h+='</tr>'}
+   h+=`<td class="${a>=.6?'w':''}${tb}${on}" style="background:${bg}" data-i="${i}" data-j="${j}">${p100(v)}</td>`});h+='</tr>'}
  $('ltm').innerHTML=h;$('ltleg').hidden=false}
 async function trend(useCache){const g=++XS.gen;XS.done=true;XS.sel=null;$('lterr').textContent='';$('ltinfo').textContent='';xNote();
  const syms=corrSyms(),st=$('ltst');
@@ -2776,8 +2776,8 @@ $('ltm').onclick=e=>{const th=e.target.closest('th[data-c]');if(th){XS.sort=+th.
  const td=e.target.closest('td[data-i]');if(!td||!XS.R)return;const i=+td.dataset.i,j=+td.dataset.j;
  if(XS.sel&&XS.sel[0]==i&&XS.sel[1]==j){XS.sel=null;$('ltinfo').textContent='';xDraw();return}
  XS.sel=[i,j];xDraw();const s=short(XS.syms[i]),v=XS.R.sc[j][i],col=XS.R.sc[j],rk=col.filter(x=>x!=null&&x>v).length+1,n=col.filter(x=>x!=null).length;
- $('ltinfo').innerHTML=j==4?`<b>${s} · TB các khung: <span class="${cls(v)}">${f2z(v)}</span></b> · xếp ${rk}/${n}`
-  :`<b>${s} · ${XT[j][1]} · ${XS.n} nến</b> · độ dốc theo dao động <b class="${cls(XS.R.raw[j][i])}">${f2z(XS.R.raw[j][i])} σ</b> · tương đối ${f2z(v)} · xếp ${rk}/${n}`};
+ $('ltinfo').innerHTML=j==4?`<b>${s} · TB các khung: <span class="${cls(v)}">${p100(v)}</span></b> · xếp ${rk}/${n}`
+  :`<b>${s} · ${XT[j][1]} · ${XS.n} nến</b> · độ dốc theo dao động <b class="${cls(XS.R.raw[j][i])}">${f2z(XS.R.raw[j][i])} σ</b> · tương đối ${p100(v)} · xếp ${rk}/${n}`};
 $('ltgo').onclick=()=>trend(false);
 xNote();
 
@@ -3214,7 +3214,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.19';
+const APP_VER='2026-12-02.20';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
