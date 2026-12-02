@@ -282,28 +282,29 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <h2>Lệnh cần nhắc</h2>
 <div id="r_rules"></div>
 <details class="more" id="r_addD"><summary>＋ Thêm nhắc</summary><div style="margin-top:10px">
-<label>Loại nhắc<select id="r_typ"><option value="book">Theo sổ Trợ lý gộp lệnh (mua/bán theo phương pháp)</option><option value="grid">Giá chạm mắc lưới</option><option value="px">Giá chạm mức</option><option value="don">Theo PP6 Donchian (phá kênh, có cắt lỗ)</option></select></label>
+<div class="seg sm" id="r_typS" role="tablist"><button data-t="don">PP6</button><button data-t="px">Mức giá</button><button data-t="grid">Mắc lưới</button><button data-t="book">Theo sổ</button></div>
+<select id="r_typ" hidden aria-hidden="true"><option value="don">PP6</option><option value="px">Mức giá</option><option value="grid">Mắc lưới</option><option value="book">Theo sổ</option></select>
 <p class="cap" id="r_typInfo" style="margin-top:6px"></p>
 <div class="grid g2">
  <label id="r_bkW" class="full">Sổ<select id="r_bk"></select></label>
- <label>Sản phẩm (mã Binance)<input id="r_sym" placeholder="Ví dụ BTCUSDT" autocapitalize="characters" autocomplete="off" list="r_syms"></label>
- <label id="r_aW">Giá khởi tạo (mắc 0)<input id="r_a" type="number" step="any" inputmode="decimal"></label>
+ <label>Sản phẩm (mã Binance)<input id="r_sym" placeholder="Ví dụ BTCUSDT" autocapitalize="characters" autocomplete="off" list="r_syms"><small class="cap" id="r_symPx" style="display:block;margin-top:4px"></small></label>
+ <label id="r_aW">Giá khởi tạo (mắc 0)<input id="r_a" type="number" step="any" inputmode="decimal" placeholder="Trống = giá hiện tại"></label>
  <label id="r_stW">Khoảng cách lưới (% của giá khởi tạo)<input id="r_st" type="number" step="any" inputmode="decimal" value="1"></label>
- <label id="r_dirW" class="full">Điều kiện<select id="r_dir"><option value="1">Giá lên tới hoặc cao hơn</option><option value="-1">Giá xuống tới hoặc thấp hơn</option></select></label>
+ <label id="r_dirW" class="full">Điều kiện<select id="r_dir"><option value="0">Tự nhận theo giá hiện tại</option><option value="1">Giá lên tới hoặc cao hơn</option><option value="-1">Giá xuống tới hoặc thấp hơn</option></select></label>
  <label id="r_xW">Mức giá<input id="r_x" type="number" step="any" inputmode="decimal"></label>
  <label id="r_tfW">Khung nến<select id="r_tf"><option value="15m">M15</option><option value="1h">H1</option><option value="4h" selected>H4</option><option value="1d">D1</option></select></label>
- <label id="r_dsW" class="full">Chiều giao dịch<select id="r_ds"><option value="buy">Chỉ mua (phá đỉnh kênh)</option><option value="both">Mua và bán</option></select></label>
  <label id="r_dsetW" class="full">Bộ thông số PP6<select id="r_dset"></select></label>
  <label id="r_rpW" class="full">Sau khi nhắc<select id="r_rp"><option value="0">Tắt nhắc này</option><option value="1">Giữ lại, nhắc lần sau khi giá quay lại chạm mức</option></select></label>
 </div>
 <details class="more" id="r_dpD" hidden><summary>Tùy chỉnh thông số PP6</summary><div class="grid g2" style="margin-top:8px">
+ <label id="r_dsW" class="full">Chiều giao dịch<select id="r_ds"><option value="buy">Chỉ mua (phá đỉnh kênh)</option><option value="both">Mua và bán</option></select></label>
  <label id="r_dnW">Kênh vào (nến)<input id="r_dn" type="number" step="1" min="2" inputmode="numeric"></label>
  <label id="r_dxW">Kênh ra (nến)<input id="r_dx" type="number" step="1" min="1" inputmode="numeric"></label>
  <label id="r_daW">Cắt lỗ (× ATR)<input id="r_da" type="number" step="any" min="0" inputmode="decimal"></label>
  <label id="r_drW">Chốt lời (× R; 0 = gồng)<input id="r_dr" type="number" step="any" min="0" inputmode="decimal"></label>
 </div></details>
 <datalist id="r_syms"></datalist>
-<div class="row"><button id="r_add">+ Thêm nhắc</button><button class="s" id="r_px0">Lấy giá hiện tại</button></div>
+<div class="row"><button id="r_add">+ Thêm nhắc</button></div>
 <div class="err" id="r_err1"></div>
 </div></details>
 </section>
@@ -2963,7 +2964,7 @@ function donFill(sel){const L=donSets(),v=sel||$b('dset').value||'ref';$b('dset'
 function donMark(){const el=$b('dset');if(!el.querySelector('option[value=""]'))el.insertAdjacentHTML('beforeend','<option value="" disabled>Đã sửa tay</option>');el.value=''}
 function donPut(){const x=donSets().find(z=>z.id==$b('dset').value);if(!x)return;const o=$b('dset').querySelector('option[value=""]');if(o)o.remove();$b('dn').value=x.p.n;$b('dx').value=x.p.x;$b('da').value=x.p.atr;$b('dr').value=x.p.rr}
 /* Từ tab Lọc & tối ưu: mở form thêm nhắc PP6 với bộ thông số và sản phẩm đã chọn */
-window.tlBotDon=(id,sym,tf)=>{$b('typ').value='don';form();donFill(id);if(sym)$b('sym').value=sym;if(tf&&[...$b('tf').options].some(o=>o.value==tf))$b('tf').value=tf;
+window.tlBotDon=(id,sym,tf)=>{$b('typ').value='don';form();donFill(id);if(sym){$b('sym').value=sym;symPx()}if(tf&&[...$b('tf').options].some(o=>o.value==tf))$b('tf').value=tf;
  $b('addD').open=true;if(window.tlShow)tlShow('bot');setTimeout(()=>$b('addD').scrollIntoView({behavior:'smooth',block:'start'}),50)};
 
 /* Đưa các điểm giá mới của một sản phẩm qua mọi nhắc đang bật. cu: lúc bắt đầu khoảng bị bỏ lỡ (nhắc bù) */
@@ -3108,30 +3109,33 @@ function renderAll(){status();if(!R.view)return;renderRules();renderJ();renderLo
 function fillBooks(){const G=window.tlGop,B=G?Object.values(G.books()):[],v=$b('bk').value;
  $b('bk').innerHTML=B.length?B.map(b=>`<option value="${b.id}">${esc(b.name)}${b.prod?' · '+esc(b.prod):''}</option>`).join(''):'<option value="">(chưa có sổ, hãy tạo ở tab Trợ lý gộp lệnh)</option>';
  if(v&&B.some(b=>b.id==v))$b('bk').value=v}
-function guess(){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return;let s=String(b.prod||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s&&!/^[A-Z0-9]{2,}(USDT|USDC|FDUSD|BTC|ETH|BNB)$/.test(s))s+='USDT';$b('sym').value=s}
+function guess(){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return;let s=String(b.prod||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s&&!/^[A-Z0-9]{2,}(USDT|USDC|FDUSD|BTC|ETH|BNB)$/.test(s))s+='USDT';$b('sym').value=s;symPx()}
 const INFO={book:'Nhắc khi phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn.',grid:'Nhắc mỗi khi giá chạm một mắc lưới mới, không cần sổ.',px:'Nhắc khi giá lên tới hoặc xuống tới mức bạn chọn.',don:'Nhắc theo PP6 Donchian (phương pháp có lợi thế rõ nhất khi chạy thử): phá đỉnh kênh → mua; nhắc dời cắt lỗ và nhắc thoát. Nên dùng khung H4 và bộ thông số đã tối ưu.'};
-function form(){const t=$b('typ').value,sh=(id,v)=>{$b(id).hidden=!v};
- sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('tfW',t=='don');for(const k of ['dsW','dsetW','dpD'])sh(k,t=='don');if(t=='don'&&!$b('dn').value)donFill();sh('px0',t=='grid'||t=='px');$b('typInfo').textContent=INFO[t];
+function form(){const t=$b('typ').value,sh=(id,v)=>{$b(id).hidden=!v};for(const b of $b('typS').querySelectorAll('button'))b.classList.toggle('on',b.dataset.t==t);C.lt=t;save();
+ sh('bkW',t=='book');sh('aW',t=='grid');sh('stW',t=='grid');sh('dirW',t=='px');sh('xW',t=='px');sh('rpW',t=='px');sh('tfW',t=='don');for(const k of ['dsetW','dpD'])sh(k,t=='don');if(t=='don'&&!$b('dn').value)donFill();$b('typInfo').textContent=INFO[t];
  if(t=='book'){fillBooks();if(!$b('sym').value)guess()}}
-async function px0(){const s=$b('sym').value.trim().toUpperCase();$b('err1').textContent='';if(!/^[A-Z0-9]{5,20}$/.test(s)){$b('err1').textContent='Hãy nhập mã sản phẩm, ví dụ BTCUSDT.';return}
- try{const j=await getJ('/api/v3/ticker/price?symbol='+s),p=+j.price;$b($b('typ').value=='grid'?'a':'x').value=+p.toPrecision(8)}catch(e){$b('err1').textContent=e.code==400?'Không tìm thấy mã '+s+' trên Binance.':NET}}
+/* Nhập mã xong: hiện giá hiện tại ngay dưới ô sản phẩm */
+let pxT=0,pxG=0;function symPx(){clearTimeout(pxT);const s=$b('sym').value.trim().toUpperCase(),el=$b('symPx');el.textContent='';if(!/^[A-Z0-9]{5,20}$/.test(s))return;const g=++pxG;
+ pxT=setTimeout(async()=>{try{const p=+(await getJ('/api/v3/ticker/price?symbol='+s)).price;if(g===pxG)el.textContent='Giá hiện tại '+pf(p)}catch(e){if(g===pxG)el.textContent=e.code==400?'Không có mã '+s+' trên Binance.':''}},500)}
 async function add(){const t=$b('typ').value,f=parseFloat,s=$b('sym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),er=m=>{$b('err1').textContent=m};er('');
  if(!/^[A-Z0-9]{5,20}$/.test(s))return er('Hãy nhập mã sản phẩm trên Binance, ví dụ BTCUSDT.');
  const r={id:'r'+Date.now(),t,sym:s,on:true,since:Date.now()};
+ $b('add').disabled=true;let now=null,nerr=null;try{now=+(await getJ('/api/v3/ticker/price?symbol='+s)).price}catch(e){nerr=e}$b('add').disabled=false;
+ if(nerr&&nerr.code==400)return er('Không tìm thấy mã '+s+' trên Binance.');
  if(t=='book'){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return er('Chưa có sổ. Hãy tạo sổ ở tab Trợ lý gộp lệnh trước.');
   if(C.rules.some(x=>x.t=='book'&&x.book==b.id&&x.sym==s))return er('Sổ này đã có nhắc với mã '+s+'.');r.book=b.id}
- else if(t=='grid'){r.a=f($b('a').value);r.step=f($b('st').value);if(!(r.a>0))return er('Hãy nhập giá khởi tạo lớn hơn 0.');if(!(r.step>0))return er('Khoảng cách lưới phải lớn hơn 0.')}
+ else if(t=='grid'){r.a=f($b('a').value);if(!$b('a').value.trim()&&now>0)r.a=+now.toPrecision(8);r.step=f($b('st').value);if(!(r.a>0))return er(nerr?'Chưa lấy được giá hiện tại: hãy nhập giá khởi tạo.':'Hãy nhập giá khởi tạo lớn hơn 0.');if(!(r.step>0))return er('Khoảng cách lưới phải lớn hơn 0.')}
  else if(t=='don'){r.tf=$b('tf').value;r.side=$b('ds').value;r.p={n:Math.round(f($b('dn').value)),x:Math.round(f($b('dx').value)),atr:f($b('da').value)||0,rr:f($b('dr').value)||0};r.pos=null;
   if(!(r.p.n>=2&&r.p.n<=500)||!(r.p.x>=1&&r.p.x<=500))return er('Kênh vào phải từ 2 đến 500 nến, kênh thoát từ 1 đến 500 nến.');if(!(r.p.atr>=0)||!(r.p.rr>=0))return er('Hệ số ATR và chốt lời không được âm.');
   if(C.rules.some(x=>x.t=='don'&&x.sym==s&&x.tf==r.tf))return er('Đã có nhắc PP6 cho '+s+' khung '+TFL[r.tf]+'.')}
- else{r.x=f($b('x').value);r.dir=+$b('dir').value;r.rep=$b('rp').value=='1';if(!(r.x>0))return er('Hãy nhập mức giá lớn hơn 0.')}
- $b('add').disabled=true;
- let now=null;try{now=+(await getJ('/api/v3/ticker/price?symbol='+s)).price}catch(e){if(e.code==400){$b('add').disabled=false;return er('Không tìm thấy mã '+s+' trên Binance.')}er('Chưa kiểm tra được mã '+s+' vì không lấy được giá. Nhắc vẫn được thêm, robot sẽ thử lại khi có mạng.')}
- $b('add').disabled=false;
+ else{r.x=f($b('x').value);r.dir=+$b('dir').value;r.rep=$b('rp').value=='1';if(!(r.x>0))return er('Hãy nhập mức giá lớn hơn 0.');
+  /* Tự nhận: mức cao hơn giá hiện tại → chờ giá lên tới; thấp hơn → chờ giá xuống tới */
+  if(!r.dir){if(!(now>0))return er('Chưa lấy được giá hiện tại để biết chiều: hãy chọn “Giá lên tới” hoặc “Giá xuống tới”.');r.dir=r.x>=now?1:-1}}
+ if(nerr)er('Chưa kiểm tra được mã '+s+' vì không lấy được giá. Nhắc vẫn được thêm, robot sẽ thử lại khi có mạng.');
  C.rules.push(r);save();
- if(t=='px'&&now>0&&(r.dir>0?now>=r.x:now<=r.x))er(`Giá hiện tại ${pf(now)} đã ${r.dir>0?'cao hơn':'thấp hơn'} mức ${pf(r.x)}: robot sẽ nhắc ngay khi chạy${r.rep?'':' rồi tự tắt nhắc này'}. Nếu muốn chờ giá đi tới mức, hãy đổi điều kiện.`);
+ if(t=='px'&&now>0&&+$b('dir').value&&(r.dir>0?now>=r.x:now<=r.x))er(`Giá hiện tại ${pf(now)} đã ${r.dir>0?'cao hơn':'thấp hơn'} mức ${pf(r.x)}: robot sẽ nhắc ngay khi chạy${r.rep?'':' rồi tự tắt nhắc này'}. Nếu muốn chờ giá đi tới mức, hãy đổi điều kiện.`);
  if(C.on){if(syms().join(',')!==R.syms)connect();else if(R.px[s])feed(s,[{p:R.px[s],t:Date.now()}])}
- renderAll();if(!C.on&&!$b('err1').textContent)er('Đã thêm nhắc. Bấm “▶ Bật robot” ở đầu tab để bắt đầu theo dõi.')}
+ renderAll();if(!$b('err1').textContent)er((t=='px'?`Đã thêm: nhắc khi giá ${r.dir>0?'lên tới':'xuống tới'} ${pf(r.x)}${now>0?' (hiện '+pf(now)+')':''}. `:t=='grid'?`Đã thêm: lưới ${fmt(r.step,4)}% quanh giá ${pf(r.a)}. `:'Đã thêm nhắc. ')+(C.on?'':'Bấm “▶ Bật robot” ở đầu tab để bắt đầu theo dõi.'))}
 
 /* ===== Sự kiện ===== */
 $b('on').onclick=()=>{$b('err0').textContent='';C.on?stop():start()};
@@ -3143,7 +3147,7 @@ $b('ntf').onchange=async()=>{$b('err0').textContent='';C.ntf=$b('ntf').checked;
   else if(Notification.permission!=='granted'){try{const p=await Notification.requestPermission();if(p!=='granted'){C.ntf=false;$b('ntf').checked=false;$b('err0').textContent='Bạn chưa cho phép thông báo.'}}catch(e){C.ntf=false;$b('ntf').checked=false}}}
  save()};
 $b('rep').onchange=()=>{C.rep=+$b('rep').value;save()};
-$b('typ').onchange=form;$b('dset').onchange=donPut;for(const k of ['dn','dx','da','dr'])$b(k).oninput=donMark;$b('bk').onchange=guess;$b('add').onclick=add;$b('px0').onclick=px0;
+$b('typ').onchange=form;$b('typS').onclick=e=>{const b=e.target.closest('button[data-t]');if(b){$b('typ').value=b.dataset.t;form()}};$b('sym').addEventListener('input',symPx);$b('dset').onchange=donPut;for(const k of ['dn','dx','da','dr'])$b(k).oninput=donMark;$b('bk').onchange=guess;$b('add').onclick=add;
 $b('rules').onclick=e=>{const el=e.target.closest('button[data-a]');if(!el)return;const r=C.rules.find(x=>x.id==el.dataset.i);if(!r)return;const a=el.dataset.a;
  if(a=='del'){if(R.del!==r.id){R.del=r.id;renderRules();return}C.rules=C.rules.filter(x=>x!==r);R.T.delete(r.id);R.del=null}
  else if(a=='tg'){r.on=!r.on;if(r.on){r.since=Date.now();r.armed=true;r.u=r.d=null;r.ck=null;r.ch=null}}
@@ -3191,6 +3195,7 @@ window.tlBotView=v=>{R.view=v;if(v){fillBooks();form();renderAll()}};
 /* Khởi động: nạp cài đặt; nếu lần trước robot đang bật thì chạy tiếp */
 $b('snd').checked=C.snd;$b('wake').checked=C.wake;$b('ntf').checked=C.ntf;$b('rep').value=String(C.rep);$b('tk').value=C.tg.tk;$b('chat').value=C.tg.chat;$b('tgOn').checked=C.tg.on;
 $b('syms').innerHTML=LIVE_SY.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+if(['don','px','grid','book'].includes(C.lt))$b('typ').value=C.lt;
 form();status();if(C.on){connect();wake()}
 })();
 </script>
@@ -3237,7 +3242,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.24';
+const APP_VER='2026-12-02.25';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
