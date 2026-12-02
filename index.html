@@ -47,7 +47,7 @@ canvas{width:100%;height:200px;display:block}
 table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
 th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
 ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
-.err{color:var(--dn);font-size:13px;margin-top:8px}
+.err{color:var(--dn);font-size:13px;margin-top:8px}.err.okm{color:var(--mu)}
 #c1{height:280px}
 .mcard{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--bg)}
 .mcard.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
@@ -239,6 +239,12 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-temp
 .sumS{display:flex;gap:22px;margin-bottom:12px}.sumS div{display:flex;flex-direction:column}.sumS b{font:700 20px/1.2 var(--num)}.sumS span{font-size:11.5px;color:var(--mu)}.sumS .acc{color:var(--ac)}
 .pl{display:flex;flex-direction:column;gap:8px}
 .pc{border:1px solid var(--bd);border-radius:10px;padding:11px 12px;background:var(--bg);cursor:pointer}
+/* Lab · thẻ so sánh kịch bản */
+#cmp{display:grid;gap:8px}.kc{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.kc .kt{font-size:12.5px;color:var(--mu)}.kc .kn{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.kc .kn b{font:600 19px/1.3 var(--num)}.kc .kn span{font-size:12.5px;color:var(--mu)}.kc .kn span.pos{color:var(--up)}.kc .kn span.neg{color:var(--dn)}
+.kc .kg{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.kc .kg div{display:flex;flex-direction:column;min-width:0}
+.kc .kg span{font-size:10.5px;color:var(--mu);letter-spacing:.06em;text-transform:uppercase}.kc .kg b{font:600 13.5px/1.35 var(--num)}
 .pc.fade{opacity:.45}.pc.sel{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
 .pc .t{display:flex;align-items:center;gap:8px;min-width:0}.pc .rk{color:var(--mu);font-size:12.5px;min-width:16px}
 .pc .tag{font-size:11.5px;padding:2px 7px;border-radius:6px;background:#161a20;color:var(--mu);white-space:nowrap}
@@ -325,7 +331,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <section class="card">
 <h2>Nhật ký nhắc</h2>
 <div id="r_log"></div>
-<div class="row"><button class="s sm" id="r_clr">Xóa nhật ký</button></div>
+<div class="row" id="r_clrW" hidden><button class="x sm" id="r_clr">Xóa nhật ký</button></div>
 </section>
 
 <section class="card list">
@@ -493,7 +499,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <section class="card" id="f_sumC" data-lm="tim an">
 <div class="kv"><span>Dữ liệu</span><b id="f_sumD"></b></div>
-<div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop" hidden>Dừng</button><button class="s" id="f_setB">Ẩn thiết lập</button></div>
+<div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop" hidden>Dừng</button><button class="s" id="f_setB" hidden>Ẩn thiết lập</button></div>
 <div class="st" id="f_stat">Bấm “▶ Bắt đầu lọc” để chạy thử <span id="f_nM"></span> phương pháp trên từng sản phẩm.</div>
 <div class="err" id="f_err"></div>
 </section>
@@ -648,7 +654,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <section class="card" id="labSum">
 <div class="kv"><span>Dữ liệu</span><b id="sumData">Chưa có dữ liệu</b></div>
 <div class="kv"><span>Phương pháp</span><b id="sumM"></b></div>
-<div class="btns"><button id="reset">▶ Chạy mô phỏng</button><button class="s" id="setupB">Ẩn thiết lập</button></div>
+<div class="btns"><button id="reset">▶ Chạy mô phỏng</button><button class="s" id="setupB" hidden>Ẩn thiết lập</button></div>
 <div class="err" id="err"></div>
 </section>
 
@@ -694,10 +700,10 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <section class="card">
 <h2>So sánh kịch bản</h2>
-<div class="sc"><table id="cmp"><thead><tr><th>Kịch bản</th><th>Đã chốt</th><th>Thả nổi</th><th>Tổng</th><th>Tổng % vốn</th><th>Lãi / vốn chiếm dụng tối đa</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Vốn chiếm dụng tối đa</th><th>Số lần cắt/bán</th></tr></thead><tbody></tbody></table></div>
+<div id="cmp"></div>
 <p class="cap" id="cmpEmpty">Chưa có kịch bản nào. Chạy mô phỏng rồi bấm “＋ Lưu để so sánh”.</p>
-<div class="row" style="align-items:center"><button class="s" id="clr" style="flex:none">Xóa danh sách</button></div>
-<details class="more"><summary>Giải thích các cột</summary><p class="cap" style="margin-top:6px">“Tổng % vốn” = tổng lãi/lỗ chia vốn. Constant Value Grid lấy theo nguồn vốn; các phương pháp lưới chỉ có khi nhập “Vốn tài khoản”, nếu không sẽ hiện “–”.</p><p class="cap" style="margin-top:6px">“Lãi / vốn chiếm dụng tối đa” = tổng lãi/lỗ chia vốn chiếm dụng tối đa, dùng để so các phương pháp với nhau. Dòng “Chỉ giữ sản phẩm” là % thay đổi giá từ đầu đến cuối, sụt giảm tính theo % giá. Danh sách được lưu trên máy này.</p></details>
+<details class="more"><summary>Giải thích các số</summary><p class="cap" style="margin-top:6px">“% vốn” = tổng lãi/lỗ chia vốn. Constant Value Grid lấy theo nguồn vốn; các phương pháp lưới chỉ có khi nhập “Vốn tài khoản”, nếu không sẽ không hiện.</p><p class="cap" style="margin-top:6px">“Lãi / vốn chiếm dụng” = tổng lãi/lỗ chia vốn chiếm dụng tối đa, dùng để so các phương pháp với nhau. Thẻ “Chỉ giữ sản phẩm” là % thay đổi giá từ đầu đến cuối, sụt giảm tính theo % giá. Danh sách được lưu trên máy này.</p></details>
+<div class="row" id="clrW" hidden><button class="x sm" id="clr" style="flex:none">Xóa danh sách</button></div>
 </section>
 
 <section class="card list">
@@ -1130,7 +1136,11 @@ $('params').addEventListener('click',e=>{if(e.target.closest('#p__def'))presetAp
 $('params').addEventListener('change',e=>{if(e.target.id=='p__set')presetApply(e.target.value);else if($('p__set'))presetFill()});
 function readP(mk){const p={};METHODS[mk||$('method').value].params.forEach(q=>{const v=$('p_'+q.k).value;p[q.k]=q.t=='sel'?v:parseFloat(v)});return p}
 const err=m=>{$('err').textContent=m||''};
-function stop(){clearInterval(timer);timer=null}
+function stop(){clearInterval(timer);timer=null;ctlB()}
+/* Nút điều khiển chỉ hiện khi dùng được: hết dữ liệu (hoặc cháy) thì ẩn ▶ ⏭ và tốc độ; ⏸ chỉ hiện khi đang chạy; ↶ khi còn thao tác */
+function ctlB(){const end=!S||!!S.dead||di>=bars.length,run=!!timer,set=(c,h)=>{$(c).hidden=h;const d=document.querySelector('#dkA [data-c='+c+']');if(d)d.hidden=h};
+ set('play',end||run);set('pause',!run);set('nxt',end);$('spd').closest('label').hidden=end;
+ const u=!acts.length;$('undo').hidden=u;document.querySelectorAll('#dock [data-c=undo]').forEach(b=>b.hidden=u)}
 function reset(){stop();err();
  try{const p=readP(),raw=$('csv').value.trim(),man=$('mode').value=='man';bars=raw?parseData(raw):[];
   let a;
@@ -1153,7 +1163,7 @@ function bar(q){if(!need())return false;
 function play(){if(!need())return;stop();
  /* Tốc độ “Tức thì”: chạy hết dữ liệu còn lại ngay một lần */
  if(+$('spd').value===0){while(di<bars.length&&bar(true));if(S)view();return}
- timer=setInterval(()=>{const b=Math.max(1,Math.ceil(bars.length/3000));let ok=true;for(let j=0;j<b;j++){ok=bar(true);if(!ok)break}if(S)view();if(!ok)stop()},+$('spd').value)}
+ timer=setInterval(()=>{const b=Math.max(1,Math.ceil(bars.length/3000));let ok=true;for(let j=0;j<b;j++){ok=bar(true);if(!ok)break}if(S)view();if(!ok)stop()},+$('spd').value);ctlB()}
 function undo(){if(!need())return;const A=acts.pop();if(!A){err('Không còn thao tác nào để hoàn tác.');return}
  stop();const pts=S.pr.slice(1,S.pr.length-A.n),pcs=S.pc.slice(1),p=S.p,a=S.a;
  S=trackTouch(METHODS[$('method').value].make(p,a));pts.forEach((x,j)=>{S.cb=pcs[j];S.feed(x)});if(A.b)di--;view()}
@@ -1189,7 +1199,7 @@ function dock(){const d=$('dock');if(!d)return;const on=!!S&&!ctlSeen;d.hidden=!
  const net=S.real+S.fl;$('dk_px').textContent='Giá '+fmt(S.x,5)+(man?'':' · nến '+di+'/'+bars.length);$('dk_pl').textContent='Tổng '+fmt(net);$('dk_pl').className=cls(net)}
 if('IntersectionObserver' in window)new IntersectionObserver(E=>{ctlSeen=E[0].isIntersecting;dock()},{threshold:0}).observe($('labCtl'));
 $('dock').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)$(b.dataset.c).click()};
-function view(){$('labCtl').classList.add('on');setTimeout(dock,0);
+function view(){$('labCtl').classList.add('on');setTimeout(dock,0);ctlB();
  const iv=!!S.sold||!!S.noLot,net=S.real+S.fl;
  /* Phương pháp không có ô “Chi phí” (lưới): ước tính phí 0,1% mỗi vòng (0,05% mỗi lần khớp) từ nhật ký giao dịch, không sửa logic phương pháp */
  let fe=null;if(!('cost' in S.p)){fe=S.V?S.V*0.0005:0;for(const e of S.log||[])fe+=(e.q||0)*e.x*0.0005}
@@ -1235,9 +1245,14 @@ function charts(){if(!S)return;
  let lo=Infinity,hi=-Infinity;for(const v of S.pr){if(v<lo)lo=v;if(v>hi)hi=v}const k0=Math.floor((lo-S.a)/S.st),k1=Math.ceil((hi-S.a)/S.st),lv=[];
  if(!S.noLad&&k1-k0<=60)for(let k=k0;k<=k1;k++)lv.push({v:S.a+k*S.st,o:S.lvT?S.lvT(k).on:S.open.has(k)});
  draw($('c1'),[{d:S.pr,c:'--tx'}],S.ev,lv);draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up'}])}
-function renderCmp(){const F=(v,d)=>v==null?'–':fmt(v,d),P=v=>v==null?'–':fmt(v,2)+'%';
- $('cmp').querySelector('tbody').innerHTML=saved.map(s=>{const t=s.real==null?null:s.real+s.fl;return`<tr><td>${s.l}</td><td class="${cls(s.real)}">${F(s.real)}</td><td class="${cls(s.fl)}">${F(s.fl)}</td><td class="${cls(t)}">${F(t)}</td><td class="${cls(s.pc)}">${P(s.pc)}</td><td class="${cls(s.rc)}">${P(s.rc)}</td><td>${s.ddp!=null?fmt(s.ddp,1)+'% giá':F(s.dd)}</td><td>${F(s.maxOpen,0)}</td><td>${F(s.maxNot)}</td><td>${F(s.cyc,0)}</td></tr>`}).join('');
- $('cmpEmpty').hidden=saved.length>0;try{localStorage.setItem('tl_saved',JSON.stringify(saved))}catch(e){}}
+/* So sánh kịch bản: mỗi kịch bản một thẻ (bảng 10 cột không vừa điện thoại); ô không có số thì bỏ qua */
+let clrArm=0;
+function renderCmp(){const P=v=>fmt(v,2)+'%',it=(l,v,c)=>v==null?'':`<div><span>${l}</span><b class="${c||''}">${v}</b></div>`;
+ $('cmp').innerHTML=saved.map(s=>{const t=s.real==null?null:s.real+s.fl,hold=t==null;
+  return`<div class="kc"><div class="kt">${s.l}</div><div class="kn">${hold?`<b class="${cls(s.pc)}">${s.pc==null?'–':P(s.pc)}</b><span>giá đầu → cuối</span>`:`<b class="${cls(t)}">${fmt(t)}</b>${s.pc!=null?`<span class="${cls(s.pc)}">${P(s.pc)} vốn</span>`:''}`}</div><div class="kg">`+
+   (hold?'':it('Đã chốt',fmt(s.real),cls(s.real))+it('Thả nổi',fmt(s.fl),cls(s.fl))+it('Lãi / vốn chiếm dụng',s.rc==null?null:P(s.rc),cls(s.rc)))+
+   it('Sụt giảm tối đa',s.ddp!=null?fmt(s.ddp,1)+'% giá':s.dd==null?null:fmt(s.dd))+it('Lệnh/lô mở tối đa',s.maxOpen==null?null:fmt(s.maxOpen,0))+it('Vốn chiếm dụng tối đa',s.maxNot==null?null:fmt(s.maxNot))+it('Số lần cắt/bán',s.cyc==null?null:fmt(s.cyc,0))+'</div></div>'}).join('');
+ $('cmpEmpty').hidden=saved.length>0;$('clrW').hidden=!saved.length;clrArm=0;$('clr').textContent='Xóa danh sách';try{localStorage.setItem('tl_saved',JSON.stringify(saved))}catch(e){}}
 
 $('method').innerHTML=Object.entries(METHODS).map(([k,v],i)=>`<option value="${k}">PP${i+1}: ${v.name}</option>`).join('');
 /* ----- Đầu trang: tên tab + nhãn phương pháp (tab Lab) ----- */
@@ -1247,7 +1262,8 @@ window.tlHdr=t=>{curTab=t;$('ttl').textContent=TABN[t]||'Trading Lab';const c=$(
  c.textContent=x;c.hidden=!x};
 window.tlHdrRef=()=>tlHdr(curTab);
 /* ----- Tóm tắt thiết lập của Lab ----- */
-function setupShow(on){$('labSetup').hidden=!on;$('setupB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập'}
+/* Nút Ẩn/Sửa thiết lập chỉ hiện từ lần chạy đầu (trước đó ẩn thiết lập chẳng còn gì để xem) */
+function setupShow(on){$('labSetup').hidden=!on;$('setupB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập';if(!on)$('setupB').hidden=false}
 function labSum(){const k=$('method').value,m=METHODS[k];let p={};try{p=readP()}catch(e){}
  $('sumM').textContent=m.name.split(' (')[0]+' · '+(m.lbl?m.lbl(p):'lưới '+p.step+(p.mode=='pct'?'%':''));
  const man=$('mode').value=='man',raw=$('csv').value.trim(),n=S&&bars.length?bars.length:0;
@@ -1311,7 +1327,7 @@ $('save').onclick=()=>{if(!need())return;const p=S.p,au=$('mode').value=='auto',
  if(au&&di>0)addHold(bars.slice(0,di));renderCmp()};
 $('logx').onclick=()=>{if(!need())return;const L=S.log||[];if(!L.length){err('Chưa có giao dịch để xuất.');return}
  const T=$('logcsv');T.hidden=false;T.value=['Bước,Nến,Hành động,Giá,Số lượng,Lãi chốt,Ghi chú'].concat(L.map(e=>[e.i,e.c||'',e.t,e.x,e.q,e.pl??'',e.n||''].map(csvq).join(','))).join('\n');T.focus();T.select()};
-$('clr').onclick=()=>{saved=[];renderCmp()};
+$('clr').onclick=()=>{if(!clrArm){clrArm=1;$('clr').textContent='Bấm lần nữa để xóa hẳn';return}saved=[];renderCmp()};
 addEventListener('resize',()=>{charts();if(S&&!$('res').hidden)spark($('h_sp'),S.eq)});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',charts);
 renumSaved();renderParams();renderCmp();labSum();setupShow(true);
@@ -1458,7 +1474,8 @@ function renderBooks(){const ids=Object.keys(DB.books);
  $('delB').hidden=!ids.length;delArm=0;$('newB').className=ids.length?'s':'';$('delB').textContent='Xóa sổ này';
  const b=B();$('work').hidden=!b;
  if(!b){$('bkInfo').textContent='Chưa có sổ nào. Bấm “+ Sổ mới” để bắt đầu.'+(storeOK?'':' Trình duyệt không cho lưu dữ liệu: sổ sẽ mất khi đóng trang, hãy sao lưu.');renderNotes(null);return}
- const p=b.p;$('bkInfo').innerHTML=`<b>${esc(b.name)}</b> · ${esc(b.prod||'sản phẩm')} · ${MS[b.m].name}<br>Giá khởi tạo ${fmt(b.a,8)} · lưới ${fmt(b.st,8)}${p.mode=='pct'?' ('+fmt(p.step)+'%)':''} · ${b.m=='pp2'?'vốn '+fmt(p.capital,0)+', '+fmt(p.split)+'% sản phẩm':'mỗi lệnh '+fmt(p.qty,8)}${p.max>0?' · tối đa '+p.max+' lệnh':''} · bước khối lượng ${fmt(b.lot,8)} · hàng về T+${b.tn}`+(storeOK?'':'<br><span class="neg">Trình duyệt không cho lưu dữ liệu. Hãy sao lưu trước khi đóng trang.</span>');
+ const p=b.p,mn=MS[b.m].name,dn=(b.prod||'Sổ')+' · '+mn.split(':')[0];/* tên mặc định đã gồm sản phẩm và PP… thì không ghi lại */
+ $('bkInfo').innerHTML=(b.name==dn?`<b>${esc(b.name)}</b> · ${mn.split(': ').slice(1).join(': ')}`:`<b>${esc(b.name)}</b> · ${esc(b.prod||'sản phẩm')} · ${mn}`)+`<br>Giá khởi tạo ${fmt(b.a,8)} · lưới ${fmt(b.st,8)}${p.mode=='pct'?' ('+fmt(p.step)+'%)':''} · ${b.m=='pp2'?'vốn '+fmt(p.capital,0)+', '+fmt(p.split)+'% sản phẩm':'mỗi lệnh '+fmt(p.qty,8)}${p.max>0?' · tối đa '+p.max+' lệnh':''} · bước khối lượng ${fmt(b.lot,8)} · hàng về T+${b.tn}`+(storeOK?'':'<br><span class="neg">Trình duyệt không cho lưu dữ liệu. Hãy sao lưu trước khi đóng trang.</span>');
  renderNotes(b.m);renderAll()}
 function renderNotes(m){$('notesT').textContent=m?'Giả định · '+MS[m].name:'Giả định chung';$('notes').innerHTML=(m?MNOTES[m]:[]).concat(COMMON).map(t=>'<li>'+t+'</li>').join('')}
 
@@ -1552,6 +1569,8 @@ $('bkD').addEventListener('toggle',()=>{if($('bkD').open)$('bkTxt').value=JSON.s
 $('impB').onclick=()=>{err(0);try{const v=JSON.parse($('bkTxt').value);if(!v||!v.books)throw 0;for(const [k,b] of Object.entries(v.books)){if(!b.S||!b.m||!MS[b.m])throw 0;b.undo=b.undo||[];DB.books[k]=b}DB.cur=v.cur&&DB.books[v.cur]?v.cur:Object.keys(DB.books)[0];save();P=null;const b=B();if(b)$('px').value=b.px;renderBooks();err(0,'')}catch(e){err(0,'Không đọc được bản sao lưu. Hãy dán đúng toàn bộ chữ đã sao lưu.')}};
 $('calcB').onclick=()=>calc(parseFloat($('px').value));
 /* Bấm một mắc trong bảng “Lệnh nên đặt sẵn”: điền giá mắc đó và tính lệnh */
+/* Đang chờ xác nhận khớp thì “Xác nhận” là nút chính, “Tính lệnh” thành nút viền (mỗi khung một nút chính) */
+new MutationObserver(()=>{$('calcB').className=$('okB')?'s':''}).observe($('todo'),{childList:true});
 $('lad').onclick=e=>{const r=e.target.closest('.lr[data-y]');if(!r)return;const y=+r.dataset.y;$('px').value=y;calc(y);$('todo').scrollIntoView({behavior:'smooth',block:'center'})};
 $('undoB').onclick=undo;$('chkB').onclick=check;
 $('csvB').onclick=()=>{const b=B();if(!b)return;const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -1873,7 +1892,7 @@ function toLab(r,k){const st=stepFor(r,k),B=r.B,p=params(k,st,B[0].o),q=v=>Strin
 
 /* ----- Sự kiện ----- */
 /* Tóm tắt thiết lập ở đầu tab; bấm lọc thì thu gọn phần thiết lập */
-function setup(on){$('setup').hidden=!on;$('setB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập'}
+function setup(on){$('setup').hidden=!on;$('setB').textContent=on?'Ẩn thiết lập':'Sửa thiết lập';if(!on)$('setB').hidden=false}
 function locSum(){
  const n=F.src=='list'?[...new Set(String(F.list||'').toUpperCase().split(/[\s,;]+/).filter(Boolean))].length:0;
  $('sumD').textContent=(F.src=='list'?'Tự nhập '+n+' mã':'Top '+F.top+' giao dịch nhiều nhất')+' · '+TFN[F.tf]+' · '+F.n+' nến'+(METHODS[F.m]&&METHODS[F.m].lbl?'':' · lưới '+fmt(F.step,4)+'%');
@@ -1957,7 +1976,7 @@ function mode(m){if(!['tim','opt','dm','an'].includes(m))m='tim';U.mode=m;D('tab
  for(const b of D('f_seg').children)b.classList.toggle('on',b.dataset.m==m);keepU();if(window.tlHdrRef)tlHdrRef()}
 D('f_seg').onclick=e=>{const b=e.target.closest('button[data-m]');if(b){mode(b.dataset.m);scrollTo({top:0})}};
 window.tlChips=window.tlChips||{};const chip0=tlChips.loc;
-tlChips.loc=()=>U.mode=='dm'?'Danh mục':U.mode=='opt'?'Tối ưu · '+NM(U.m)+' · '+(U.kind=='all'?'Chung':U.sym.replace(/USDT$/,'')+' '+TFN[U.tf]):(U.mode=='an'?'Phân tích · ':'')+(chip0?chip0():'');
+tlChips.loc=()=>U.mode=='dm'?'Danh mục':U.mode=='opt'?'Tối ưu · '+NM(U.m)+' · '+(U.kind=='all'?'Chung':U.sym.replace(/USDT$/,'')+' '+TFN[U.tf]):U.mode=='an'?'Phân tích · '+(chip0?chip0().split(' · ').pop():''):(chip0?chip0():'');/* Phân tích không theo phương pháp: chỉ ghi khung */
 
 /* ----- Tải nến đã đóng từ Binance (khoảng 6 năm gần nhất) ----- */
 let gen=0;const STOP={};
@@ -3079,7 +3098,8 @@ function renderRk(){const box=$b('rkC'),has=C.rules.some(r=>r.t=='don');box.hidd
 function renderRules(){renderRk();$b('rules').innerHTML=C.rules.length?C.rules.map(ruleHTML).join(''):'<p class="st" style="margin-top:0">Chưa có nhắc nào. Thêm nhắc ở bên dưới.</p>'}
 const lazyRules=()=>{if(R.rr)return;R.rr=setTimeout(()=>{R.rr=0;if(R.view)renderRules()},1000)};
 function renderLog(){if(!R.view)return;const L=C.log.slice(0,50),G=window.tlGop;
- $b('log').innerHTML=L.length?L.map((e,i)=>`<div class="lg"><time>${dt(e.ts)}:${p2(new Date(e.ts).getSeconds())}</time><b>${esc(e.title)}</b><div>${esc(e.body)}</div>${e.book&&G&&G.books()[e.book]?`<button class="s" data-lo="${i}">Mở sổ &amp; tính lệnh</button>`:''}</div>`).join(''):'<p class="cap">Chưa có lần nhắc nào.</p>'}
+ $b('log').innerHTML=L.length?L.map((e,i)=>`<div class="lg"><time>${dt(e.ts)}:${p2(new Date(e.ts).getSeconds())}</time><b>${esc(e.title)}</b><div>${esc(e.body)}</div>${e.book&&G&&G.books()[e.book]?`<button class="s" data-lo="${i}">Mở sổ &amp; tính lệnh</button>`:''}</div>`).join(''):'<p class="cap">Chưa có lần nhắc nào.</p>';
+ $b('clrW').hidden=!C.log.length;R.clr=0;$b('clr').textContent='Xóa nhật ký'}
 /* ===== Nhật ký lệnh PP6: R theo tín hiệu và R thực tế (theo giá khớp bạn điền, sau phí) ===== */
 function jR(j){if(!(j.ef>0&&j.xf>0))return null;let rk=Math.abs(j.ef-j.sl0);if(!((j.ef-j.sl0)*j.d>0))rk=Math.abs(j.e-j.sl0);if(!(rk>0))return null;
  return((j.xf-j.ef)*j.d-(C.jfee/100)*j.ef)/rk}
@@ -3112,7 +3132,7 @@ function form(){const t=$b('typ').value,sh=(id,v)=>{$b(id).hidden=!v};for(const 
 /* Nhập mã xong: hiện giá hiện tại ngay dưới ô sản phẩm */
 let pxT=0,pxG=0;function symPx(){clearTimeout(pxT);const s=$b('sym').value.trim().toUpperCase(),el=$b('symPx');el.textContent='';if(!/^[A-Z0-9]{5,20}$/.test(s))return;const g=++pxG;
  pxT=setTimeout(async()=>{try{const p=+(await getJ('/api/v3/ticker/price?symbol='+s)).price;if(g===pxG)el.textContent='Giá hiện tại '+pf(p)}catch(e){if(g===pxG)el.textContent=e.code==400?'Không có mã '+s+' trên Binance.':''}},500)}
-async function add(){const t=$b('typ').value,f=parseFloat,s=$b('sym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),er=m=>{$b('err1').textContent=m};er('');
+async function add(){const t=$b('typ').value,f=parseFloat,s=$b('sym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),er=(m,ok)=>{$b('err1').textContent=m;$b('err1').classList.toggle('okm',!!ok)};er('');
  if(!/^[A-Z0-9]{5,20}$/.test(s))return er('Hãy nhập mã sản phẩm trên Binance, ví dụ BTCUSDT.');
  const r={id:'r'+Date.now(),t,sym:s,on:true,since:Date.now()};
  $b('add').disabled=true;let now=null,nerr=null;try{now=+(await getJ('/api/v3/ticker/price?symbol='+s)).price}catch(e){nerr=e}$b('add').disabled=false;
@@ -3130,7 +3150,7 @@ async function add(){const t=$b('typ').value,f=parseFloat,s=$b('sym').value.trim
  C.rules.push(r);save();
  if(t=='px'&&now>0&&+$b('dir').value&&(r.dir>0?now>=r.x:now<=r.x))er(`Giá hiện tại ${pf(now)} đã ${r.dir>0?'cao hơn':'thấp hơn'} mức ${pf(r.x)}: robot sẽ nhắc ngay khi chạy${r.rep?'':' rồi tự tắt nhắc này'}. Nếu muốn chờ giá đi tới mức, hãy đổi điều kiện.`);
  if(C.on){if(syms().join(',')!==R.syms)connect();else if(R.px[s])feed(s,[{p:R.px[s],t:Date.now()}])}
- renderAll();if(!$b('err1').textContent)er((t=='px'?`Đã thêm: nhắc khi giá ${r.dir>0?'lên tới':'xuống tới'} ${pf(r.x)}${now>0?' (hiện '+pf(now)+')':''}. `:t=='grid'?`Đã thêm: lưới ${fmt(r.step,4)}% quanh giá ${pf(r.a)}. `:'Đã thêm nhắc. ')+(C.on?'':'Bấm “▶ Bật robot” ở đầu tab để bắt đầu theo dõi.'))}
+ renderAll();if(!$b('err1').textContent)er((t=='px'?`Đã thêm: nhắc khi giá ${r.dir>0?'lên tới':'xuống tới'} ${pf(r.x)}${now>0?' (hiện '+pf(now)+')':''}. `:t=='grid'?`Đã thêm: lưới ${fmt(r.step,4)}% quanh giá ${pf(r.a)}. `:'Đã thêm nhắc. ')+(C.on?'':'Bấm “▶ Bật robot” ở đầu tab để bắt đầu theo dõi.'),1)}
 
 /* ===== Sự kiện ===== */
 $b('on').onclick=()=>{$b('err0').textContent='';C.on?stop():start()};
@@ -3150,7 +3170,7 @@ $b('rules').onclick=e=>{const el=e.target.closest('button[data-a]');if(!el)retur
  else if(a=='np'){const j=r.pos&&C.jr.find(z=>z.id===r.pos.j);if(j&&j.st=='open')j.st='skip';r.pos=null;r.blk=r.ch?r.ch.op:null}
  R.del=null;save();if(C.on&&syms().join(',')!==R.syms)connect();renderAll()};
 $b('log').onclick=e=>{const el=e.target.closest('button[data-lo]');if(!el)return;const x=C.log[+el.dataset.lo];if(x&&x.book)window.tlGop.open(x.book,x.y)};
-$b('clr').onclick=()=>{C.log=[];save();renderLog()};
+$b('clr').onclick=()=>{if(!R.clr){R.clr=1;$b('clr').textContent='Bấm lần nữa để xóa hẳn';return}C.log=[];save();renderLog()};
 /* Nhật ký lệnh PP6: điền giá khớp, không vào lệnh, xóa, phí, CSV */
 $b('j').addEventListener('change',e=>{const el=e.target.closest('input[data-f]'),c=e.target.closest('[data-j]');if(!el||!c)return;const j=C.jr.find(z=>z.id==c.dataset.j);if(!j)return;
  const v=parseFloat(el.value);j[el.dataset.f]=v>0?v:null;save();
@@ -3237,7 +3257,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.26';
+const APP_VER='2026-12-02.27';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
