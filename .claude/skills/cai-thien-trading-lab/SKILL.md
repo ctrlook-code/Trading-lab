@@ -51,3 +51,4 @@ Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, ki�
 - Lọc theo danh sách tên (đồng ổn định…) luôn thiếu mục mới: thêm điều kiện theo dữ liệu (UUSDT, RWUSDUSDT từng lọt vào Tìm kiếm và Phân tích).
 - Chạy thử với thiết lập mặc định của từng phương pháp: thông số khởi động (EMA200 vùng H4) có thể dài hơn dữ liệu mặc định, ra 0 lệnh mà không ai biết vì sao.
 - Đặt class CSS mới thì `grep` trước: trùng tên class cũ (`.gh`) làm tràn ngang.
+- Trần giá trị một lệnh cho Spot ở Danh mục (rủi ro 1%, 6 năm H4, phí 0,1%) không có lợi thế ổn định: trần 25% với 8 sản phẩm lớn +118%/năm so với +101%, nhưng với 8 sản phẩm khác +64% so với +66%; sụt giảm gần như không đổi. Muốn giảm sụt giảm thì hạ rủi ro mỗi lệnh ngang hoặc tốt hơn hạ trần. Luôn thử ở nhóm sản phẩm thứ hai trước khi kết luận.

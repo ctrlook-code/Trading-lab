@@ -3,8 +3,10 @@
 // const q={};M.donch.params.forEach(z=>q[z.k]=z.v);Object.assign(q,{capital:1000,risk:1,cost:0.1});
 // const s=M.donch.make(q,bars[0].o);s.B=bars;feedBars(s,bars);console.log(s.real+s.fl);
 const fs=require('fs');
-function loadMethods(html){const src=fs.readFileSync(html,'utf8'),a=src.indexOf('const LG='),b=src.indexOf('const NO=');
- if(a<0||b<0)throw Error('Không tìm thấy khối METHODS (const LG= … const NO=) trong '+html);
+/* Nạp cả khai báo tối ưu (METHODS[k].opt: grid, ref, slots…) nằm giữa const NO= và const COMMON= */
+function loadMethods(html){
+ const src=fs.readFileSync(html,'utf8'),a=src.indexOf('const LG='),b=src.indexOf('const COMMON=');
+ if(a<0||b<0)throw Error('Không tìm thấy khối METHODS (const LG= … const COMMON=) trong '+html);
  return new Function('fmt','cls','bars',src.slice(a,b)+';return METHODS')(v=>String(v),()=>'',[])}
 /* Đường giá giả định trong nến giống app: nến tăng O→L→H→C, nến giảm O→H→L→C */
 const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
