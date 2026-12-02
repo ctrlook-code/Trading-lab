@@ -107,6 +107,11 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .ovr button{flex:none;min-height:30px;padding:5px 10px;font-size:12.5px;font-weight:600;border-radius:7px;background:transparent;color:var(--mu);border:0;white-space:nowrap}
 .ovr button.on{background:var(--ac);color:#fff}
 .ovr button i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+/* Lab: thanh điều khiển nổi ở đáy màn hình (trên thanh tab) */
+#dock{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:24;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px;padding:8px;background:rgba(16,19,23,.97);border:1px solid var(--bd);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.55)}
+#dock .dk-i{display:flex;justify-content:space-between;gap:10px;font:600 13px/1.3 var(--num);padding:0 4px}#dock .dk-i span{color:var(--mu)}
+#dock .dk-b{display:flex;gap:6px}#dock .dk-b[hidden]{display:none}#dock .dk-b button{flex:1;padding:10px 4px;min-height:44px}
+body:has(#tabLab:not([hidden]) #dock:not([hidden])) main{padding-bottom:calc(84px + 112px + env(safe-area-inset-bottom,0px))}
 /* Lab: nút điều khiển chỉ hiện khi đã có mô phỏng */
 #labCtl:not(.on) .row{display:none}
 /* Lọc & tối ưu: thanh chọn chế độ (mỗi lúc chỉ hiện phần của một chế độ) */
@@ -592,6 +597,10 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="row"><button id="undo" class="s sm">↶ Hoàn tác</button></div>
 </section>
 
+<!-- Thanh điều khiển nổi: hiện khi đã có mô phỏng và khung điều khiển gốc đã cuộn ra khỏi màn hình -->
+<div id="dock" hidden><div class="dk-i"><span id="dk_px"></span><b id="dk_pl"></b></div>
+<div class="dk-b" id="dkA"><button class="s" data-c="play">▶ Tiếp</button><button class="s" data-c="pause">⏸</button><button class="s" data-c="nxt">⏭ 1 nến</button><button class="s" data-c="undo">↶</button></div>
+<div class="dk-b" id="dkM" hidden><button class="s" data-c="dn">▼ Xuống</button><button class="s" data-c="up">▲ Lên</button><button class="s" data-c="undo">↶ Lùi</button></div></div>
 <div id="res" hidden>
 <section class="card">
 <span class="lbl">Tổng lãi/lỗ</span>
@@ -1062,7 +1071,7 @@ function reset(){stop();err();
   if(!(a>0))throw Error('Hãy nhập giá khởi tạo hoặc dữ liệu giá.');
   S=trackTouch(METHODS[$('method').value].make(p,a));acts=[];di=0;
   dataLabel=man?'bấm tay':bars.length+' nến';view()}
- catch(e){S=null;$('labCtl').classList.remove('on');err(e.message)}}
+ catch(e){S=null;$('labCtl').classList.remove('on');dock();err(e.message)}}
 function need(){if(!S){err('Hãy bấm “▶ Chạy mô phỏng” trước.');return false}err();return true}
 const deadMsg=()=>'Tài khoản cháy: tổng lãi/lỗ đã làm vốn tài khoản '+fmt(S.p.cap)+' về 0'+(S.dead.c?' ở nến '+S.dead.c:'')+' (giá '+fmt(S.dead.x,5)+'). Mô phỏng dừng tại đây. Hãy giảm số lượng mỗi lệnh, giới hạn số lệnh mở hoặc tăng vốn.';
 function move(d){if(!need())return;if(S.dead){err(deadMsg());return}
@@ -1106,7 +1115,13 @@ function addHold(B){const k='hold|'+B.length+'|'+B[0].o+'|'+B[B.length-1].c;if(s
  const a=B[0].o;let pk=a,dd=0;for(const b of B)for(const x of PTS(b)){if(x>pk)pk=x;dd=Math.max(dd,(pk-x)/pk*100)}const r=(B[B.length-1].c/a-1)*100;
  saved.push({k,l:'Chỉ giữ sản phẩm (mua ở giá đầu, giữ đến cuối) · '+B.length+' nến',ddp:dd,pc:r,rc:r})}
 /* ===== Hiển thị ===== */
-function view(){$('labCtl').classList.add('on');
+/* Thanh điều khiển nổi: chỉ hiện khi đã có mô phỏng và khung điều khiển gốc không nằm trên màn hình */
+let ctlSeen=true;
+function dock(){const d=$('dock');if(!d)return;const on=!!S&&!ctlSeen;d.hidden=!on;if(!on)return;const man=$('mode').value=='man';$('dkA').hidden=man;$('dkM').hidden=!man;
+ const net=S.real+S.fl;$('dk_px').textContent='Giá '+fmt(S.x,5)+(man?'':' · nến '+di+'/'+bars.length);$('dk_pl').textContent='Tổng '+fmt(net);$('dk_pl').className=cls(net)}
+if('IntersectionObserver' in window)new IntersectionObserver(E=>{ctlSeen=E[0].isIntersecting;dock()},{threshold:0}).observe($('labCtl'));
+$('dock').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)$(b.dataset.c).click()};
+function view(){$('labCtl').classList.add('on');setTimeout(dock,0);
  const iv=!!S.sold||!!S.noLot,net=S.real+S.fl;
  /* Phương pháp không có ô “Chi phí” (lưới): ước tính phí 0,1% mỗi vòng (0,05% mỗi lần khớp) từ nhật ký giao dịch, không sửa logic phương pháp */
  let fe=null;if(!('cost' in S.p)){fe=S.V?S.V*0.0005:0;for(const e of S.log||[])fe+=(e.q||0)*e.x*0.0005}
@@ -1194,9 +1209,9 @@ function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs
  spark($('h_sp'),S.eq)}
 function renderM(){const m=METHODS[$('method').value];renderNotes();
  $('minfo').innerHTML='<b>PP'+NO($('method').value)+': '+m.name+'</b><small>'+m.tag+'</small><p>'+m.desc+'</p>'+(m.warn?'<p class="wn">⚠ '+m.warn+'</p>':'')}
-$('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('labCtl').classList.remove('on');$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum()};
+$('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('labCtl').classList.remove('on');dock();$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum()};
 curM=$('method').value;renderM();labSum();
-$('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('labCtl').classList.remove('on');$('stat').textContent='Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.';labSum()};
+$('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('labCtl').classList.remove('on');dock();$('stat').textContent='Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.';labSum()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('csv').value=r.result;window.tlSrc=null;window.tlSrcFrom=null;labSum()};r.readAsText(f)};
 /* Nút chính: đặt lại với thông số đang chọn rồi chạy (chế độ tự động); thu gọn phần thiết lập */
 $('reset').onclick=async()=>{const b=$('reset');if(b.disabled)return;
@@ -1204,6 +1219,7 @@ $('reset').onclick=async()=>{const b=$('reset');if(b.disabled)return;
  if($('mode').value=='auto'&&window.tlLabLoad){const raw=$('csv').value.trim();
   if(!raw||(window.tlSrcFrom=='lab'&&window.tlLabKey()!==window.tlLoadedKey)){const t=b.textContent;b.disabled=true;b.textContent='Đang tải dữ liệu…';let ok=false;
    try{ok=await tlLabLoad()}finally{b.disabled=false;b.textContent=t}if(!ok)return}}
+ if($('mode').value=='man')$('d_lad').open=true;
  reset();labSum();if(!S)return;setupShow(false);if($('mode').value=='auto')play();scrollTo({top:0,behavior:'smooth'})};
 $('setupB').onclick=()=>setupShow($('labSetup').hidden);
 $('csv').addEventListener('input',()=>{window.tlSrc=null;window.tlSrcFrom=null;labSum()});$('params').addEventListener('input',labSum);
@@ -2934,7 +2950,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.12';
+const APP_VER='2026-12-02.13';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
