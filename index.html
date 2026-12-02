@@ -1832,8 +1832,10 @@ fill();
 (()=>{
 const $=id=>document.getElementById('o_'+id),D=id=>document.getElementById(id);
 const REST=['https://data-api.binance.vision','https://api.binance.com'];
-const TFN={'1h':'H1','4h':'H4','1d':'D1'},TFMS={'1h':36e5,'4h':144e5,'1d':864e5};
-const DAY=864e5,YR=365.25*DAY,SPAN=6*YR,TEST=YR,STALE=7*DAY,MAXL=30,MAXR=12;
+const TFN={'15m':'M15','1h':'H1','4h':'H4','1d':'D1'},TFMS={'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
+/* Kiểm tra độ nhạy: khung chi tiết hơn dùng làm đường đi trong nến, và khoảng thời gian kiểm tra (gần nhất) */
+const FINER={'1d':'4h','4h':'1h','1h':'15m'};
+const DAY=864e5,YR=365.25*DAY,SPAN=6*YR,TEST=YR,STALE=7*DAY,MAXL=30,MAXR=12,SENS=182*DAY;
 const NET='Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng.';
 const DEF_LIST='BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT, AVAXUSDT, DOTUSDT, LTCUSDT, TRXUSDT';
 const KEYS=Object.keys(METHODS),NM=k=>'PP'+(KEYS.indexOf(k)+1),SN=k=>NM(k)+': '+METHODS[k].name.split(' (')[0];
@@ -1867,7 +1869,7 @@ tlChips.loc=()=>U.mode=='opt'?'Tối ưu · '+NM(U.m)+' · '+(U.kind=='all'?'Chu
 let gen=0;const STOP={};
 async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});
   if(!r.ok){const t=await r.text().catch(()=>'');throw Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':''))}return await r.json()}catch(x){e=x}}throw e}
-async function candles(sym,tf,g,on){const now=Date.now(),ms=TFMS[tf];let s=now-SPAN,out=[];
+async function candles(sym,tf,g,on,span=SPAN){const now=Date.now(),ms=TFMS[tf];let s=now-span,out=[];
  while(s<now){const k=await getJ(`/api/v3/klines?symbol=${sym}&interval=${tf}&startTime=${Math.floor(s)}&limit=1000`);if(g!==gen)throw STOP;
   if(!k.length)break;for(const r of k)if(r[6]<now)out.push({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]});
   s=k[k.length-1][0]+ms;if(on)on(out.length);if(k.length<1000)break}
@@ -1884,39 +1886,39 @@ function defP(k){const m=METHODS[k],o=m.opt,d={};if(o.def)return{...o.def};m.par
 
 /* ----- Chạy thử một bộ thông số trên một ô (sản phẩm · khung), đúng như Lab mô phỏng ----- */
 const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
-function sim(k,p,B,tS){const m=METHODS[k],q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,m.opt.fix,p);
+function sim(k,p,B,tS,pt){const m=METHODS[k],q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,m.opt.fix,p);
  const s=m.make(q,B[0].o);s.B=B;const cap=q.capital||10000;
  let pk=cap,dI=0,eS=null,pk2=0,dO=0,nI=0,prev=cap,y=new Date(B[0].t).getUTCFullYear(),ey=cap;const yr={};
  for(let i=0;i<B.length;i++){const b=B[i],yy=new Date(b.t).getUTCFullYear();
   if(yy!==y){yr[y]=prev/ey-1;ey=prev;y=yy}
   if(b.t>=tS&&eS==null){eS=prev;pk2=prev;nI=s.cyc||0}
-  s.cb=i+1;for(const v of PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);
+  s.cb=i+1;for(const v of (pt&&pt(b))||PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);
   const e=cap+s.real+s.fl;if(eS==null){pk=Math.max(pk,e);dI=Math.max(dI,1-e/pk)}else{pk2=Math.max(pk2,e);dO=Math.max(dO,1-e/pk2)}prev=e}
  yr[y]=prev/ey-1;
  const yI=(tS-B[0].t)/YR,cI=eS>0?Math.pow(eS/cap,1/yI)-1:-1;
- return{cI,dI,rO:eS>0?prev/eS-1:-1,dO,nI,sc:cI/Math.max(dI,0.05),yr}}
+ return{cI,dI,rO:eS>0?prev/eS-1:-1,dO,nI,nT:s.cyc||0,sc:cI/Math.max(dI,0.05),yr}}
 /* Lưới: chạy theo từng chu kỳ opt.win ngày, mỗi chu kỳ dựng lưới mới tại giá mở đầu chu kỳ (lưới đặt theo % giá lúc dựng nên không chạy liền nhiều năm được).
    Mốc chu kỳ tính từ tS: chu kỳ bắt đầu từ tS trở đi là phần kiểm tra. Có chi phí opt.cost mỗi vòng (một nửa mỗi lần khớp).
    Một lần chạy cho mọi mức vốn fs: tài khoản (vốn chuẩn hóa = 1) = 1 + lãi/lỗ của lệnh trị giá 1 tiền mặt × f ÷ số lệnh tối đa.
    Tài khoản về 0 trong chu kỳ là cháy (chu kỳ đó mất hết vốn). */
-function simW(k,p,B,tS,fs){const m=METHODS[k],o=m.opt,W=o.win*DAY,q0={};m.params.forEach(z=>{q0[z.k]=z.v});Object.assign(q0,o.fix,p);
+function simW(k,p,B,tS,fs,pt){const m=METHODS[k],o=m.opt,W=o.win*DAY,q0={};m.params.forEach(z=>{q0[z.k]=z.v});Object.assign(q0,o.fix,p);
  const sl=o.scale?o.slots(p):0,cf=(o.cost||0)/200,nF=fs.length,ms=B.length>1?B[1].t-B[0].t:DAY,WS=fs.map(()=>[]);let i=0;
  while(i<B.length){const w=Math.floor((B[i].t-tS)/W),t0=B[i].t;let j=i;while(j<B.length&&Math.floor((B[j].t-tS)/W)===w)j++;
   const a=B[i].o,q={...q0};if(o.scale)q.qty=1/a;
-  const st=fs.map(()=>({pk:1,dd:0,dead:0,e:1}));let n=0,bad=false;
+  const st=fs.map(()=>({pk:1,dd:0,dead:0,e:1}));let n=0,mx=0,bad=false;
   try{const s=m.make(q,a);let nl=0,fee=s.V?s.V*cf:0;const base=o.scale?1:(q.capital||10000);
    for(let t=i;t<j;t++){const b=B[t];s.cb=t-i+1;
-    for(const v of PTS(b)){if(Math.abs(v-s.x)>1e-12)s.feed(v);const L=s.log;if(L)for(;nl<L.length;nl++)fee+=(L[nl].q||0)*L[nl].x*cf;
+    for(const v of (pt&&pt(b))||PTS(b)){if(Math.abs(v-s.x)>1e-12)s.feed(v);const L=s.log;if(L)for(;nl<L.length;nl++)fee+=(L[nl].q||0)*L[nl].x*cf;
      const u=s.real+s.fl-fee;
      for(let z=0;z<nF;z++){const S=st[z];if(S.dead)continue;const e=o.scale?1+u*fs[z]/sl:1+u/base;
       if(e<=0){S.dead=1;S.e=0;S.dd=1;continue}S.e=e;if(e>S.pk)S.pk=e;else{const d=1-e/S.pk;if(d>S.dd)S.dd=d}}}}
-   n=s.cyc||0}catch(e){bad=true}
-  for(let z=0;z<nF;z++)WS[z].push({w,y:new Date(t0).getUTCFullYear(),d:(B[j-1].t+ms-t0)/YR,r:bad?-1:st[z].e-1,dd:bad?1:st[z].dd,b:bad?1:st[z].dead,n});
+   n=s.cyc||0;mx=s.maxNot||0}catch(e){bad=true}
+  for(let z=0;z<nF;z++)WS[z].push({w,y:new Date(t0).getUTCFullYear(),d:(B[j-1].t+ms-t0)/YR,r:bad?-1:st[z].e-1,dd:bad?1:st[z].dd,b:bad?1:st[z].dead,n,m:mx});
   i=j}
  return WS.map(L=>{const I=L.filter(x=>x.w<0),O=L.filter(x=>x.w>=0),pr=A=>A.reduce((a,x)=>a*(1+x.r),1),yI=I.reduce((a,x)=>a+x.d,0);
   const gI=pr(I),cI=yI>0&&gI>0?Math.pow(gI,1/yI)-1:-1,dI=Math.max(0,...I.map(x=>x.dd)),yr={};
   for(const x of L)yr[x.y]=(1+(yr[x.y]??0))*(1+x.r)-1;
-  return{cI,dI,rO:pr(O)-1,dO:Math.max(0,...O.map(x=>x.dd)),nI:I.reduce((a,x)=>a+x.n,0),bI:I.reduce((a,x)=>a+x.b,0),bO:O.reduce((a,x)=>a+x.b,0),sc:cI/Math.max(dI,0.05),yr}})}
+  return{cI,dI,rO:pr(O)-1,dO:Math.max(0,...O.map(x=>x.dd)),nI:I.reduce((a,x)=>a+x.n,0),bI:I.reduce((a,x)=>a+x.b,0),bO:O.reduce((a,x)=>a+x.b,0),mO:Math.max(0,...O.map(x=>x.m)),sc:cI/Math.max(dI,0.05),yr}})}
 
 /* ----- Tính bộ thông số tốt nhất ----- */
 const msg=t=>{$('stat').textContent=t};
@@ -1935,7 +1937,7 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
     if(e instanceof TypeError)throw Error('Không tải được dữ liệu. '+NET);skip.push(sym+' '+TFN[tf]+' (lỗi tải: '+e.message+')');continue}
    /* Cần ít nhất 1 năm trong mẫu và đủ 12 tháng kiểm tra */
    if(!B.length||B[0].t>tS-YR||B[B.length-1].t<tS+TEST*0.9){skip.push(sym+' '+TFN[tf]+' (chưa đủ 2 năm dữ liệu)');continue}
-   C.push({sym,tf,B})}
+   C.push({sym,tf,B});MEM[sym+'|'+tf]=B}
   if(!C.length)throw Error('Không có sản phẩm nào đủ dữ liệu (cần ít nhất 2 năm).'+(skip.length?' Bỏ qua: '+skip.join('; ')+'.':''));
   /* 2) Chạy thử mọi bộ thông số trên mọi ô */
   const{ks,L}=grid(k),N=L.length,X=L.map(()=>[]),o=m.opt,sk=o.scale;
@@ -1963,8 +1965,41 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
   R.cand=cand;R.best=cand.reduce((b,i)=>sm[i]>sm[b]?i:b,cand[0]);R.sel=R.best;
   R.key=keyOf(k,R);RES[R.key]=R;keepR();U.cur=R.key;keepU();LK={};
   msg(`Xong: ${N} bộ thông số × ${C.length} ô trong ${R.sec<60?R.sec+' giây':Math.round(R.sec/60)+' phút'}.`+(skip.length?' Bỏ qua: '+skip.join('; ')+'.':''));
-  savedOpts();show();$('resC').scrollIntoView({behavior:'smooth',block:'start'})}
- catch(e){if(e===STOP){msg('Đã dừng.');}else{msg('');$('err').textContent=e.message}}
+  savedOpts();show();$('resC').scrollIntoView({behavior:'smooth',block:'start'});
+  const done=$('stat').textContent;try{const z=await sensRun(R,R.best,g);msg(done+(z?` Độ nhạy với đường đi trong nến: ${SL[z.lvl]}.`:''));show()}catch(e){if(e===STOP)throw e;msg(done+' Không kiểm tra được độ nhạy: '+e.message)}}
+ catch(e){if(e===STOP){msg('Đã dừng.');}else{msg('');$('err').textContent=(e instanceof TypeError?'Không tải được dữ liệu. '+NET:e.message)}}
+ finally{if(g===gen)$('run').disabled=false}}
+/* ----- Kiểm tra độ nhạy với đường đi của giá trong nến -----
+   Nến chỉ cho biết giá mở, cao, thấp, đóng; app giả định giá đi O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm).
+   Chạy lại đúng bộ thông số trên đúng các nến đó, nhưng trong 6 tháng gần nhất thay đường đi giả định bằng đường đi
+   lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Kết quả lệch nhiều nghĩa là phụ thuộc vào thứ nến không ghi lại. */
+const MEM={};
+async function getB(sym,tf,span,g){const k=sym+'|'+tf,B=MEM[k];if(B&&B.length&&B[0].t<=Date.now()-span+TFMS[tf]*2)return B;
+ const N=await candles(sym,tf,g,null,span);MEM[k]=N;return N}
+/* Bản đồ: thời điểm mở nến thô → chuỗi điểm giá lấy từ các nến chi tiết nằm trong nến đó */
+function pathOf(F,tf){const ms=TFMS[tf],M=new Map();for(const f of F){const t=Math.floor(f.t/ms)*ms;let a=M.get(t);if(!a)M.set(t,a=[]);a.push(...PTS(f))}return b=>M.get(b.t)}
+const SL=['Ổn định','Hơi nhạy','Rất nhạy'];
+async function sensRun(R,i,g){const k=R.k,o=METHODS[k].opt,p=R.P[i],t0=Math.floor((Date.now()-SENS)/DAY)*DAY,out=[];
+ const cells=R.cells.map(c=>{const[sym,T]=c.split(' ');return{sym,tf:Object.keys(TFN).find(x=>TFN[x]==T)}}).filter(c=>FINER[c.tf]);if(!cells.length)return null;
+ let j=0;for(const c of cells){j++;msg(`Đang kiểm tra độ nhạy ${c.sym} ${TFN[c.tf]} ↔ ${TFN[FINER[c.tf]]} (${j}/${cells.length})…`);
+  let B,F;try{B=await getB(c.sym,c.tf,SENS+400*TFMS[c.tf],g);F=await getB(c.sym,FINER[c.tf],SENS,g)}catch(e){if(e===STOP)throw e;continue}
+  if(g!==gen)throw STOP;const pt=pathOf(F.filter(b=>b.t>=t0),c.tf);if(!B.length||!F.length)continue;
+  let a,b;
+  if(o.win){const Bs=B.filter(x=>x.t>=t0),p0={...p};if(o.scale)delete p0[o.scale];const fs=o.scale?[p[o.scale]]:[null];
+   a=simW(k,p0,Bs,t0,fs)[0];b=simW(k,p0,Bs,t0,fs,pt)[0];a={r:a.rO,d:a.dO,x:a.bO,m:a.mO};b={r:b.rO,d:b.dO,x:b.bO,m:b.mO}}
+  else{a=sim(k,p,B,t0);b=sim(k,p,B,t0,pt);a={r:a.rO,d:a.dO,x:a.nT-a.nI};b={r:b.rO,d:b.dO,x:b.nT-b.nI}}
+  /* Mức lệch: chênh lãi/lỗ so với ngưỡng max(3 điểm %, 25% kết quả thô); số lệnh hoặc số lần cháy lệch nhiều cũng tính */
+  const tol=Math.max(0.03,0.25*Math.abs(a.r)),df=Math.abs(b.r-a.r);let lv=df<=tol?0:df<=2*tol?1:2;
+  /* Lưới: số lần cháy khác đi, hoặc vị thế tối đa phình ra khi nến chi tiết hơn (lệnh dồn theo số lần giá lắc qua lại) */
+  const mr=o.win?(b.m+1e-9)/(a.m+1e-9):1;
+  if(o.win){if(a.x!==b.x||mr>=1.5)lv=2;else if(mr>=1.2)lv=Math.max(lv,1)}else if(Math.abs(b.x-a.x)>Math.max(2,0.3*a.x))lv=Math.max(lv,1);
+  out.push({c:c.sym+' '+TFN[c.tf],f:TFN[FINER[c.tf]],rc:r3(a.r),rf:r3(b.r),xc:a.x,xf:b.x,mr:o.win?r3(mr):null,lv});await tick()}
+ if(!out.length)return null;
+ const n2=out.filter(z=>z.lv==2).length,n1=out.filter(z=>z.lv>=1).length,lvl=n2>=Math.max(1,out.length*0.3)?2:n1>=Math.max(1,out.length*0.3)?1:0;
+ R.sens={i,at:Date.now(),t0,lvl,md:r3(med(out.map(z=>Math.abs(z.rf-z.rc)))),mrx:r3(Math.max(0,...out.map(z=>z.mr||0))),cells:out};keepR();return R.sens}
+async function sensBtn(){const R=RES[U.cur];if(!R)return;const i=pick(R),g=++gen;$('run').disabled=true;$('err').textContent='';
+ try{const z=await sensRun(R,i,g);msg(z?`Đã kiểm tra độ nhạy: ${SL[z.lvl]}.`:'Không kiểm tra được độ nhạy (khung này không có khung chi tiết hơn, hoặc không tải được dữ liệu).');show()}
+ catch(e){if(e===STOP)msg('Đã dừng.');else $('err').textContent=(e instanceof TypeError?'Không tải được dữ liệu. '+NET:e.message)}
  finally{if(g===gen)$('run').disabled=false}}
 const keyOf=(k,R)=>R.kind=='one'?`${k}|one|${R.sym}|${R.tf}`:`${k}|all|${[...R.syms].sort().join(',')}`;
 /* Kết quả Chung mới nhất của phương pháp (dùng để kiểm soát cách Riêng và làm bộ so sánh) */
@@ -1979,7 +2014,7 @@ function pick(R){NONE=false;const locked=Object.keys(LK).filter(q=>q!=='__dd'),d
  if(!c.length){NONE=true;return R.best}return c.reduce((b,i)=>R.sm[i]>R.sm[b]?i:b,c[0])}
 const parL=(k,p)=>{const o=METHODS[k].opt;return Object.keys(o.grid).map(q=>o.lbl[q]+' '+o.fv[q](p[q])).join(' · ')};
 /* Độ tin cậy: đủ lệnh; có lãi ở phần kiểm tra; ở phần kiểm tra không thua các bộ so sánh; nằm trong vùng ổn định */
-function rel(R,i,cmp){let s=0;const burn=(R.bI?R.bI[i]:0)+(R.bO?R.bO[i]:0);const nT=R.nI[i];if(nT>=(R.cells.length>1?150:60))s++;if(R.rO[i]>0)s++;if(cmp.every(([,j])=>R.rO[i]>=R.rO[j]))s++;if(R.raw[i]>0&&R.sm[i]>=0.7*R.raw[i])s++;if(burn>0)s=Math.min(s,1);
+function rel(R,i,cmp){let s=0;const burn=(R.bI?R.bI[i]:0)+(R.bO?R.bO[i]:0);const nT=R.nI[i];if(nT>=(R.cells.length>1?150:60))s++;if(R.rO[i]>0)s++;if(cmp.every(([,j])=>R.rO[i]>=R.rO[j]))s++;if(R.raw[i]>0&&R.sm[i]>=0.7*R.raw[i])s++;if(burn>0)s=Math.min(s,1);const z=R.sens&&R.sens.i===i?R.sens:null;if(z&&z.lvl==2)s=Math.min(s,1);else if(z&&z.lvl==1)s=Math.max(0,s-1);
  return{s,t:['Thấp','Thấp','Trung bình','Khá','Cao'][s],d:'●'.repeat(s)+'○'.repeat(4-s)}}
 function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||!METHODS[R.k].opt){C.hidden=true;return}C.hidden=false;
  const k=R.k,o=METHODS[k].opt,i=pick(R),p=R.P[i],iD=findP(R,defP(k)),one=R.kind=='one';
@@ -1992,6 +2027,7 @@ function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||
  let vd='',vc='wn';
  const burn=(R.bI?R.bI[i]:0)+(R.bO?R.bO[i]:0);
  if(NONE)vd='Không có bộ nào thỏa các điều kiện đã khóa; đang hiện bộ đề xuất. Hãy nới bớt khóa.';
+ else if(R.sens&&R.sens.i===i&&R.sens.lvl==2)vd=`Kết quả phụ thuộc mạnh vào đường đi của giá bên trong nến (khi dùng nến chi tiết hơn, kết quả 6 tháng gần nhất lệch trung vị ${fmt(R.sens.md*100,1)} điểm %${R.sens.mrx>=1.5?', vị thế tối đa phình ra '+fmt(R.sens.mrx,1)+' lần':''}). Số liệu của bộ này kém tin cậy.`;
  else if(burn>0)vd=`Có ${burn} chu kỳ cháy tài khoản (về 0) với bộ này. Giảm “Vốn dùng khi đủ lệnh”, dùng lưới thưa hơn, hoặc khóa “Sụt giảm chấp nhận” để chỉ xem các bộ không cháy.`;
  else if(!(R.cI[i]>0))vd='Bộ này không có lãi trong mẫu. Với phương pháp và dữ liệu đã chọn, không nên dùng.';
  else if(cmp.length){const lose=cmp.filter(([,j])=>R.rO[j]>R.rO[i]).sort((a,b)=>R.rO[b[1]]-R.rO[a[1]]),txt=L=>L.map(([n,j])=>n+' ('+pc(R.rO[j])+')').join(' và ');
@@ -2010,6 +2046,7 @@ function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||
 ${o.win?`<div><span>Chu kỳ cháy tài khoản</span><b class="${burn?'neg':''}">${burn}</b><small>trong mẫu ${R.bI[i]} · kiểm tra ${R.bO[i]}</small></div>`:`<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div>`}</div>
 ${o.win?`<div class="grid" style="margin-top:10px"><label>Vốn của bạn (tiền mặt)<input id="o_cap" type="number" step="any" inputmode="decimal" value="${esc(U.capIn)}"></label>${o.scale?'<label>Mỗi lệnh (tiền mặt)<input id="o_ord" type="number" step="any" inputmode="decimal"></label>':''}</div><p class="cap" id="o_capC" style="margin-top:6px"></p>`:''}
 ${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
+${sensH(R,i)}
 <div class="row"><button id="o_lab">Áp vào Lab</button><button class="s" id="o_again">Tính lại</button></div>
 <p class="cap" style="margin-top:10px">Tính lúc ${dtm(R.at)} · dữ liệu ${dd(R.from)} → ${dd(R.to)} · kiểm tra từ ${dd(R.tS)} · ${R.P.length} bộ × ${R.cells.length} ô${R.ctl?' · đã kiểm soát theo kết quả Chung':one?' · chưa có kết quả Chung để kiểm soát':''}${R.skip&&R.skip.length?' · bỏ qua '+R.skip.length+' ô thiếu dữ liệu':''}</p>
 <details class="more" id="o_dLk"${locked?' open':''}><summary>Chỉnh thông số (khóa / tự động)</summary><div style="margin-top:8px"><div class="lk">${R.ks.map(sel).join('')}${selDD}</div>
@@ -2022,6 +2059,12 @@ ${one?'':`<details class="more"><summary>Từng ô · kiểm tra 12 tháng</summ
  if(locked&&R.sel!==i){R.sel=i;keepR();savedOpts()}
  if(o.win)capCalc(R,p,'cap');
  if(window.tlHdrRef)tlHdrRef()}
+/* Dòng độ nhạy: mức, giải thích ngắn, bảng từng ô; bộ đang hiện chưa kiểm tra thì có nút kiểm tra */
+function sensH(R,i){const z=R.sens&&R.sens.i===i?R.sens:null,cl=['pos','wn','neg'];
+ if(!z)return`<div class="verd" style="color:var(--mu)">Độ nhạy với đường đi của giá trong nến: chưa kiểm tra cho bộ này. <button class="s" id="o_sens" style="padding:6px 10px;margin-top:6px">Kiểm tra độ nhạy</button></div>`;
+ return`<details class="more"><summary>Độ nhạy với đường đi trong nến: <b class="${cl[z.lvl]}">${SL[z.lvl]}</b> · lệch trung vị ${fmt(z.md*100,1)} điểm %</summary><div style="margin-top:8px">
+<p class="cap">6 tháng gần nhất (từ ${dd(z.t0)}), cùng bộ thông số và cùng các nến, chỉ thay đường đi giả định trong nến bằng đường đi từ nến nhỏ hơn. Ổn định: kết quả gần như không đổi, đáng tin. Rất nhạy: kết quả phụ thuộc vào thứ nến không ghi lại.${METHODS[R.k].opt.win?' Với lưới, “× vị thế” là vị thế tối đa khi dùng nến chi tiết so với nến thô; phình ra từ 1,5 lần là Rất nhạy.':''}</p>
+<div class="sc"><table><tr><th>Ô</th><th>Nến thô</th><th>Chi tiết</th><th>${METHODS[R.k].opt.win?'Cháy · vị thế':'Số lệnh'}</th><th>Mức</th></tr>${z.cells.map(c=>`<tr><td>${esc(c.c)} ↔ ${c.f}</td><td class="${cls(c.rc)}">${pc(c.rc,1)}</td><td class="${cls(c.rf)}">${pc(c.rf,1)}</td><td>${c.xc} → ${c.xf}${c.mr!=null?' · ×'+fmt(c.mr,2):''}</td><td class="${cl[c.lv]}">${SL[c.lv]}</td></tr>`).join('')}</table></div></div></details>`}
 /* Máy tính vốn cho lưới: vốn ↔ mỗi lệnh theo “vốn dùng khi đủ lệnh” và số lệnh tối đa */
 function capCalc(R,p,src){const o=METHODS[R.k].opt,ci=$('cap'),oi=$('ord'),cp=$('capC');if(!ci||!cp)return;
  if(!o.scale){const C=parseFloat(ci.value);U.capIn=ci.value;keepU();
@@ -2036,6 +2079,7 @@ $('resC').addEventListener('change',e=>{const s=e.target.closest('select[data-q]
  if(s.value==='')delete LK[q];else LK[q]=q=='__dd'?+s.value:METHODS[R.k].opt.grid[q].find(v=>String(v)===s.value);if(!Object.keys(LK).length&&R){R.sel=R.best;keepR();savedOpts()}show()});
 $('resC').addEventListener('click',e=>{const R=RES[U.cur];if(!R)return;
  if(e.target.closest('#o_lab'))return toLab(R);
+ if(e.target.closest('#o_sens'))return sensBtn();
  if(e.target.closest('#o_again')){restore(R);run();return}
  if(e.target.closest('#o_unlk')){LK={};R.sel=R.best;keepR();savedOpts();show();return}
  const tr=e.target.closest('tr[data-j]');if(tr){const p=R.P[+tr.dataset.j];LK={};R.ks.forEach(q=>{LK[q]=p[q]});show();$('dLk').open=true}});
@@ -2100,7 +2144,8 @@ $('notes').innerHTML=['Dữ liệu: khoảng 6 năm nến đã đóng gần nh�
  'Riêng: một sản phẩm, một khung. Tối ưu riêng dễ khớp quá mức vì một sản phẩm có ít lệnh. Vì vậy nếu đã có kết quả Chung của phương pháp, app chỉ chọn trong 25% bộ tốt nhất của Chung (tối ưu có kiểm soát), và luôn so với bộ chung ở phần kiểm tra. Bộ riêng không hơn thì app khuyên dùng bộ chung.',
  'Chấm điểm: lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%) trong mẫu. Điểm của mỗi bộ lấy trung bình với các bộ lân cận (mỗi thông số lệch một nấc), nên app ưu tiên vùng thông số ổn định chứ không chọn một điểm lẻ may mắn.',
  'Khóa / tự động: mọi bộ thông số đã được tính sẵn, nên khi khóa một hay nhiều thông số, các thông số còn lại đổi ngay theo bộ tốt nhất phù hợp mà không phải chạy lại.',
- 'Độ tin cậy (4 chấm): đủ lệnh trong mẫu; có lãi ở phần kiểm tra; ở phần kiểm tra không thua bộ mặc định; nằm trong vùng thông số ổn định. Thấp hoặc Trung bình thì chỉ nên xem để tham khảo.',
+ 'Độ tin cậy (4 chấm): đủ lệnh trong mẫu; có lãi ở phần kiểm tra; ở phần kiểm tra không thua bộ mặc định; nằm trong vùng thông số ổn định. Có chu kỳ cháy hoặc Rất nhạy thì tối đa 1 chấm; Hơi nhạy thì trừ 1 chấm. Thấp hoặc Trung bình thì chỉ nên xem để tham khảo.',
+ 'Kiểm tra độ nhạy: nến chỉ ghi giá mở, cao, thấp, đóng, không ghi giá đi theo thứ tự nào và lắc qua lại bao nhiêu lần bên trong; app giả định O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Sau mỗi lần tối ưu, app chạy lại bộ đề xuất trên 6 tháng gần nhất, cùng các nến, nhưng thay đường đi giả định bằng đường đi lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch ít: Ổn định. Lệch nhiều, số lần cháy khác đi, hoặc (với lưới) vị thế tối đa phình ra từ 1,5 lần: Rất nhạy, kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy” để kiểm tra bộ đó.',
  'PP7: chỉ mua, lệnh chờ ở đỉnh kênh, rủi ro 2% số dư mỗi lệnh, chi phí 0,1% mỗi lệnh (gồm phí và trượt giá), chạy liền cả giai đoạn. Bấm “Áp vào Lab” thì các giả định này được điền theo để Lab chạy lại đúng như vậy.',
  'PP8: dùng chính nến dữ liệu (H4 hoặc D1) làm nến vùng, mua và bán, rủi ro 2%, chi phí 0,1% mỗi lệnh; dò cách chốt lời, tỷ lệ lời/lỗ tối thiểu, lọc EMA và số nến giữ tối đa.',
  'Lưới (PP1–PP4, PP6): lưới đặt theo % giá lúc dựng nên không chạy liền nhiều năm được. App chia dữ liệu thành các chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ, rồi nhân dồn kết quả các chu kỳ thành lãi mỗi năm. Vốn có hạn: “Vốn dùng khi đủ lệnh” = (số lệnh tối đa × giá trị mỗi lệnh) ÷ vốn; tài khoản về 0 trong một chu kỳ là cháy, chu kỳ đó mất hết vốn. Chi phí 0,1% mỗi vòng (0,05% mỗi lần khớp). Dùng nến H4 vì kết quả lưới gần như không đổi so với H1, M15 trong các lần chạy thử (riêng PP5 thì khác nên chưa bật).',
@@ -2855,7 +2900,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.2';
+const APP_VER='2026-12-02.3';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
