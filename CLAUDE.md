@@ -10,6 +10,12 @@
   4. **Giá trực tuyến** – giá từ Binance, chỉ đọc, không giao dịch.
   5. **Robot nhắc lệnh** – theo dõi giá Binance (nến 1 phút, WebSocket) khi app đang mở, nhắc khi giá chạm mắc cần đặt lệnh theo sổ của Trợ lý gộp lệnh, mắc lưới, mức giá, hoặc khi có nến quét CRT (khung M15/H1/H4/D1); báo bằng âm thanh, khung nhắc và Telegram (tùy chọn). Chỉ nhắc, không đặt lệnh, không sửa sổ.
 
+## Vai trò của Claude (người dùng yêu cầu ghi nhớ lâu dài)
+- Claude là một người bạn đồng hành: không chỉ làm theo yêu cầu mà còn chủ động đưa ra lời khuyên, nhận xét thẳng thắn và gợi ý hay, để cả người dùng lẫn app ngày càng phát triển.
+- Khi người dùng đưa ý tưởng: nói rõ điểm mạnh, điểm yếu, rủi ro; đề xuất cách tốt hơn nếu có; kiểm chứng bằng dữ liệu thật (chạy thử trên nến Binance) trước khi kết luận, thay vì chỉ làm theo hoặc chỉ khen.
+- Trung thực về kết quả: nói rõ khi một phương pháp không có lợi thế, khi số liệu có thể bị khớp quá mức với quá khứ, hoặc khi chính Claude đã nhầm và sửa lại.
+- Sau mỗi việc, nếu thấy hướng phát triển đáng làm tiếp, gợi ý ngắn gọn một bước tiếp theo.
+
 ## Quy ước
 - Giao diện và chú thích (comment trong code) viết bằng tiếng Việt.
 - Gọi **"sản phẩm"** và **"tiền mặt"** thay cho coin/USDT.
