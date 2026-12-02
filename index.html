@@ -79,7 +79,7 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 #tabGop .order{font-size:18px;font-weight:700;padding:12px;border-radius:10px;margin:10px 0;text-align:center}
 #tabGop .order.b{background:rgba(22,163,74,.15);color:var(--up)}#tabGop .order.s{background:rgba(220,38,38,.13);color:var(--dn)}#tabGop .order.n{background:var(--bg);color:var(--mu);font-size:15px}
 #tabGop .acts{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--tx)}
-#tabGop .lr{padding:7px 10px}#tabGop .lr span{width:92px}#tabGop .lr b{flex:1;width:auto}#tabGop .lr em{flex:none;text-align:right;font-weight:600;color:inherit}
+#tabGop .lr{padding:7px 10px}#tabGop .lr[data-y]{cursor:pointer}#tabGop .lr[data-y]:active{background:var(--bd)}#tabGop .lr span{width:92px}#tabGop .lr b{flex:1;width:auto}#tabGop .lr em{flex:none;text-align:right;font-weight:600;color:inherit}
 #tabGop .lr em.pos{color:var(--up)}#tabGop .lr em.neg{color:var(--dn)}
 #tabGop .mcard{margin-top:10px;cursor:default}
 /* Tabs + Giá trực tuyến */
@@ -404,16 +404,13 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <section class="card">
 <h2>Sổ giao dịch</h2>
-<label>Sổ đang dùng<select id="g_bk"></select></label>
+<label id="g_bkW">Sổ đang dùng<select id="g_bk"></select></label>
 <div class="st" id="g_bkInfo">Chưa có sổ nào. Bấm “+ Sổ mới” để bắt đầu.</div>
 <div class="row"><button id="g_newB">+ Sổ mới</button></div>
-<details class="more"><summary>Sao lưu, nhập, xóa sổ</summary><div style="margin-top:8px">
-<div class="row" style="margin-top:0"><button class="s" id="g_bkupB">Sao lưu / Nhập</button><button class="x" id="g_delB">Xóa sổ này</button></div>
-<div id="g_bkup" hidden>
-<p class="cap">Sao chép toàn bộ chữ trong ô dưới và cất ở nơi an toàn. Muốn khôi phục thì dán vào rồi bấm “Nhập”. Sổ cùng mã sẽ được thay bằng bản nhập.</p>
+<details class="more" id="g_bkD"><summary>Sao lưu, nhập, xóa sổ</summary><div style="margin-top:8px">
+<p class="cap">Ô dưới là bản sao lưu mọi sổ: sao chép toàn bộ và cất ở nơi an toàn. Muốn khôi phục thì dán bản đã cất vào rồi bấm “Nhập”. Sổ cùng mã sẽ được thay bằng bản nhập.</p>
 <textarea id="g_bkTxt"></textarea>
-<div class="row"><button class="s" id="g_expB">Hiện bản sao lưu</button><button class="s" id="g_impB">Nhập từ ô trên</button></div>
-</div>
+<div class="row"><button class="s" id="g_impB">Nhập từ ô trên</button><button class="x" id="g_delB">Xóa sổ này</button></div>
 </div></details>
 <div class="err" id="g_err0"></div>
 </section>
@@ -423,7 +420,6 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <label>Phương pháp<select id="g_nm"></select></label>
 <div class="mcard" id="g_minfo"></div>
 <div class="grid g2" style="margin-top:10px">
-<label>Tên sổ<input id="g_nName" placeholder="VNM · PP1"></label>
 <label>Sản phẩm<input id="g_nProd" placeholder="Mã sản phẩm"></label>
 <label>Giá khởi tạo<input id="g_nA" type="number" step="any" inputmode="decimal"></label>
 </div>
@@ -433,6 +429,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <label>Bước khối lượng (lô)<input id="g_nLot" type="number" step="any" value="1" inputmode="decimal"></label>
 <label>Phiên chờ hàng về<input id="g_nTn" type="number" step="1" value="0" inputmode="numeric"></label>
 <label class="full">Ngày bắt đầu<input id="g_nD" type="date"></label>
+<label class="full">Tên sổ<input id="g_nName" placeholder="Để trống: tên sản phẩm · phương pháp"></label>
 </div>
 <p class="cap" style="margin-top:6px">Bước khối lượng: chứng khoán Việt Nam thường 100, crypto có thể 0,0001. Phiên chờ hàng về: 2 cho T+2.</p></details>
 <div class="row"><button id="g_mkB">Tạo sổ</button><button class="s" id="g_cnB">Hủy</button></div>
@@ -444,14 +441,14 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <section class="card">
 <h2>Việc cần làm</h2>
 <div class="grid"><label>Giá hiện tại trên sàn<input id="g_px" type="number" step="any" inputmode="decimal"></label></div>
-<div class="row"><button id="g_calcB">Tính lệnh</button><button class="s" id="g_upB">▲ Mắc trên</button><button class="s" id="g_dnB">▼ Mắc dưới</button></div>
+<div class="row"><button id="g_calcB">Tính lệnh</button></div>
 <div id="g_todo"></div>
 <div class="err" id="g_err2"></div>
 </section>
 
 <section class="card">
 <h2>Lệnh nên đặt sẵn</h2>
-<p class="cap">Giả sử giá đi thẳng tới từng mắc và mọi lệnh trước đó đã khớp. Bạn có thể đặt sẵn lệnh giới hạn ở mắc gần nhất phía trên và phía dưới.</p>
+<p class="cap">Giả sử giá đi thẳng tới từng mắc và mọi lệnh trước đó đã khớp. Bạn có thể đặt sẵn lệnh giới hạn ở mắc gần nhất phía trên và phía dưới. Giá tới mắc nào thì bấm mắc đó để tính lệnh.</p>
 <div id="g_lad" style="border:1px solid var(--bd);border-radius:8px"></div>
 </section>
 
@@ -1458,7 +1455,7 @@ const err=(i,m)=>{$('err'+i).textContent=m||''};
 
 /* ===== Danh sách sổ ===== */
 function renderBooks(){const ids=Object.keys(DB.books);
- $('bk').innerHTML=ids.length?ids.map(i=>`<option value="${i}"${i==DB.cur?' selected':''}>${esc(DB.books[i].name)}</option>`).join(''):'<option>(chưa có sổ)</option>';
+ $('bk').innerHTML=ids.length?ids.map(i=>`<option value="${i}"${i==DB.cur?' selected':''}>${esc(DB.books[i].name)}</option>`).join(''):'';$('bkW').hidden=!ids.length;
  $('delB').hidden=!ids.length;delArm=0;$('newB').className=ids.length?'s':'';$('delB').textContent='Xóa sổ này';
  const b=B();$('work').hidden=!b;
  if(!b){$('bkInfo').textContent='Chưa có sổ nào. Bấm “+ Sổ mới” để bắt đầu.'+(storeOK?'':' Trình duyệt không cho lưu dữ liệu: sổ sẽ mất khi đóng trang, hãy sao lưu.');renderNotes(null);return}
@@ -1501,7 +1498,7 @@ function renderTodo(msg){const b=B(),el=$('todo');
  if(g){const ref=b.px,first=!b.fills.length&&!b.hist.length;
   el.innerHTML=`<p class="st">${msg?esc(msg)+'<br>':''}${first?'Sổ mới: cần mua phần sản phẩm ban đầu theo phương pháp.':'Sổ ảo đang lệch với số lượng thực tế đã khớp. Cần đặt lệnh bù:'}</p>${orderBox(g,ref)}${sellWarn(b,g)}`+fillForm(g,ref,'Xác nhận đã khớp lệnh bù');
   $('okB').onclick=()=>confirmFill(false);$('noB').onclick=()=>{$('todo').innerHTML='<p class="st">Đã ẩn lệnh bù. Lệnh bù sẽ hiện lại khi bạn nhập giá.</p>'};return}
- el.innerHTML=`<p class="st">${msg?esc(msg)+'<br>':''}Sổ ảo khớp với thực tế. Chờ giá chạm mắc kế tiếp (xem phần Lệnh nên đặt sẵn), rồi nhập giá và bấm “Tính lệnh”.</p>`}
+ el.innerHTML=`<p class="st">${msg?esc(msg)+'<br>':''}Sổ ảo khớp với thực tế. Chờ giá chạm mắc kế tiếp, rồi nhập giá và bấm “Tính lệnh” (hoặc bấm mắc đó ở phần Lệnh nên đặt sẵn).</p>`}
 function confirmFill(isPlan){const b=B();err(2);
  const f=parseFloat,aq=f($('fq').value)||0,px=f($('fp').value),d=$('fd').value||today();
  const want=isPlan?P.q:rnd(b,lq(b)-acct(b).pos),side=want>0?1:want<0?-1:0;
@@ -1521,7 +1518,7 @@ function undo(){const b=B();if(!b)return;const u=b.undo.pop();if(!u){err(2,'Khô
 function nextLv(b,d){const x=b.S.x,k=d>0?Math.floor(lvl(b,x)+1e-9)+1:Math.ceil(lvl(b,x)-1e-9)-1;return b.a+k*b.st}
 
 /* ===== Hiển thị ===== */
-function ladder(){const b=B(),A=acct(b),base=A.pos+rnd(b,lq(b)-A.pos),N=4,row=(y,o,acts,now)=>`<div class="lr${now?' now':''}"><span>${now?'▶ Giá gần nhất':'Mắc '+Math.round(lvl(b,y))}</span><b>${fmt(y,8)}</b><em class="${now?'':o>0?'pos':o<0?'neg':''}">${now?'':o?(o>0?'Mua ':'Bán ')+fmt(Math.abs(o),8):acts?'sổ ảo tự bù trừ':'–'}</em></div>`;
+function ladder(){const b=B(),A=acct(b),base=A.pos+rnd(b,lq(b)-A.pos),N=4,row=(y,o,acts,now)=>`<div class="lr${now?' now':''}"${now?'':` data-y="${cln(y)}"`}><span>${now?'▶ Giá gần nhất':'Mắc '+Math.round(lvl(b,y))}</span><b>${fmt(y,8)}</b><em class="${now?'':o>0?'pos':o<0?'neg':''}">${now?'':o?(o>0?'Mua ':'Bán ')+fmt(Math.abs(o),8):acts?'sổ ảo tự bù trừ':'–'}</em></div>`;
  const go=d=>{let s=JSON.parse(JSON.stringify(b.S)),act=base;const out=[];
   for(let i=0;i<N;i++){const t={...b,S:s},y=nextLv(t,d);if(!(y>0))break;const r=plan(t,y);s=r.s;const o=rnd(b,ledgerQty(b.m,s)-act);act+=o;out.push(row(y,o,r.acts.length))}return out};
  try{$('lad').innerHTML=go(1).reverse().join('')+row(b.px,0,0,1)+go(-1).join('')}catch(e){$('lad').innerHTML='<p class="err">'+esc(e.message)+'</p>'}}
@@ -1552,12 +1549,11 @@ $('cnB').onclick=()=>{$('newC').hidden=true;$('pre').hidden=true};
 $('mkB').onclick=create;
 $('bk').onchange=()=>{DB.cur=$('bk').value;P=null;save();const b=B();if(b)$('px').value=b.px;renderBooks()};
 $('delB').onclick=()=>{if(!B())return;if(!delArm){delArm=1;$('delB').textContent='Bấm lần nữa để xóa hẳn';return}delete DB.books[DB.cur];DB.cur=Object.keys(DB.books)[0]||null;P=null;save();const b=B();if(b)$('px').value=b.px;renderBooks()};
-$('bkupB').onclick=()=>{$('bkup').hidden=!$('bkup').hidden};
-$('expB').onclick=()=>{$('bkTxt').value=JSON.stringify(DB);$('bkTxt').select()};
+$('bkD').addEventListener('toggle',()=>{if($('bkD').open)$('bkTxt').value=JSON.stringify(DB)});
 $('impB').onclick=()=>{err(0);try{const v=JSON.parse($('bkTxt').value);if(!v||!v.books)throw 0;for(const [k,b] of Object.entries(v.books)){if(!b.S||!b.m||!MS[b.m])throw 0;b.undo=b.undo||[];DB.books[k]=b}DB.cur=v.cur&&DB.books[v.cur]?v.cur:Object.keys(DB.books)[0];save();P=null;const b=B();if(b)$('px').value=b.px;renderBooks();err(0,'')}catch(e){err(0,'Không đọc được bản sao lưu. Hãy dán đúng toàn bộ chữ đã sao lưu.')}};
 $('calcB').onclick=()=>calc(parseFloat($('px').value));
-$('upB').onclick=()=>{const b=B();if(!b)return;const y=cln(nextLv(b,1));$('px').value=y;calc(y)};
-$('dnB').onclick=()=>{const b=B();if(!b)return;const y=cln(nextLv(b,-1));if(!(y>0)){err(2,'Mắc dưới có giá không dương.');return}$('px').value=y;calc(y)};
+/* Bấm một mắc trong bảng “Lệnh nên đặt sẵn”: điền giá mắc đó và tính lệnh */
+$('lad').onclick=e=>{const r=e.target.closest('.lr[data-y]');if(!r)return;const y=+r.dataset.y;$('px').value=y;calc(y);$('todo').scrollIntoView({behavior:'smooth',block:'center'})};
 $('undoB').onclick=undo;$('chkB').onclick=check;
 $('csvB').onclick=()=>{const b=B();if(!b)return;const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  $('csv').hidden=false;$('csv').value=['Ngày,Giá,Sổ ảo,Lệnh sàn,Số lượng,Giá khớp'].concat(b.hist.map(e=>[e.d,e.y,e.bu?'Lệnh bù':e.acts.map(a=>a.t+' mắc '+a.k).join('; '),e.q>0?'Mua':e.q<0?'Bán':'',Math.abs(e.q||0),e.px??''].map(q).join(','))).join('\n');$('csv').select()};
@@ -3238,7 +3234,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.22';
+const APP_VER='2026-12-02.23';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
