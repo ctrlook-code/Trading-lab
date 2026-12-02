@@ -48,3 +48,6 @@ Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, ki�
 - Bộ tối ưu “Riêng” cho một sản phẩm dễ khớp quá mức; luôn so với bộ chung ở 12 tháng kiểm tra.
 - Bỏ lệnh khi chạm giới hạn tổng rủi ro làm giảm lãi gần như hạ rủi ro mỗi lệnh, sụt giảm gần như không bớt.
 - Rút gọn chữ xong phải đối chiếu với bản cũ (git) từng ý: không được bỏ quy tắc, giả định, đơn vị, cảnh báo.
+- Lọc theo danh sách tên (đồng ổn định…) luôn thiếu mục mới: thêm điều kiện theo dữ liệu (UUSDT, RWUSDUSDT từng lọt vào Tìm kiếm và Phân tích).
+- Chạy thử với thiết lập mặc định của từng phương pháp: thông số khởi động (EMA200 vùng H4) có thể dài hơn dữ liệu mặc định, ra 0 lệnh mà không ai biết vì sao.
+- Đặt class CSS mới thì `grep` trước: trùng tên class cũ (`.gh`) làm tràn ngang.
