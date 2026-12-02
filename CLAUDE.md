@@ -28,6 +28,8 @@
 - Không sửa logic các phương pháp cũ nếu người dùng không yêu cầu.
 - Bỏ phương pháp thì các phương pháp sau lùi số (PP…); sửa mọi chỗ ghi số bằng chữ và thêm tên phương pháp đã bỏ vào `renumSaved` để kịch bản đã lưu hiện “Đã bỏ”.
 - Giao diện theo hướng B (người dùng đã chọn): luôn tối, nền trang đen, khung xám than viền mảnh, nhãn in hoa nhỏ, số quan trọng dùng chữ số đều cột (`--num`), thanh tab có biểu tượng ở dưới cùng.
+- Chữ ngắn gọn (người dùng yêu cầu): mỗi câu một ý, không lặp; ý chung của mọi phương pháp ghi một lần ở `COMMON`, ghi chú từng phương pháp chỉ ghi điều riêng (3–5 ý). Nhãn ô nhập ngắn, giải thích đưa vào `details`.
+- Lab xếp theo thao tác: Phương pháp → Dữ liệu giá → Chạy. Thông số ít chỉnh của từng phương pháp khai báo trong `ADVK` để thu vào “Thông số khác”; chế độ bấm tay và dữ liệu tự nhập nằm trong mục bấm để mở.
   Mỗi tab: việc chính và nút chính ở đầu; thiết lập, giải thích, giả định thu vào mục bấm để mở (`details`); bảng rộng đổi thành thẻ cho điện thoại. Màu lấy từ biến trong `:root`, xanh = lãi/tăng, đỏ = lỗ/giảm.
 
 ## Bộ tối ưu thông số (quy ước khi thêm phương pháp)
