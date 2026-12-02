@@ -617,13 +617,13 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <h2>Phương pháp</h2>
 <select id="method" aria-label="Phương pháp"></select><div class="mcard" id="minfo" style="margin:10px 0;cursor:default"></div>
 <div class="grid" id="params" style="margin-top:10px"></div>
-<details class="more"><summary>Chế độ bấm tay</summary><div class="grid" style="margin-top:8px">
-<label>Chế độ<select id="mode"><option value="auto">Tự động: chạy theo dữ liệu giá</option><option value="man">Bấm tay: lên/xuống từng mắc lưới</option></select></label>
-<label>Giá khởi tạo (bấm tay)<input id="p0" type="number" step="any" placeholder="Bỏ trống = giá đầu của dữ liệu"></label></div></details>
+<select id="mode" hidden aria-hidden="true"><option value="auto">Tự động</option><option value="man">Bấm tay</option></select>
 </section>
 
 <section class="card">
 <h2>Dữ liệu giá</h2>
+<div class="seg sm" id="srcSeg" role="tablist"><button data-s="bn" class="on">Nến Binance</button><button data-s="tu">Tự nhập</button><button data-s="tay">Bấm tay</button></div>
+<div id="src_bn">
 <div class="grid g2">
  <label>Sản phẩm<select id="b_sym"></select></label>
  <label>Khung nến<select id="b_tf"></select></label>
@@ -632,14 +632,21 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
  <label id="b_fW" hidden>Từ ngày<input id="b_from" type="date"></label>
  <label id="b_tW" hidden>Đến ngày<input id="b_to" type="date"></label>
 </div>
+<p class="cap" style="margin-top:8px">Bấm “▶ Chạy mô phỏng” là app tự tải nến rồi chạy.</p>
 <div class="row"><button class="s" id="b_load">Chỉ tải dữ liệu</button></div>
 <div class="st" id="b_stat" hidden></div>
 <div class="err" id="b_err"></div>
-<details class="more"><summary>Dữ liệu tự nhập (dãy giá, CSV, file)</summary><div style="margin-top:8px">
+</div>
+<div id="src_tu" hidden>
 <label>Dãy giá hoặc CSV<textarea id="csv" placeholder="Dãy giá: 100, 100.5, 101.2, 100.8 ...&#10;hoặc CSV: time,open,high,low,close"></textarea></label>
 <label style="margin-top:8px">Hoặc tải file CSV / TXT<input id="file" type="file" accept=".csv,.txt"></label>
-<p class="cap" style="margin-top:8px">Dãy giá: các số cách nhau bằng dấu phẩy, khoảng trắng hoặc xuống dòng. CSV nhận diện cột theo tên open, high, low, close, volume (khối lượng, không bắt buộc); không có tiêu đề thì 6 cột = thời gian,O,H,L,C,khối lượng, 5 cột = thời gian,O,H,L,C, 4 cột = O,H,L,C, 1–2 cột = giá đóng cửa. Tải từ Binance ở trên sẽ tự điền nến vào ô này.</p>
-</div></details>
+<details class="more"><summary>Cách nhập</summary><div style="margin-top:8px"><p class="cap">Dãy giá: các số cách nhau bằng dấu phẩy, khoảng trắng hoặc xuống dòng. CSV nhận diện cột theo tên open, high, low, close, volume (khối lượng, không bắt buộc); không có tiêu đề thì 6 cột = thời gian,O,H,L,C,khối lượng, 5 cột = thời gian,O,H,L,C, 4 cột = O,H,L,C, 1–2 cột = giá đóng cửa. Nến đã tải từ Binance cũng hiện ở ô này, có thể sửa để thử kịch bản khác. PP6, PP7 cần CSV có đủ giá mở, cao, thấp, đóng.</p></div></details>
+</div>
+<div id="src_tay" hidden>
+<label>Giá khởi tạo<input id="p0" type="number" step="any" inputmode="decimal" placeholder="Bỏ trống = giá đầu của dữ liệu đã có"></label>
+<p class="cap" style="margin-top:8px">Mỗi lần bấm ▲ ▼ giá đi đúng một mắc lưới, hoàn tác lùi một bước. Chỉ dùng cho lưới (PP1–PP5).</p>
+</div>
+<p class="cap" id="srcWn" hidden style="margin-top:8px"></p>
 </section>
 </div>
 
@@ -1271,15 +1278,27 @@ function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs
  spark($('h_sp'),S.eq)}
 function renderM(){const m=METHODS[$('method').value];renderNotes();
  $('minfo').innerHTML='<b>PP'+NO($('method').value)+': '+m.name+'</b><small>'+m.tag+'</small><p>'+m.desc+'</p>'+(m.warn?'<p class="wn">⚠ '+m.warn+'</p>':'')}
-$('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('labCtl').classList.remove('on');dock();$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum()};
+$('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('labCtl').classList.remove('on');dock();$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum();if(typeof srcSet=='function')srcSet(SRC)};
 curM=$('method').value;renderM();labSum();
+/* Nguồn dữ liệu: bn = nến Binance, tu = tự nhập, tay = bấm tay (chế độ man). PP6, PP7 cần nến nên không bấm tay được */
+let SRC='bn';try{const v=localStorage.getItem('tl_lsrc');if(['bn','tu','tay'].includes(v))SRC=v}catch(e){}
+const needC=()=>/cần dữ liệu nến/.test(METHODS[$('method').value].tag||'');
+function srcSet(v,keepMode){if(v=='tay'&&needC())v='bn';SRC=v;try{localStorage.setItem('tl_lsrc',v)}catch(e){}
+ for(const b of $('srcSeg').querySelectorAll('button')){b.classList.toggle('on',b.dataset.s==v);if(b.dataset.s=='tay')b.disabled=needC()}
+ for(const k of ['bn','tu','tay'])$('src_'+k).hidden=k!=v;
+ $('srcWn').hidden=!needC();$('srcWn').textContent=needC()?'PP'+NO($('method').value)+' cần nến (giá mở, cao, thấp, đóng): không dùng được bấm tay.':'';
+ const m=v=='tay'?'man':'auto';if(!keepMode&&$('mode').value!=m){$('mode').value=m;$('mode').onchange()}else labSum()}
+window.tlSetSrc=v=>srcSet(v);
+$('srcSeg').onclick=e=>{const b=e.target.closest('button[data-s]');if(b&&!b.disabled)srcSet(b.dataset.s)};
 $('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('labCtl').classList.remove('on');dock();$('stat').textContent='Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.';labSum()};
+srcSet(SRC);
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('csv').value=r.result;window.tlSrc=null;window.tlSrcFrom=null;labSum()};r.readAsText(f)};
 /* Nút chính: đặt lại với thông số đang chọn rồi chạy (chế độ tự động); thu gọn phần thiết lập */
 $('reset').onclick=async()=>{const b=$('reset');if(b.disabled)return;
  /* Chế độ tự động: chưa có dữ liệu, hoặc đã đổi sản phẩm/khung/số nến so với lần tải trước → tải từ Binance trước */
  if($('mode').value=='auto'&&window.tlLabLoad){const raw=$('csv').value.trim();
-  if(!raw||(window.tlSrcFrom=='lab'&&window.tlLabKey()!==window.tlLoadedKey)){const t=b.textContent;b.disabled=true;b.textContent='Đang tải dữ liệu…';let ok=false;
+  if(SRC=='bn'?(!raw||!window.tlSrcFrom||(window.tlSrcFrom=='lab'&&window.tlLabKey()!==window.tlLoadedKey)):!raw){
+   if(SRC=='tu'){err('Hãy nhập dãy giá, dán CSV hoặc chọn file.');return}const t=b.textContent;b.disabled=true;b.textContent='Đang tải dữ liệu…';let ok=false;
    try{ok=await tlLabLoad()}finally{b.disabled=false;b.textContent=t}if(!ok)return}}
  if($('mode').value=='man')$('d_lad').open=true;
  reset();labSum();if(!S)return;setupShow(false);if($('mode').value=='auto')play();scrollTo({top:0,behavior:'smooth'})};
@@ -1351,7 +1370,7 @@ async function load(){readB();const g=++gen;$('err').textContent='';
  $('load').disabled=false;
  /* Điền nến vào ô dữ liệu của Lab rồi đặt lại mô phỏng với phương pháp và thông số đang chọn */
  D('csv').value='time,open,high,low,close,volume\n'+out.map(b=>[ts(b.t),b.o,b.h,b.l,b.c,b.v].join(',')).join('\n');
- D('mode').value='auto';D('mode').onchange();
+ D('mode').value='auto';D('mode').onchange();if(window.tlSetSrc&&D('src_bn').hidden)tlSetSrc('bn');
  const a=out[0].o,z=out[out.length-1],c=dp(a);let hi=-Infinity,lo=Infinity;for(const b of out){if(b.h>hi)hi=b.h;if(b.l<lo)lo=b.l}
  const ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
  msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+(ch>0?'+':'')+fmt(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+'\nNến cuối có thể chưa đóng (đang chạy).');
@@ -1847,7 +1866,7 @@ function anRender(){const C=$('anC');if(!R.length||!meta){C.hidden=true;return}C
 /* ----- Đưa sản phẩm vào Lab mô phỏng với đúng thông số đã chạy thử ----- */
 function toLab(r,k){const st=stepFor(r,k),B=r.B,p=params(k,st,B[0].o),q=v=>String(v).padStart(2,'0'),ts=t=>{const d=new Date(t);return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes())};
  D('csv').value='time,open,high,low,close,volume\n'+B.map(b=>[ts(b.t),b.o,b.h,b.l,b.c,b.v].join(',')).join('\n');
- D('mode').value='auto';D('mode').onchange();
+ D('mode').value='auto';D('mode').onchange();if(window.tlSetSrc)tlSetSrc('bn');
  D('method').value=k;D('method').onchange();
  for(const [n,v] of Object.entries(p)){const el=D('p_'+n);if(el)el.value=v}
  if(window.tlShow)window.tlShow('lab');reset();
@@ -3214,7 +3233,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.20';
+const APP_VER='2026-12-02.21';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
