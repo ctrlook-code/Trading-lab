@@ -107,6 +107,23 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .ovr button{flex:none;min-height:30px;padding:5px 10px;font-size:12.5px;font-weight:600;border-radius:7px;background:transparent;color:var(--mu);border:0;white-space:nowrap}
 .ovr button.on{background:var(--ac);color:#fff}
 .ovr button i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+/* Lọc & tối ưu: thanh chọn chế độ (mỗi lúc chỉ hiện phần của một chế độ) */
+.seg{display:flex;gap:3px;padding:3px;margin:0 0 10px;background:var(--card);border:1px solid var(--bd);border-radius:11px}
+.seg button{flex:1;min-width:0;padding:8px 4px;font-size:13.5px;border-radius:8px;background:transparent;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button.on{background:var(--ac);color:#fff}
+.seg.sm{background:var(--bg);margin:4px 0 10px}.seg.sm button{font-size:13px;padding:7px 4px}
+#tabLoc[data-m="tim"] [data-lm]:not([data-lm~="tim"]),#tabLoc[data-m="opt"] [data-lm]:not([data-lm~="opt"]),#tabLoc[data-m="an"] [data-lm]:not([data-lm~="an"]){display:none!important}
+#tabLoc:has(#f_anC:not([hidden])) #f_anE{display:none}
+/* Tối ưu thông số */
+.lb2{font-size:12.5px;color:var(--mu);margin-top:12px}
+#o_resC .oh{display:flex;justify-content:space-between;gap:8px 12px;align-items:baseline;flex-wrap:wrap}
+.rel{font-size:12.5px;font-weight:600;white-space:nowrap}.rel i{font-style:normal;letter-spacing:1px;margin-right:4px}
+.rel.r1{color:var(--dn)}.rel.r2{color:var(--wn)}.rel.r3,.rel.r4{color:var(--up)}
+.opar{font-size:16px;font-weight:600;line-height:1.45;margin:8px 0 12px}
+#o_resC .m b{font-size:19px}#o_resC .m small{display:block;font-size:11px;color:var(--mu);margin-top:2px}
+.verd{margin:10px 0 0;font-size:13.5px;padding:8px 10px;border-radius:8px;background:var(--bg)}.verd.wn{color:var(--wn)}.verd.ok{color:var(--up)}
+.lk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+#o_resC tr.on td:first-child{color:var(--ac)}
 /* Lọc sản phẩm */
 label.chk{flex-direction:row;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--tx)}
 label.chk input{width:22px;height:22px;flex:none;margin:0}
@@ -392,9 +409,11 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 </section>
 </div>
 
-<div id="tabLoc" hidden>
+<div id="tabLoc" hidden data-m="tim">
+<!-- Ba chế độ của tab, mỗi lúc chỉ hiện một: phần tử có data-lm chỉ hiện ở các chế độ ghi trong đó -->
+<div class="seg" id="f_seg" role="tablist"><button data-m="tim" class="on">Tìm sản phẩm</button><button data-m="opt">Tối ưu</button><button data-m="an">Phân tích</button></div>
 
-<div id="f_setup">
+<div id="f_setup" data-lm="tim an">
 <section class="card">
 <h2>Sản phẩm và dữ liệu</h2>
 <div class="grid">
@@ -410,31 +429,35 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 </div>
 
 
-<section class="card" id="f_sumC">
+<section class="card" id="f_sumC" data-lm="tim an">
 <div class="kv"><span>Dữ liệu</span><b id="f_sumD"></b></div>
 <div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop">Dừng</button><button class="s" id="f_setB">Ẩn thiết lập</button></div>
 <div class="st" id="f_stat">Chọn nguồn sản phẩm rồi bấm “▶ Bắt đầu lọc”. App chạy thử cả <span id="f_nM"></span> phương pháp trên từng sản phẩm.</div>
 <div class="err" id="f_err"></div>
 </section>
 
-<section class="card">
+<section class="card" data-lm="tim">
 <h2>Bộ lọc</h2>
-<label>Phương pháp<select id="f_m"></select></label>
-<details class="more" id="f_minfoD" style="margin-bottom:10px"><summary>Về phương pháp này</summary><div class="mcard" id="f_minfo" style="margin-top:8px;cursor:default"></div></details>
+<div class="grid">
+ <label>Phương pháp<select id="f_m"></select></label>
+ <label>Sắp xếp theo<select id="f_sort"><option value="bt">Kết quả chạy thử (cao → thấp)</option><option value="tc">Số lần chạm mắc mỗi nến</option><option value="vo">Biến động mỗi nến</option><option value="zl">Xu hướng yếu nhất trước</option><option value="zh">Xu hướng mạnh nhất trước</option><option value="vol">Giao dịch 24 giờ</option></select></label>
+</div>
+<details class="more" id="f_minfoD"><summary>Về phương pháp này</summary><div class="mcard" id="f_minfo" style="margin-top:8px;cursor:default"></div></details>
+<details class="more"><summary>Lọc thêm</summary><div style="margin-top:8px">
 <div class="grid">
  <label>Xu hướng giá<select id="f_tr"><option value="all">Tất cả</option><option value="side">Đi ngang (độ mạnh &lt; 0,7)</option><option value="sideup">Đi ngang hoặc tăng</option><option value="up">Đang tăng (độ mạnh ≥ 0,7)</option><option value="dn">Đang giảm (độ mạnh ≥ 0,7)</option><option value="trend">Có xu hướng rõ, lên hoặc xuống (độ mạnh ≥ 1)</option></select></label>
  <label>Số lần chạm mắc tối thiểu mỗi nến<input id="f_tc" type="number" step="any" min="0" inputmode="decimal"></label>
  <label>Giao dịch 24 giờ tối thiểu (triệu tiền mặt)<input id="f_vol" type="number" step="any" min="0" inputmode="decimal"></label>
  <label>Sụt giảm giá tối đa không quá (%, 0 = không lọc)<input id="f_ddmax" type="number" step="any" min="0" inputmode="decimal"></label>
- <label>Sắp xếp theo<select id="f_sort"><option value="bt">Kết quả chạy thử (cao → thấp)</option><option value="tc">Số lần chạm mắc mỗi nến</option><option value="vo">Biến động mỗi nến</option><option value="zl">Xu hướng yếu nhất trước</option><option value="zh">Xu hướng mạnh nhất trước</option><option value="vol">Giao dịch 24 giờ</option></select></label>
 </div>
 <label class="chk"><input type="checkbox" id="f_pos"> Chỉ giữ sản phẩm có lãi khi chạy thử phương pháp đang lọc</label>
 <label class="chk"><input type="checkbox" id="f_both"> Chỉ giữ sản phẩm có lãi ở cả nửa đầu và nửa sau số nến (kết quả ổn định)</label>
 <label class="chk"><input type="checkbox" id="f_all"> Hiện cả sản phẩm không đạt bộ lọc (chữ mờ)</label>
+</div></details>
 <p class="cap" style="margin-top:8px">“Tất cả”: mỗi sản phẩm được xếp theo phương pháp cho kết quả cao nhất của nó. Chọn một phương pháp: các sản phẩm được xếp theo kết quả của phương pháp đó, và bộ lọc xu hướng đặt lại theo gợi ý của phương pháp. Bộ lọc áp dụng ngay, không cần tải lại.</p>
 </section>
 
-<section class="card" id="f_resC" hidden>
+<section class="card" id="f_resC" hidden data-lm="tim">
 <h2>Kết quả</h2>
 <div class="sumS" id="f_sum"></div>
 <div class="pl" id="f_tb"></div>
@@ -442,7 +465,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <p class="cap wn" id="f_fail"></p>
 </section>
 
-<section class="card" id="f_detC" hidden>
+<section class="card" id="f_detC" hidden data-lm="tim">
 <h2 id="f_detT">Chi tiết</h2>
 <div class="m" id="f_detM"></div>
 <p class="cap" style="margin-top:12px">Chạy thử từng phương pháp trên cùng dữ liệu (các số % tính trên vốn chiếm dụng tối đa của phương pháp đó)</p>
@@ -452,7 +475,8 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div id="f_detGW"><p class="cap" style="margin-top:12px">Tạo sổ ở Trợ lý gộp lệnh, điền sẵn sản phẩm, giá khởi tạo (giá gần nhất) và khoảng cách lưới. Sau đó có thể bật nhắc ở tab Robot.</p><div class="row" id="f_detG" style="margin-top:6px"></div></div>
 </section>
 
-<section class="card" id="f_anC" hidden>
+<section class="card" id="f_anE" data-lm="an"><p class="cap" style="margin:0">Phân tích giá dùng nến đã tải. Chọn nguồn sản phẩm ở trên rồi bấm “▶ Bắt đầu lọc” để tải dữ liệu, kết quả phân tích sẽ hiện ở đây.</p></section>
+<section class="card" id="f_anC" hidden data-lm="an">
 <h2>Phân tích giá</h2>
 <p class="cap" style="margin-top:0">Chọn một tiêu chí để xem thứ hạng của mọi sản phẩm. Chọn một sản phẩm để xem sản phẩm đó đứng hạng mấy ở từng tiêu chí. Tính trên nến đã tải, gộp thành nến ngày theo giờ UTC.</p>
 <div class="grid"><label>Tiêu chí<select id="f_an_c"></select></label><label>Sản phẩm<select id="f_an_p"></select></label>
@@ -471,8 +495,27 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="an" id="f_an"></div>
 </section>
 
-<section class="card list">
+<section class="card list" data-lm="tim an">
 <details><summary>Cách đọc kết quả</summary><div class="dc"><p class="cap">Tải nến lịch sử của nhiều sản phẩm từ Binance, chạy thử các phương pháp trên đó và xếp hạng sản phẩm hợp với phương pháp bạn chọn. Chỉ đọc giá, không giao dịch.</p><ul id="f_notes"></ul></div></details>
+</section>
+<section class="card" data-lm="opt">
+<h2>Tối ưu thông số</h2>
+<p class="cap" style="margin-top:0">Chạy thử nhiều bộ thông số trên khoảng 6 năm giá Binance, chọn bộ tốt và ổn định, rồi kiểm tra lại trên 12 tháng gần nhất (phần này không dùng khi chọn).</p>
+<label>① Phương pháp<select id="o_m"></select></label>
+<details class="more" id="o_mnoD" hidden><summary>Vì sao một số phương pháp chưa tối ưu được?</summary><ul id="o_mno" style="margin-top:6px"></ul></details>
+<div class="lb2">② Áp dụng cho</div>
+<div class="seg sm" id="o_kind"><button data-k="all" class="on">Chung · nhiều sản phẩm</button><button data-k="one">Riêng · 1 sản phẩm</button></div>
+<div id="o_allW"><label>Danh sách sản phẩm (mã Binance, cách nhau bằng dấu phẩy, tối đa 30)<textarea id="o_list" autocapitalize="characters" autocomplete="off" style="min-height:64px"></textarea></label>
+<p class="cap" id="o_allC" style="margin:6px 0 0"></p></div>
+<div id="o_oneW" class="grid" hidden><label>Sản phẩm (mã Binance)<input id="o_sym" placeholder="Ví dụ BTCUSDT" autocapitalize="characters" autocomplete="off"></label><label>Khung nến<select id="o_tf"></select></label></div>
+<div class="btns"><button id="o_run">③ ▶ Tính bộ thông số tốt nhất</button><button class="s" id="o_stop">Dừng</button></div>
+<div class="st" id="o_stat"></div>
+<div class="err" id="o_err"></div>
+<label id="o_savW" style="margin-top:12px" hidden>Kết quả đã tính (lưu trên máy này)<select id="o_saved"></select></label>
+</section>
+<section class="card" id="o_resC" data-lm="opt" hidden></section>
+<section class="card list" data-lm="opt">
+<details><summary>Cách app chọn bộ thông số</summary><div class="dc"><ul id="o_notes"></ul></div></details>
 </section>
 </div>
 
@@ -977,6 +1020,19 @@ METHODS.crt.notes=['Chỉ chạy ở chế độ Tự động với dữ liệu 
  'Trong một nến, giá giả định đi O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Giá mở nhảy qua mức cắt lỗ hoặc chốt lời thì khớp ở giá mở. Chi phí (% giá vào) trừ một lần khi đóng lệnh. Vốn chiếm dụng = giá trị danh nghĩa các lệnh đang mở, chưa tính đòn bẩy.',
  'Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
 const NO=k=>Object.keys(METHODS).indexOf(k)+1;
+/* ===== Khai báo cho bộ tối ưu thông số (tab Lọc & tối ưu, chế độ Tối ưu) =====
+   opt: thông số được dò và các giá trị thử (grid), điều kiện hợp lệ (ok), thông số cố định khi chạy thử (fix),
+   khung nến cho cách Riêng (tfs) và cách Chung (tfAll), nhãn và cách hiện giá trị, bộ đề xuất chung có sẵn (ref).
+   optNo: lý do chưa bật tối ưu. Phương pháp mới chỉ cần thêm khai báo opt là tự có trong bộ tối ưu. */
+METHODS.donch.opt={grid:{n:[10,20,30,40,55],x:[5,10,15,20,30],atr:[1.5,2,3],rr:[0,2,3,5]},ok:p=>p.x<=p.n,
+ fix:{side:'buy',ent:'stop',hold:0,capital:10000,risk:2,cost:0.1},tfs:['1h','4h','1d'],tfAll:['4h','1d'],
+ lbl:{n:'Kênh vào',x:'Kênh ra',atr:'Cắt lỗ',rr:'Chốt lời'},fv:{n:v=>v+' nến',x:v=>v+' nến',atr:v=>fmt(v,2)+' × ATR',rr:v=>v?'1:'+fmt(v,1):'gồng theo kênh'},
+ ref:{n:30,x:15,atr:1.5,rr:3},refL:'Đề xuất chung H4 (chạy thử 12 sản phẩm 2018–2026)'};
+{const G='Phương pháp lưới đang chạy với vốn vô hạn, không cắt lỗ và chấm điểm bằng lãi ÷ vốn chiếm dụng, nên tối ưu sẽ chọn thiết lập giấu lỗ giỏi nhất. Cần thêm vốn tài khoản và báo cháy trước.';
+ for(const k of ['buygrid','sellgrid','bothgrid','buyrb','infinity'])METHODS[k].optNo=G;
+ METHODS.momentum.optNo='Kết quả mô phỏng của phương pháp này lạc quan do giả định giá đi thẳng O→L→H→C trong mỗi nến (lãi giảm dần khi dùng nến nhỏ hơn). Tối ưu sẽ chạy theo sai lệch đó, nên chưa bật.';
+ METHODS.crt.optNo='Sắp có. Các lần chạy thử trước chưa thấy bộ thông số nào có lãi ổn định sau phí.'}
+
 const COMMON=['Giao dịch spot: không đòn bẩy, không bán khống. Không tính phí, spread, trượt giá.','Chế độ tự động: mỗi nến đi theo đường O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm). Dãy giá thì mỗi số là một điểm giá.','Chế độ bấm tay: mỗi lần bấm giá di chuyển đúng một khoảng lưới từ vị trí hiện tại. Hoàn tác lùi lại một thao tác.','Giá nhảy qua nhiều mắc trong một lần: xử lý lần lượt từng mắc theo hướng giá đi. Giá nằm giữa hai mắc: không có hành động, chỉ cập nhật lãi/lỗ thả nổi.','Dữ liệu cho Lab: tải lịch sử giá từ Binance ở phần Dữ liệu giá, dán hoặc nạp file (tải từ Binance chỉ chạy ở bản trên GitHub Pages).'];
 METHODS.buygrid.notes=['Lệnh mua và lệnh cắt đều khớp đúng tại giá mắc lưới.','Mỗi mắc tối đa 1 lệnh. Giá chạm một mắc chưa có lệnh (đi lên hay đi xuống) thì mua 1 lệnh tại mắc đó; tại giá khởi tạo lúc bắt đầu chưa mua.','Quy tắc cắt: khi lệnh ở mắc cao nhất đang lỗ, cắt nó cùng số lệnh thấp nhất (lãi nhiều nhất) ít nhất sao cho tổng lãi/lỗ của nhóm cắt dương, lặp lại đến khi không cắt được nữa.','Không chốt lời riêng từng lệnh và không cắt lỗ theo giá.','Vốn chiếm dụng = tổng giá trị (giá vào × số lượng) các lệnh đang mở. “Vốn tham chiếu” chỉ dùng để tính % sụt giảm.','Chưa xác minh: giới hạn số lệnh hoặc vốn. Thông số “Tối đa lệnh mở” hiện chỉ dừng mua khi đạt giới hạn.'];
 METHODS.infinity.notes=['Số lượng sản phẩm ban đầu = vốn × tỷ lệ ÷ giá khởi tạo, mua tại giá khởi tạo.','Giá giảm một mắc: mua một lô. Giá hồi lên một mắc: bán lô ở mắc ngay phía dưới. Giá tăng trên giá khởi tạo: bán dần phần sản phẩm ban đầu.','Hết tiền mặt: chỉ mua phần còn đủ và dừng mua cho đến khi bán được.','Không có giá trần (giả định, chưa xác nhận).','Vốn chiếm dụng tối đa = phần vốn đã chuyển thành sản phẩm cao nhất (nguồn vốn trừ tiền mặt thấp nhất). “Lãi đã chốt” là lãi của các lô đã bán, phần còn lại là thả nổi.'];
@@ -986,7 +1042,20 @@ function renderNotes(){const m=METHODS[$('method').value];$('notesT').textConten
 
 /* ===== Điều khiển ===== */
 function renderParams(){const m=METHODS[$('method').value],V=PM[$('method').value]||{},val=q=>{const v=V[q.k];return v==null||Number.isNaN(v)?q.v:v};
- $('params').innerHTML=m.params.map(q=>`<label>${q.l}${q.t=='sel'?`<select id="p_${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==val(q)?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="p_${q.k}" type="number" step="any" value="${val(q)}">`}</label>`).join('')}
+ $('params').innerHTML=(m.opt?`<label>Bộ thông số<select id="p__set"></select></label>`:'')+m.params.map(q=>`<label>${q.l}${q.t=='sel'?`<select id="p_${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==val(q)?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="p_${q.k}" type="number" step="any" value="${val(q)}">`}</label>`).join('');
+ if(m.opt)presetFill()}
+/* Bộ thông số có sẵn cho phương pháp có khai báo tối ưu: mặc định, đề xuất chung, và các kết quả đã tính ở tab Lọc & tối ưu */
+function presets(k){const m=METHODS[k],o=m.opt,d={};m.params.forEach(q=>{if(q.k in o.grid)d[q.k]=q.v});
+ return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved(k):[])]}
+function presetFill(sel){const k=$('method').value,el=$('p__set');if(!el)return;const L=presets(k);
+ el.innerHTML='<option value="cus">Tự chỉnh</option>'+L.map(x=>`<option value="${x.id}">${x.l}</option>`).join('');
+ let cur='cus';if(sel)cur=sel;else{const f=L.find(x=>Object.entries(x.p).every(([q,v])=>{const e=$('p_'+q);return e&&parseFloat(e.value)===v}));if(f)cur=f.id}
+ el.value=L.some(x=>x.id==cur)?cur:'cus'}
+function presetApply(id){const L=presets($('method').value),x=L.find(z=>z.id==id);if(!x)return;
+ for(const [q,v] of Object.entries(x.p)){const e=$('p_'+q);if(e)e.value=v}presetFill(id);labSum()}
+window.tlPresetFill=()=>{if($('p__set'))presetFill()};
+window.tlLabPreset=(k,id)=>{if($('method').value!==k){$('method').value=k;$('method').onchange()}presetFill();presetApply(id)};
+$('params').addEventListener('change',e=>{if(e.target.id=='p__set')presetApply(e.target.value);else if($('p__set'))presetFill()});
 function readP(mk){const p={};METHODS[mk||$('method').value].params.forEach(q=>{const v=$('p_'+q.k).value;p[q.k]=q.t=='sel'?v:parseFloat(v)});return p}
 const err=m=>{$('err').textContent=m||''};
 function stop(){clearInterval(timer);timer=null}
@@ -1087,7 +1156,7 @@ function renderCmp(){const F=(v,d)=>v==null?'–':fmt(v,d),P=v=>v==null?'–':fm
 
 $('method').innerHTML=Object.entries(METHODS).map(([k,v],i)=>`<option value="${k}">PP${i+1}: ${v.name}</option>`).join('');
 /* ----- Đầu trang: tên tab + nhãn phương pháp (tab Lab) ----- */
-const TABN={lab:'Lab mô phỏng',gop:'Trợ lý gộp lệnh',loc:'Lọc sản phẩm',gia:'Giá trực tuyến',bot:'Robot nhắc lệnh'};let curTab='lab';
+const TABN={lab:'Lab mô phỏng',gop:'Trợ lý gộp lệnh',loc:'Lọc & tối ưu',gia:'Giá trực tuyến',bot:'Robot nhắc lệnh'};let curTab='lab';
 window.tlHdr=t=>{curTab=t;$('ttl').textContent=TABN[t]||'Trading Lab';const c=$('tchip');
  let x='';if(t=='lab'){const k=$('method').value;x='PP'+NO(k)+' · '+METHODS[k].name.split(' (')[0]}else if(window.tlChips&&tlChips[t])try{x=tlChips[t]()||''}catch(e){}
  c.textContent=x;c.hidden=!x};
@@ -1739,6 +1808,231 @@ $('notes').innerHTML=['Nguồn giá: dữ liệu thị trường công khai củ
  'Phân tích giá gộp nến đã tải thành nến ngày theo giờ UTC. Ngày đầu và ngày cuối có thể chưa đủ 24 giờ. Muốn khung biên độ N ngày chính xác thì dữ liệu phải dài hơn N ngày: ví dụ 500 nến H4 ≈ 83 ngày, 500 nến H1 ≈ 21 ngày.',
  'Kết quả quá khứ không bảo đảm tương lai. Nên thử lại với khung nến, số nến và khoảng lưới khác, rồi đưa sản phẩm vào Lab để xem từng bước.'].map(t=>'<li>'+t+'</li>').join('');
 fill();
+})();
+</script>
+<script>
+/* ===== Tab Lọc & tối ưu: chế độ hiển thị (Tìm sản phẩm · Tối ưu · Phân tích) và bộ tối ưu thông số =====
+   Bộ tối ưu dùng chung cho mọi phương pháp có khai báo METHODS[k].opt (xem khai báo cạnh METHODS):
+   tải khoảng 6 năm nến đã đóng từ Binance, chạy thử mọi bộ thông số bằng đúng code của Lab,
+   chọn bộ tốt và ổn định trên phần đầu dữ liệu (trong mẫu), rồi kiểm tra trên 12 tháng cuối (ngoài mẫu, không dùng khi chọn). */
+(()=>{
+const $=id=>document.getElementById('o_'+id),D=id=>document.getElementById(id);
+const REST=['https://data-api.binance.vision','https://api.binance.com'];
+const TFN={'1h':'H1','4h':'H4','1d':'D1'},TFMS={'1h':36e5,'4h':144e5,'1d':864e5};
+const DAY=864e5,YR=365.25*DAY,SPAN=6*YR,TEST=YR,STALE=7*DAY,MAXL=30,MAXR=12;
+const NET='Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng.';
+const DEF_LIST='BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT, AVAXUSDT, DOTUSDT, LTCUSDT, TRXUSDT';
+const KEYS=Object.keys(METHODS),NM=k=>'PP'+(KEYS.indexOf(k)+1),SN=k=>NM(k)+': '+METHODS[k].name.split(' (')[0];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pc=(v,d=0)=>v==null||!isFinite(v)?'–':(v>0?'+':'')+fmt(v*100,d)+'%';
+const q2=v=>String(v).padStart(2,'0');
+const dd=t=>{const d=new Date(t);return q2(d.getDate())+'/'+q2(d.getMonth()+1)+'/'+d.getFullYear()};
+const dtm=t=>dd(t)+' '+q2(new Date(t).getHours())+':'+q2(new Date(t).getMinutes());
+const med=a=>{const s=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y),n=s.length;return n?(n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2):null};
+const r3=v=>v==null||!isFinite(v)?null:Math.round(v*1000)/1000;
+const symsOf=t=>[...new Set(String(t||'').toUpperCase().split(/[\s,;]+/).map(s=>s.replace(/[^A-Z0-9]/g,'')).filter(s=>/^[A-Z0-9]{5,20}$/.test(s)))];
+
+/* ----- Trạng thái giao diện và kết quả đã lưu ----- */
+const U={mode:'tim',m:'donch',kind:'all',list:DEF_LIST,sym:'BTCUSDT',tf:'4h',cur:null};
+try{const v=JSON.parse(localStorage.getItem('tl_optui')||'{}');if(v&&typeof v=='object')Object.assign(U,v)}catch(e){}
+if(!METHODS[U.m]||!METHODS[U.m].opt)U.m=KEYS.find(k=>METHODS[k].opt)||'donch';
+const keepU=()=>{try{localStorage.setItem('tl_optui',JSON.stringify(U))}catch(e){}};
+let RES={};try{const v=JSON.parse(localStorage.getItem('tl_opt')||'{}');if(v&&typeof v=='object')RES=v}catch(e){}
+/* Lưu kết quả; quá MAXR kết quả hoặc đầy bộ nhớ thì bỏ kết quả cũ nhất */
+function keepR(){for(;;){const ks=Object.keys(RES);if(ks.length>MAXR){delete RES[ks.sort((a,b)=>RES[a].at-RES[b].at)[0]];continue}
+  try{localStorage.setItem('tl_opt',JSON.stringify(RES));return}catch(e){if(ks.length<=1)return;delete RES[ks.sort((a,b)=>RES[a].at-RES[b].at)[0]]}}}
+
+/* ----- Chế độ của tab ----- */
+function mode(m){if(!['tim','opt','an'].includes(m))m='tim';U.mode=m;D('tabLoc').dataset.m=m;
+ for(const b of D('f_seg').children)b.classList.toggle('on',b.dataset.m==m);keepU();if(window.tlHdrRef)tlHdrRef()}
+D('f_seg').onclick=e=>{const b=e.target.closest('button[data-m]');if(b){mode(b.dataset.m);scrollTo({top:0})}};
+window.tlChips=window.tlChips||{};const chip0=tlChips.loc;
+tlChips.loc=()=>U.mode=='opt'?'Tối ưu · '+NM(U.m)+' · '+(U.kind=='all'?'Chung':U.sym.replace(/USDT$/,'')+' '+TFN[U.tf]):(U.mode=='an'?'Phân tích · ':'')+(chip0?chip0():'');
+
+/* ----- Tải nến đã đóng từ Binance (khoảng 6 năm gần nhất) ----- */
+let gen=0;const STOP={};
+async function getJ(path){let e;for(const b of REST){try{const r=await fetch(b+path,{cache:'no-store'});
+  if(!r.ok){const t=await r.text().catch(()=>'');throw Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':''))}return await r.json()}catch(x){e=x}}throw e}
+async function candles(sym,tf,g,on){const now=Date.now(),ms=TFMS[tf];let s=now-SPAN,out=[];
+ while(s<now){const k=await getJ(`/api/v3/klines?symbol=${sym}&interval=${tf}&startTime=${Math.floor(s)}&limit=1000`);if(g!==gen)throw STOP;
+  if(!k.length)break;for(const r of k)if(r[6]<now)out.push({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4]});
+  s=k[k.length-1][0]+ms;if(on)on(out.length);if(k.length<1000)break}
+ return out.filter(b=>b.o>0&&b.h>0&&b.l>0&&b.c>0)}
+
+/* ----- Bộ thông số cần thử và quan hệ lân cận (mỗi thông số lệch một nấc) ----- */
+function grid(k){const o=METHODS[k].opt,ks=Object.keys(o.grid);let L=[{}];
+ for(const q of ks)L=L.flatMap(p=>o.grid[q].map(v=>({...p,[q]:v})));return{ks,L:L.filter(p=>!o.ok||o.ok(p))}}
+const pkey=(ks,p)=>ks.map(q=>p[q]).join('|');
+function neigh(k,ks,L){const o=METHODS[k].opt,ix=new Map(L.map((p,i)=>[pkey(ks,p),i]));
+ return L.map(p=>{const n=[];for(const q of ks){const G=o.grid[q],j=G.indexOf(p[q]);for(const d of [-1,1]){const v=G[j+d];if(v==null)continue;const t=ix.get(pkey(ks,{...p,[q]:v}));if(t!=null)n.push(t)}}return n})}
+const findP=(R,p)=>R.P.findIndex(z=>R.ks.every(q=>z[q]===p[q]));
+function defP(k){const m=METHODS[k],o=m.opt,d={};m.params.forEach(q=>{if(q.k in o.grid)d[q.k]=q.v});return d}
+
+/* ----- Chạy thử một bộ thông số trên một ô (sản phẩm · khung), đúng như Lab mô phỏng ----- */
+const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
+function sim(k,p,B,tS){const m=METHODS[k],q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,m.opt.fix,p);
+ const s=m.make(q,B[0].o);s.B=B;const cap=q.capital||10000;
+ let pk=cap,dI=0,eS=null,pk2=0,dO=0,nI=0,prev=cap,y=new Date(B[0].t).getUTCFullYear(),ey=cap;const yr={};
+ for(let i=0;i<B.length;i++){const b=B[i],yy=new Date(b.t).getUTCFullYear();
+  if(yy!==y){yr[y]=prev/ey-1;ey=prev;y=yy}
+  if(b.t>=tS&&eS==null){eS=prev;pk2=prev;nI=s.cyc||0}
+  s.cb=i+1;for(const v of PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);
+  const e=cap+s.real+s.fl;if(eS==null){pk=Math.max(pk,e);dI=Math.max(dI,1-e/pk)}else{pk2=Math.max(pk2,e);dO=Math.max(dO,1-e/pk2)}prev=e}
+ yr[y]=prev/ey-1;
+ const yI=(tS-B[0].t)/YR,cI=eS>0?Math.pow(eS/cap,1/yI)-1:-1;
+ return{cI,dI,rO:eS>0?prev/eS-1:-1,dO,nI,sc:cI/Math.max(dI,0.05),yr}}
+
+/* ----- Tính bộ thông số tốt nhất ----- */
+const msg=t=>{$('stat').textContent=t};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
+ if(!m.opt){$('err').textContent=m.optNo||'Phương pháp này chưa hỗ trợ tối ưu.';return}
+ readU();const one=U.kind=='one',syms=one?[U.sym]:symsOf(U.list).slice(0,MAXL),tfs=one?[U.tf]:m.opt.tfAll;
+ if(one&&!/^[A-Z0-9]{5,20}$/.test(U.sym)){$('err').textContent='Mã sản phẩm không hợp lệ. Ví dụ: BTCUSDT.';return}
+ if(!syms.length){$('err').textContent='Danh sách chưa có mã hợp lệ. Ví dụ: BTCUSDT, ETHUSDT.';return}
+ const g=++gen;$('run').disabled=true;const t0=Date.now();
+ try{
+  /* 1) Tải dữ liệu: mỗi ô = một sản phẩm ở một khung */
+  const tS=Math.floor((Date.now()-TEST)/DAY)*DAY,C=[],skip=[];let j=0;
+  for(const sym of syms)for(const tf of tfs){j++;const lb=`Đang tải ${sym} ${TFN[tf]} (${j}/${syms.length*tfs.length})…`;msg(lb);
+   let B;try{B=await candles(sym,tf,g,n=>msg(lb+' '+n+' nến'))}catch(e){if(e===STOP)throw e;
+    if(e instanceof TypeError)throw Error('Không tải được dữ liệu. '+NET);skip.push(sym+' '+TFN[tf]+' (lỗi tải: '+e.message+')');continue}
+   /* Cần ít nhất 1 năm trong mẫu và đủ 12 tháng kiểm tra */
+   if(!B.length||B[0].t>tS-YR||B[B.length-1].t<tS+TEST*0.9){skip.push(sym+' '+TFN[tf]+' (chưa đủ 2 năm dữ liệu)');continue}
+   C.push({sym,tf,B})}
+  if(!C.length)throw Error('Không có sản phẩm nào đủ dữ liệu (cần ít nhất 2 năm).'+(skip.length?' Bỏ qua: '+skip.join('; ')+'.':''));
+  /* 2) Chạy thử mọi bộ thông số trên mọi ô */
+  const{ks,L}=grid(k),N=L.length,X=L.map(()=>[]);let last=Date.now(),t1=Date.now();
+  for(let i=0;i<N;i++){for(let c=0;c<C.length;c++){X[i].push(sim(k,L[i],C[c].B,tS));
+    if(Date.now()-last>60){await tick();if(g!==gen)throw STOP;last=Date.now()}}
+   const el=(Date.now()-t1)/1000,rest=el/(i+1)*(N-i-1);
+   msg(`Đang chạy thử bộ thông số ${i+1}/${N} trên ${C.length} ô… còn khoảng ${rest<60?Math.ceil(rest)+' giây':Math.ceil(rest/60)+' phút'}`)}
+  /* 3) Tổng hợp: trung vị các ô; điểm = lãi/năm ÷ sụt giảm (trong mẫu), làm mượt với các bộ lân cận */
+  const nb=neigh(k,ks,L),raw=X.map(r=>med(r.map(z=>z.sc))),sm=raw.map((v,i)=>{const n=nb[i];return(2*v+n.reduce((a,t)=>a+raw[t],0))/(2+n.length)});
+  const years=[...new Set(X[0].flatMap(z=>Object.keys(z.yr)))].map(Number).sort((a,b)=>a-b);
+  const R={v:1,k,kind:one?'one':'all',sym:one?U.sym:null,tf:one?U.tf:null,tfs,syms:C.length?[...new Set(C.map(c=>c.sym))]:[],at:Date.now(),tS,
+   from:Math.min(...C.map(c=>c.B[0].t)),to:Math.max(...C.map(c=>c.B[c.B.length-1].t)),cells:C.map(c=>c.sym+' '+TFN[c.tf]),skip,ks,P:L,
+   raw:raw.map(r3),sm:sm.map(r3),cI:X.map(r=>r3(med(r.map(z=>z.cI)))),dI:X.map(r=>r3(med(r.map(z=>z.dI)))),rO:X.map(r=>r3(med(r.map(z=>z.rO)))),dO:X.map(r=>r3(med(r.map(z=>z.dO)))),
+   nI:X.map(r=>r.reduce((a,z)=>a+z.nI,0)),cO:X.map(r=>r.map(z=>r3(z.rO))),years,yr:X.map(r=>years.map(y=>r3(med(r.map(z=>z.yr[y]))))),sec:Math.round((Date.now()-t0)/1000)};
+  /* Riêng có kiểm soát: nếu đã có kết quả Chung của phương pháp này, chỉ chọn trong 25% bộ tốt nhất của Chung */
+  const ch=one?chungOf(k):null;let cand=L.map((_,i)=>i);
+  if(ch){const top=new Set(ch.P.map((p,i)=>[i,ch.sm[i]]).sort((a,b)=>b[1]-a[1]).slice(0,Math.max(5,Math.ceil(ch.P.length*.25))).map(([i])=>pkey(ch.ks,ch.P[i])));
+   const c2=cand.filter(i=>top.has(pkey(ks,L[i])));if(c2.length){cand=c2;R.ctl=ch.key}}
+  R.cand=cand;R.best=cand.reduce((b,i)=>sm[i]>sm[b]?i:b,cand[0]);R.sel=R.best;
+  R.key=keyOf(k,R);RES[R.key]=R;keepR();U.cur=R.key;keepU();LK={};
+  msg(`Xong: ${N} bộ thông số × ${C.length} ô trong ${R.sec<60?R.sec+' giây':Math.round(R.sec/60)+' phút'}.`+(skip.length?' Bỏ qua: '+skip.join('; ')+'.':''));
+  savedOpts();show();$('resC').scrollIntoView({behavior:'smooth',block:'start'})}
+ catch(e){if(e===STOP){msg('Đã dừng.');}else{msg('');$('err').textContent=e.message}}
+ finally{if(g===gen)$('run').disabled=false}}
+const keyOf=(k,R)=>R.kind=='one'?`${k}|one|${R.sym}|${R.tf}`:`${k}|all|${[...R.syms].sort().join(',')}`;
+/* Kết quả Chung mới nhất của phương pháp (dùng để kiểm soát cách Riêng và làm bộ so sánh) */
+const chungOf=k=>Object.values(RES).filter(r=>r.k==k&&r.kind=='all').sort((a,b)=>b.at-a.at)[0]||null;
+
+/* ----- Hiển thị kết quả ----- */
+let LK={};
+/* Bộ đang hiện: theo các thông số đã khóa; thông số Tự động nhảy theo bộ có điểm (đã làm mượt) cao nhất */
+function pick(R){const locked=Object.keys(LK);if(!locked.length)return R.sel??R.best;
+ const ok=i=>locked.every(q=>R.P[i][q]===LK[q]);let c=R.cand.filter(ok);if(!c.length)c=R.P.map((_,i)=>i).filter(ok);
+ return c.length?c.reduce((b,i)=>R.sm[i]>R.sm[b]?i:b,c[0]):R.best}
+const parL=(k,p)=>{const o=METHODS[k].opt;return Object.keys(o.grid).map(q=>o.lbl[q]+' '+o.fv[q](p[q])).join(' · ')};
+/* Độ tin cậy: đủ lệnh; có lãi ở phần kiểm tra; ở phần kiểm tra không thua các bộ so sánh; nằm trong vùng ổn định */
+function rel(R,i,cmp){let s=0;const nT=R.nI[i];if(nT>=(R.cells.length>1?150:60))s++;if(R.rO[i]>0)s++;if(cmp.every(([,j])=>R.rO[i]>=R.rO[j]))s++;if(R.raw[i]>0&&R.sm[i]>=0.7*R.raw[i])s++;
+ return{s,t:['Thấp','Thấp','Trung bình','Khá','Cao'][s],d:'●'.repeat(s)+'○'.repeat(4-s)}}
+function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||!METHODS[R.k].opt){C.hidden=true;return}C.hidden=false;
+ const k=R.k,o=METHODS[k].opt,i=pick(R),p=R.P[i],iD=findP(R,defP(k)),one=R.kind=='one';
+ const ch=one?chungOf(k):null,refP=ch?ch.P[ch.sel??ch.best]:o.ref,iR=refP?findP(R,refP):-1;
+ /* Các bộ để so ở phần kiểm tra: mặc định, và với cách Riêng thêm bộ chung */
+ const cmp=[...(iD>=0&&iD!==i?[['bộ mặc định',iD]]:[]),...(one&&iR>=0&&iR!==i&&iR!==iD?[['bộ chung',iR]]:[])],rl=rel(R,i,cmp);
+ const yI=(R.tS-R.from)/YR,tl=one?`Riêng · ${R.sym} · ${TFN[R.tf]}`:`Chung · ${R.syms.length} sản phẩm · ${R.tfs.map(t=>TFN[t]).join(' + ')}`;
+ const old=Date.now()-R.at>STALE,locked=Object.keys(LK).length;
+ /* Lời nói thẳng của app */
+ let vd='',vc='wn';
+ if(!(R.cI[i]>0))vd='Bộ này không có lãi trong mẫu. Với phương pháp và dữ liệu đã chọn, không nên dùng.';
+ else if(cmp.length){const lose=cmp.filter(([,j])=>R.rO[j]>R.rO[i]).sort((a,b)=>R.rO[b[1]]-R.rO[a[1]]),txt=L=>L.map(([n,j])=>n+' ('+pc(R.rO[j])+')').join(' và ');
+  if(lose.length)vd=`Ở phần kiểm tra 12 tháng, bộ này (${pc(R.rO[i])}) thua ${txt(lose)}. Lợi thế trong mẫu có thể là khớp quá mức với quá khứ; nên dùng ${lose[0][0]}.`;
+  else{vc='ok';vd=`Ở phần kiểm tra 12 tháng, bộ này (${pc(R.rO[i])}) không thua ${txt(cmp)}.`+(one?' Vẫn nên thận trọng vì một sản phẩm có ít lệnh.':'')}}
+ const sel=q=>`<label>${o.lbl[q]}<select data-q="${q}"><option value="">Tự động</option>${o.grid[q].map(v=>`<option value="${v}"${LK[q]===v?' selected':''}>${esc(o.fv[q](v))}</option>`).join('')}</select></label>`;
+ const yrRow=(y,j)=>`<tr${y*1>=new Date(R.tS).getUTCFullYear()?' class="on"':''}><td>${y}${j==R.years.length-1?' (đến nay)':''}</td><td class="${cls(R.yr[i][j])}">${pc(R.yr[i][j])}</td>${iD>=0?`<td class="${cls(R.yr[iD][j])}">${pc(R.yr[iD][j])}</td>`:''}${one&&iR>=0?`<td class="${cls(R.yr[iR][j])}">${pc(R.yr[iR][j])}</td>`:''}</tr>`;
+ const top=R.P.map((_,j)=>j).sort((a,b)=>R.sm[b]-R.sm[a]).slice(0,10);
+ C.innerHTML=`<div class="oh"><span class="lbl">Bộ ${locked?'đã chỉnh':'đề xuất'} · ${esc(NM(k))} · ${esc(tl)}</span><span class="rel r${Math.max(1,rl.s)}"><i>${rl.d}</i>${rl.t}</span></div>
+<div class="opar">${esc(parL(k,p))}</div>
+<div class="m"><div><span>Lãi/năm · trong mẫu</span><b class="${cls(R.cI[i])}">${pc(R.cI[i])}</b><small>trung vị ${R.cells.length} ô · ${fmt(yI,1)} năm</small></div>
+<div><span>Sụt giảm lớn nhất</span><b class="neg">${pc(-R.dI[i])}</b><small>trong mẫu · rủi ro ${o.fix.risk||2}%/lệnh</small></div>
+<div><span>Kiểm tra 12 tháng</span><b class="${cls(R.rO[i])}">${pc(R.rO[i])}</b><small>mặc định ${iD>=0?pc(R.rO[iD]):'–'}${one&&iR>=0?' · bộ chung '+pc(R.rO[iR]):''}</small></div>
+<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div></div>
+${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
+<div class="row"><button id="o_lab">Áp vào Lab</button><button class="s" id="o_again">Tính lại</button></div>
+<p class="cap" style="margin-top:10px">Tính lúc ${dtm(R.at)} · dữ liệu ${dd(R.from)} → ${dd(R.to)} · kiểm tra từ ${dd(R.tS)} · ${R.P.length} bộ × ${R.cells.length} ô${R.ctl?' · đã kiểm soát theo kết quả Chung':one?' · chưa có kết quả Chung để kiểm soát':''}${R.skip&&R.skip.length?' · bỏ qua '+R.skip.length+' ô thiếu dữ liệu':''}</p>
+<details class="more" id="o_dLk"${locked?' open':''}><summary>Chỉnh thông số (khóa / tự động)</summary><div style="margin-top:8px"><div class="lk">${R.ks.map(sel).join('')}</div>
+<p class="cap" style="margin-top:8px">Chọn một giá trị là khóa thông số đó; các thông số để “Tự động” tự nhảy theo bộ tốt nhất phù hợp với những gì đã khóa (đã tính sẵn, không cần chạy lại). Khóa càng nhiều thì càng ít bị khớp quá mức với quá khứ.</p>${locked?'<div class="row" style="margin-top:4px"><button class="s" id="o_unlk">Bỏ khóa tất cả</button></div>':''}</div></details>
+<details class="more"><summary>Từng năm (trung vị các ô)</summary><div class="sc" style="margin-top:8px"><table><tr><th>Năm</th><th>Bộ này</th>${iD>=0?'<th>Mặc định</th>':''}${one&&iR>=0?'<th>Bộ chung</th>':''}</tr>${R.years.map(yrRow).join('')}</table></div>
+<p class="cap" style="margin-top:6px">Năm tô màu xanh dương có phần kiểm tra (không dùng khi chọn). Năm đầu và năm cuối có thể chưa đủ 12 tháng.</p></details>
+${one?'':`<details class="more"><summary>Từng ô · kiểm tra 12 tháng</summary><div class="sc" style="margin-top:8px"><table><tr><th>Sản phẩm · khung</th><th>Bộ này</th>${iD>=0?'<th>Mặc định</th>':''}</tr>${R.cells.map((c,j)=>`<tr><td>${esc(c)}</td><td class="${cls(R.cO[i][j])}">${pc(R.cO[i][j])}</td>${iD>=0?`<td class="${cls(R.cO[iD][j])}">${pc(R.cO[iD][j])}</td>`:''}</tr>`).join('')}</table></div></details>`}
+<details class="more"><summary>10 bộ có điểm cao nhất</summary><div class="sc" style="margin-top:8px"><table><tr><th>Bộ thông số</th><th>Lãi/năm</th><th>Sụt giảm</th><th>Kiểm tra</th></tr>${top.map(j=>`<tr data-j="${j}" style="cursor:pointer"${j===i?' class="on"':''}><td${j===i?' class="on"':''}>${esc(R.ks.map(q=>o.fv[q](R.P[j][q])).join(' · '))}</td><td class="${cls(R.cI[j])}">${pc(R.cI[j])}</td><td>${pc(-R.dI[j])}</td><td class="${cls(R.rO[j])}">${pc(R.rO[j])}</td></tr>`).join('')}</table></div>
+<p class="cap" style="margin-top:6px">Xếp theo điểm trong mẫu (lãi/năm ÷ sụt giảm, làm mượt với các bộ lân cận). Chạm một dòng để khóa đúng bộ đó.</p></details>`;
+ if(locked&&R.sel!==i){R.sel=i;keepR();savedOpts()}
+ if(window.tlHdrRef)tlHdrRef()}
+/* Sự kiện trong thẻ kết quả (thẻ được vẽ lại nên gắn một lần ở thẻ cha) */
+$('resC').addEventListener('change',e=>{const s=e.target.closest('select[data-q]');if(!s)return;const R=RES[U.cur],q=s.dataset.q;
+ if(s.value==='')delete LK[q];else LK[q]=+s.value;if(!Object.keys(LK).length&&R){R.sel=R.best;keepR();savedOpts()}show()});
+$('resC').addEventListener('click',e=>{const R=RES[U.cur];if(!R)return;
+ if(e.target.closest('#o_lab'))return toLab(R);
+ if(e.target.closest('#o_again')){restore(R);run();return}
+ if(e.target.closest('#o_unlk')){LK={};R.sel=R.best;keepR();savedOpts();show();return}
+ const tr=e.target.closest('tr[data-j]');if(tr){const p=R.P[+tr.dataset.j];LK={};R.ks.forEach(q=>{LK[q]=p[q]});show();$('dLk').open=true}});
+/* Đặt lại ô nhập theo một kết quả đã lưu (để tính lại đúng lựa chọn đó) */
+function restore(R){U.m=R.k;U.kind=R.kind;if(R.kind=='one'){U.sym=R.sym;U.tf=R.tf}else U.list=R.syms.join(', ');keepU();fillU()}
+
+/* ----- Áp bộ thông số vào Lab mô phỏng ----- */
+function toLab(R){const k=R.k,o=METHODS[k].opt,i=pick(R),p={...R.P[i]};R.sel=i;keepR();savedOpts();
+ if(window.tlLabPreset){const f={...o.fix};delete f.capital;
+  if(D('method').value!==k){D('method').value=k;D('method').onchange()}
+  for(const [q,v] of Object.entries({...f,...p})){const e=D('p_'+q);if(e)e.value=v}
+  tlLabPreset(k,'o:'+R.key)}
+ /* Riêng: chọn sẵn sản phẩm và khung ở phần Dữ liệu giá của Lab */
+ if(R.kind=='one'){if(window.tlLabSyms)tlLabSyms(R.sym);const s=D('b_sym'),t=D('b_tf');
+  if(s&&[...s.options].some(x=>x.value==R.sym)){s.value=R.sym;D('b_rg').value='n';D('b_rg').onchange();D('b_n').value=R.tf=='1d'?2000:3000;
+   if(t&&[...t.options].some(x=>x.value==R.tf))t.value=R.tf;s.onchange()}}
+ if(window.tlShow)tlShow('lab');
+ D('stat').textContent='Đã áp bộ thông số '+parL(k,p)+' vào '+SN(k)+' (kèm giả định khi tối ưu: '+(o.fix.side=='buy'?'chỉ mua, ':'')+'rủi ro '+o.fix.risk+'%, chi phí '+fmt(o.fix.cost,2)+'%). '+(R.kind=='one'?'Đã chọn sẵn '+R.sym+' '+TFN[R.tf]+' ở phần Dữ liệu giá. ':'Chọn sản phẩm và khung ở phần Dữ liệu giá. ')+'Bấm “▶ Chạy mô phỏng” để chạy.';
+ if(window.tlLabSum)tlLabSum();scrollTo({top:0})}
+/* Danh sách bộ đã tối ưu cho ô “Bộ thông số” của Lab */
+window.tlOptSaved=k=>Object.values(RES).filter(r=>r.k==k).sort((a,b)=>b.at-a.at).map(r=>({id:'o:'+r.key,
+ l:(r.kind=='one'?'Tối ưu riêng · '+r.sym+' '+TFN[r.tf]:'Tối ưu chung · '+r.syms.length+' sản phẩm')+' · '+dd(r.at),p:r.P[r.sel??r.best]}));
+
+/* ----- Ô nhập ----- */
+function savedOpts(){const L=Object.values(RES).filter(r=>r.k==U.m).sort((a,b)=>b.at-a.at);$('savW').hidden=!L.length;
+ $('saved').innerHTML=L.map(r=>`<option value="${esc(r.key)}">${esc((r.kind=='one'?'Riêng · '+r.sym+' '+TFN[r.tf]:'Chung · '+r.syms.length+' sản phẩm')+' · '+dtm(r.at))}</option>`).join('');
+ if(RES[U.cur]&&RES[U.cur].k==U.m)$('saved').value=U.cur;else if(L.length){U.cur=L[0].key;$('saved').value=U.cur}}
+function readU(){U.m=$('m').value;U.list=$('list').value;U.sym=$('sym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');U.tf=$('tf').value;keepU()}
+function fillU(){const m=METHODS[U.m];
+ $('m').innerHTML=KEYS.map(k=>`<option value="${k}"${METHODS[k].opt?'':' disabled'}>${esc(SN(k))}${METHODS[k].opt?'':' (chưa hỗ trợ)'}</option>`).join('');$('m').value=U.m;
+ $('list').value=U.list;$('sym').value=U.sym;$('tf').innerHTML=(m.opt?m.opt.tfs:['4h']).map(t=>`<option value="${t}">${TFN[t]}${t=='1h'?' (chậm hơn)':''}</option>`).join('');$('tf').value=U.tf;if(!$('tf').value){$('tf').value='4h';U.tf='4h'}
+ for(const b of $('kind').children)b.classList.toggle('on',b.dataset.k==U.kind);$('allW').hidden=U.kind!='all';$('oneW').hidden=U.kind!='one';
+ /* Phương pháp chưa hỗ trợ: gộp theo lý do */
+ const no=KEYS.filter(k=>!METHODS[k].opt),G=new Map();no.forEach(k=>{const r=METHODS[k].optNo||'Chưa khai báo tối ưu.';G.set(r,[...(G.get(r)||[]),NM(k)])});
+ $('mnoD').hidden=!no.length;$('mno').innerHTML=[...G].map(([r,L])=>`<li><b style="color:var(--tx)">${L.join(', ')}:</b> ${esc(r)}</li>`).join('');
+ allCap();savedOpts();if(!$('stat').textContent)msg('Chọn phương pháp và cách áp dụng, rồi bấm “▶ Tính bộ thông số tốt nhất”. Kết quả được lưu lại để xem nhanh lần sau.')}
+function allCap(){const n=symsOf($('list').value).length,m=METHODS[U.m],t=m.opt?m.opt.tfAll.map(x=>TFN[x]).join(' và '):'';
+ $('allC').textContent=`${Math.min(n,MAXL)} sản phẩm × khung ${t}. Ước tính trên điện thoại: khoảng ${Math.max(1,Math.round(Math.min(n,MAXL)*0.25))}–${Math.max(2,Math.round(Math.min(n,MAXL)*0.4))} phút.`+(n>MAXL?` Chỉ lấy ${MAXL} mã đầu.`:'')}
+$('m').onchange=()=>{readU();LK={};fillU();show()};
+$('kind').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;U.kind=b.dataset.k;readU();fillU();if(window.tlHdrRef)tlHdrRef()};
+$('list').oninput=()=>{readU();allCap()};$('sym').onchange=$('tf').onchange=()=>{readU();if(window.tlHdrRef)tlHdrRef()};
+$('saved').onchange=()=>{U.cur=$('saved').value;keepU();LK={};show()};
+$('run').onclick=run;$('stop').onclick=()=>{gen++;$('run').disabled=false;msg('Đã dừng.')};
+$('notes').innerHTML=['Dữ liệu: khoảng 6 năm nến đã đóng gần nhất từ Binance (sản phẩm niêm yết sau thì từ lúc niêm yết; cần ít nhất 2 năm). 12 tháng cuối là phần kiểm tra, không dùng khi chọn bộ thông số.',
+ 'Chung: chạy mọi sản phẩm trong danh sách ở cả khung H4 và D1; mỗi cặp sản phẩm · khung là một ô. Bộ được chọn theo trung vị của các ô, nên hợp với số đông chứ không riêng sản phẩm nào. Đây là cách đáng tin nhất.',
+ 'Riêng: một sản phẩm, một khung. Tối ưu riêng dễ khớp quá mức vì một sản phẩm có ít lệnh. Vì vậy nếu đã có kết quả Chung của phương pháp, app chỉ chọn trong 25% bộ tốt nhất của Chung (tối ưu có kiểm soát), và luôn so với bộ chung ở phần kiểm tra. Bộ riêng không hơn thì app khuyên dùng bộ chung.',
+ 'Chấm điểm: lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%) trong mẫu. Điểm của mỗi bộ lấy trung bình với các bộ lân cận (mỗi thông số lệch một nấc), nên app ưu tiên vùng thông số ổn định chứ không chọn một điểm lẻ may mắn.',
+ 'Khóa / tự động: mọi bộ thông số đã được tính sẵn, nên khi khóa một hay nhiều thông số, các thông số còn lại đổi ngay theo bộ tốt nhất phù hợp mà không phải chạy lại.',
+ 'Độ tin cậy (4 chấm): đủ lệnh trong mẫu; có lãi ở phần kiểm tra; ở phần kiểm tra không thua bộ mặc định; nằm trong vùng thông số ổn định. Thấp hoặc Trung bình thì chỉ nên xem để tham khảo.',
+ 'Giả định khi chạy thử PP7: chỉ mua, lệnh chờ ở đỉnh kênh, rủi ro 2% số dư mỗi lệnh, chi phí 0,1% mỗi lệnh (gồm phí và trượt giá), mỗi lệnh xét theo đường giá O→L→H→C của nến. Các số % không phụ thuộc số vốn. Bấm “Áp vào Lab” thì các giả định này được điền theo để Lab chạy lại đúng như vậy.',
+ 'Phương pháp chưa hỗ trợ tối ưu được ghi lý do dưới ô chọn phương pháp. Phương pháp lưới cần thêm vốn tài khoản và báo cháy trước; PP5 có kết quả mô phỏng lạc quan do giả định đường giá trong nến.',
+ 'Kết quả lưu trên máy này (tối đa '+MAXR+' kết quả). Quá 7 ngày app nhắc tính lại để dùng giá mới nhất. Bộ đã tối ưu cũng xuất hiện ở ô “Bộ thông số” của Lab.',
+ 'Tối ưu luôn làm số liệu quá khứ đẹp hơn những gì sẽ xảy ra; hãy xem cột kiểm tra và độ tin cậy. Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'].map(t=>'<li>'+t+'</li>').join('');
+fillU();mode(U.mode);if(!RES[U.cur])savedOpts();show();
+/* Ô “Bộ thông số” của Lab được vẽ trước khi có danh sách bộ đã tối ưu: vẽ lại một lần */
+if(window.tlPresetFill)tlPresetFill();
 })();
 </script>
 
@@ -2483,7 +2777,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-11-30.8';
+const APP_VER='2026-12-02.1';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;

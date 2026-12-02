@@ -6,7 +6,10 @@
 - App có 5 tab:
   1. **Lab mô phỏng**
   2. **Trợ lý gộp lệnh**
-  3. **Lọc sản phẩm** – tải nến lịch sử từ Binance, chạy thử các phương pháp của Lab và xếp hạng sản phẩm hợp với từng phương pháp.
+  3. **Lọc & tối ưu** – thanh chọn 3 chế độ ở đầu tab, mỗi lúc chỉ hiện một (phần tử có `data-lm` chỉ hiện ở chế độ ghi trong đó):
+     - *Tìm sản phẩm*: tải nến lịch sử từ Binance, chạy thử các phương pháp của Lab và xếp hạng sản phẩm hợp với từng phương pháp.
+     - *Tối ưu*: tải khoảng 6 năm nến, chạy thử mọi bộ thông số, chọn bộ tốt và ổn định trên phần đầu, kiểm tra trên 12 tháng cuối. Cách *Chung* (danh sách sản phẩm × khung H4 + D1) và *Riêng* (1 sản phẩm · 1 khung, có kiểm soát theo kết quả Chung). Có độ tin cậy, khóa / tự động (đổi một thông số thì các thông số khác nhảy theo, đã tính sẵn), áp vào Lab; kết quả lưu ở `localStorage` (`tl_opt`), quá 7 ngày nhắc tính lại.
+     - *Phân tích*: phân tích giá trên nến đã tải.
   4. **Giá trực tuyến** – giá từ Binance, chỉ đọc, không giao dịch.
   5. **Robot nhắc lệnh** – theo dõi giá Binance (nến 1 phút, WebSocket) khi app đang mở, nhắc khi giá chạm mắc cần đặt lệnh theo sổ của Trợ lý gộp lệnh, mắc lưới, mức giá, hoặc khi có nến quét CRT (khung M15/H1/H4/D1); báo bằng âm thanh, khung nhắc và Telegram (tùy chọn). Chỉ nhắc, không đặt lệnh, không sửa sổ.
 
@@ -23,6 +26,11 @@
 - Không sửa logic các phương pháp cũ nếu người dùng không yêu cầu.
 - Giao diện theo hướng B (người dùng đã chọn): luôn tối, nền trang đen, khung xám than viền mảnh, nhãn in hoa nhỏ, số quan trọng dùng chữ số đều cột (`--num`), thanh tab có biểu tượng ở dưới cùng.
   Mỗi tab: việc chính và nút chính ở đầu; thiết lập, giải thích, giả định thu vào mục bấm để mở (`details`); bảng rộng đổi thành thẻ cho điện thoại. Màu lấy từ biến trong `:root`, xanh = lãi/tăng, đỏ = lỗ/giảm.
+
+## Bộ tối ưu thông số (quy ước khi thêm phương pháp)
+- Bộ tối ưu dùng chung cho mọi phương pháp. Phương pháp muốn được tối ưu thì khai báo `METHODS[k].opt` (thông số dò và giá trị thử `grid`, điều kiện `ok`, giả định cố định `fix`, khung `tfs`/`tfAll`, nhãn `lbl`, cách hiện `fv`, bộ đề xuất có sẵn `ref`); chưa đủ điều kiện thì khai báo `optNo` (lý do). Xem khối khai báo ngay sau `METHODS.crt.notes`.
+- Chỉ bật tối ưu khi phương pháp đã: chạy với vốn có hạn (báo cháy khi tài khoản về 0), có tính phí, và kết quả không phụ thuộc vào sai lệch của mô phỏng (giả định đường giá O→L→H→C trong nến). Hiện chỉ PP7 đạt; lưới (PP1–PP4, PP6) cần thêm vốn tài khoản và báo cháy trước; PP5 lạc quan do mô phỏng; PP8 sắp có.
+- Lab: phương pháp có `opt` tự có ô “Bộ thông số” (Mặc định, Đề xuất chung, các kết quả đã tối ưu).
 
 ## Quy trình sau mỗi lần sửa
 1. Kiểm tra app không lỗi (không lỗi JS, chạy được cả 5 tab).
