@@ -6,8 +6,8 @@
 - App có 5 tab:
   1. **Lab mô phỏng**
   2. **Trợ lý gộp lệnh**
-  3. **Lọc & tối ưu** – thanh chọn 3 chế độ ở đầu tab, mỗi lúc chỉ hiện một (phần tử có `data-lm` chỉ hiện ở chế độ ghi trong đó):
-     - *Tìm sản phẩm*: tải nến lịch sử từ Binance, chạy thử các phương pháp của Lab và xếp hạng sản phẩm hợp với từng phương pháp; chấm điểm công bằng như Tối ưu (vốn có hạn, phí 0,1%, báo cháy; lưới tối đa 20 lệnh dùng hết vốn).
+  3. **Lọc & tối ưu** – thanh chọn 4 chế độ ở đầu tab (Tìm kiếm · Tối ưu · Danh mục · Phân tích), mỗi lúc chỉ hiện một (phần tử có `data-lm` chỉ hiện ở chế độ ghi trong đó):
+     - *Tìm kiếm*: tải nến lịch sử từ Binance, chạy thử các phương pháp của Lab và xếp hạng sản phẩm hợp với từng phương pháp; chấm điểm công bằng như Tối ưu (vốn có hạn, phí 0,1%, báo cháy; lưới tối đa 20 lệnh dùng hết vốn). Xếp hạng chỉ mô tả khoảng nến đã tải: chạy thử cho thấy thứ hạng PP6 theo 500 nến H4 không giữ được ở 500 nến kế tiếp (tương quan ≈ 0), nên thẻ kết quả ghi rõ điều này và hướng sang Tối ưu.
      - *Tối ưu*: tải khoảng 6 năm nến, chạy thử mọi bộ thông số, chọn bộ tốt và ổn định trên phần đầu, kiểm tra trên 12 tháng cuối. Cách *Chung* (danh sách sản phẩm × khung H4 + D1) và *Riêng* (1 sản phẩm · 1 khung, có kiểm soát theo kết quả Chung). Có độ tin cậy, khóa / tự động (đổi một thông số thì các thông số khác nhảy theo, đã tính sẵn), áp vào Lab; kết quả lưu ở `localStorage` (`tl_opt`), quá 7 ngày nhắc tính lại.
      - *Danh mục*: chạy thử PP6 (rủi ro trên toàn bộ vốn, nhiều sản phẩm) cùng một lưới (PP1/PP4, một phần vốn, chu kỳ 90 ngày, mức dừng khi lỗ) chung một tài khoản trên khoảng 6 năm H4, phí 0,1%; so với chỉ PP6 và chỉ phần lưới; báo vốn cần dùng (cảnh báo khi vượt 100%). Thiết lập lưu ở `tl_dm`.
      - *Phân tích*: phân tích giá trên nến đã tải.
@@ -25,7 +25,7 @@
 - Gọi **"sản phẩm"** và **"tiền mặt"** thay cho coin/USDT.
 - Không tính phí và thuế trong mô phỏng của Lab (trừ ô “Chi phí” có sẵn của PP6, PP7, mặc định 0); với phương pháp không có ô này (lưới), Lab chỉ hiện thêm “Phí ước tính (0,1%/vòng)” và “Lãi/lỗ sau phí ước tính” tính từ nhật ký giao dịch, không sửa logic. Bộ tối ưu luôn tính chi phí 0,1% mỗi lệnh/vòng để kết quả sát thực tế và ghi rõ giả định này.
 - Tải dữ liệu Binance: dùng hàm chung `bnGet(path)` (khai báo đầu script đầu tiên, cạnh `fmt`), không viết lại hàm tải riêng trong từng tab.
-- Phương pháp có kết quả mô phỏng không đáng tin thì khai báo `METHODS[k].warn` (lời cảnh báo): Lab hiện cảnh báo, Tìm sản phẩm không xếp phương pháp đó là “tốt nhất”.
+- Phương pháp có kết quả mô phỏng không đáng tin hoặc chưa có lợi thế thì khai báo `METHODS[k].warn` (lời cảnh báo) và `warnS` (nhãn ngắn): Lab hiện cảnh báo, Tìm kiếm không xếp phương pháp đó là “tốt nhất”. Hiện có: PP7 CRT (chưa có lợi thế sau phí).
 - Không sửa logic các phương pháp cũ nếu người dùng không yêu cầu.
 - Bỏ phương pháp thì các phương pháp sau lùi số (PP…); sửa mọi chỗ ghi số bằng chữ và thêm tên phương pháp đã bỏ vào `renumSaved` để kịch bản đã lưu hiện “Đã bỏ”.
 - Giao diện theo hướng B (người dùng đã chọn): luôn tối, nền trang đen, khung xám than viền mảnh, nhãn in hoa nhỏ, số quan trọng dùng chữ số đều cột (`--num`), thanh tab có biểu tượng ở dưới cùng.
