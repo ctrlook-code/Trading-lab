@@ -1115,19 +1115,22 @@ function renderParams(){const m=METHODS[$('method').value],V=PM[$('method').valu
  /* Thông số ít chỉnh thu vào mục “Thông số khác” (chỉ đổi cách hiện, không đổi thông số) */
  const k=$('method').value,adv=ADVK[k]||ADVK._,one=q=>`<label>${q.l}${q.t=='sel'?`<select id="p_${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==val(q)?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="p_${q.k}" type="number" step="any" value="${val(q)}">`}</label>`;
  const A=m.params.filter(q=>adv.includes(q.k)),Mn=m.params.filter(q=>!adv.includes(q.k));
- $('params').innerHTML=(m.opt?`<label>Bộ thông số<select id="p__set"></select></label>`:'')+Mn.map(one).join('')+(A.length?`<details class="more" style="grid-column:1/-1;margin-top:0"><summary>Thông số khác (${A.length})</summary><div class="grid" style="margin-top:8px">${A.map(one).join('')}</div></details>`:'');
+ $('params').innerHTML=(m.opt?`<label id="p__sw">Bộ thông số<select id="p__set"></select></label><div class="row" id="p__dw" hidden style="margin-top:0"><button type="button" class="s sm" id="p__def">↺ Về mặc định</button></div>`:'')+Mn.map(one).join('')+(A.length?`<details class="more" style="grid-column:1/-1;margin-top:0"><summary>Thông số khác (${A.length})</summary><div class="grid" style="margin-top:8px">${A.map(one).join('')}</div></details>`:'');
  if(m.opt)presetFill()}
 /* Bộ thông số có sẵn cho phương pháp có khai báo tối ưu: mặc định, đề xuất chung, và các kết quả đã tính ở tab Lọc & tối ưu */
 function presets(k){const m=METHODS[k],o=m.opt,d={},has=q=>m.params.some(z=>z.k==q),only=p=>Object.fromEntries(Object.entries(p).filter(([q])=>has(q)));m.params.forEach(q=>{if(q.k in o.grid)d[q.k]=q.v});
  return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved(k):[]).map(x=>({...x,p:only(x.p)}))]}
+/* Ô chọn chỉ hiện khi có bộ đáng chọn ngoài Mặc định (đề xuất chung, kết quả tối ưu). Chỉ có Mặc định thì thay bằng nút “Về mặc định”,
+   hiện khi số đã bị sửa. Số không khớp bộ nào thì ô chọn ghi “Đã sửa tay” (trạng thái, không chọn được) */
 function presetFill(sel){const k=$('method').value,el=$('p__set');if(!el)return;const L=presets(k);
- el.innerHTML='<option value="cus">Tự chỉnh</option>'+L.map(x=>`<option value="${x.id}">${x.l}</option>`).join('');
- let cur='cus';if(sel)cur=sel;else{const f=L.find(x=>Object.entries(x.p).every(([q,v])=>{const e=$('p_'+q);return !e||String(e.value)===String(v)||parseFloat(e.value)===v}));if(f)cur=f.id}
- el.value=L.some(x=>x.id==cur)?cur:'cus'}
+ let cur=L.some(x=>x.id==sel)?sel:null;if(!cur){const f=L.find(x=>Object.entries(x.p).every(([q,v])=>{const e=$('p_'+q);return !e||String(e.value)===String(v)||parseFloat(e.value)===v}));if(f)cur=f.id}
+ const rich=L.length>1;$('p__sw').hidden=!rich;$('p__dw').hidden=rich||cur=='def';
+ el.innerHTML=L.map(x=>`<option value="${x.id}">${x.l}</option>`).join('')+(cur?'':'<option value="" disabled>Đã sửa tay</option>');el.value=cur||''}
 function presetApply(id){const L=presets($('method').value),x=L.find(z=>z.id==id);if(!x)return;
  for(const [q,v] of Object.entries(x.p)){const e=$('p_'+q);if(e)e.value=v}presetFill(id);labSum()}
 window.tlPresetFill=()=>{if($('p__set'))presetFill()};
 window.tlLabPreset=(k,id)=>{if($('method').value!==k){$('method').value=k;$('method').onchange()}presetFill();presetApply(id)};
+$('params').addEventListener('click',e=>{if(e.target.closest('#p__def'))presetApply('def')});
 $('params').addEventListener('change',e=>{if(e.target.id=='p__set')presetApply(e.target.value);else if($('p__set'))presetFill()});
 function readP(mk){const p={};METHODS[mk||$('method').value].params.forEach(q=>{const v=$('p_'+q.k).value;p[q.k]=q.t=='sel'?v:parseFloat(v)});return p}
 const err=m=>{$('err').textContent=m||''};
@@ -2956,9 +2959,11 @@ const EV={book:evBook,grid:evGrid,px:evPx,don:evDon};
 /* Bộ thông số PP6 cho form: mặc định, đề xuất chung, các bộ đã tối ưu ở tab Lọc & tối ưu */
 function donSets(){const m=METHODS.donch,o=m.opt,d={};m.params.forEach(q=>{if(['n','x','atr','rr'].includes(q.k))d[q.k]=q.v});
  return[{id:'def',l:'Mặc định',p:d},...(o&&o.ref?[{id:'ref',l:o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved('donch'):[])].map(x=>({...x,p:{n:x.p.n,x:x.p.x,atr:x.p.atr,rr:x.p.rr}}))}
-function donFill(sel){const L=donSets(),v=sel||$b('dset').value||'ref';$b('dset').innerHTML=L.map(x=>`<option value="${esc(x.id)}">${esc(x.l)}</option>`).join('')+'<option value="cus">Tự chỉnh</option>';
- $b('dset').value=L.some(x=>x.id==v)||v=='cus'?v:'ref';donPut()}
-function donPut(){const x=donSets().find(z=>z.id==$b('dset').value);if(!x)return;$b('dn').value=x.p.n;$b('dx').value=x.p.x;$b('da').value=x.p.atr;$b('dr').value=x.p.rr}
+function donFill(sel){const L=donSets(),v=sel||$b('dset').value||'ref';$b('dset').innerHTML=L.map(x=>`<option value="${esc(x.id)}">${esc(x.l)}</option>`).join('');
+ $b('dset').value=L.some(x=>x.id==v)?v:'ref';donPut()}
+/* Sửa tay một thông số: ô chọn ghi “Đã sửa tay” (trạng thái, không chọn được); chọn lại một bộ thì bỏ dòng này */
+function donMark(){const el=$b('dset');if(!el.querySelector('option[value=""]'))el.insertAdjacentHTML('beforeend','<option value="" disabled>Đã sửa tay</option>');el.value=''}
+function donPut(){const x=donSets().find(z=>z.id==$b('dset').value);if(!x)return;const o=$b('dset').querySelector('option[value=""]');if(o)o.remove();$b('dn').value=x.p.n;$b('dx').value=x.p.x;$b('da').value=x.p.atr;$b('dr').value=x.p.rr}
 /* Từ tab Lọc & tối ưu: mở form thêm nhắc PP6 với bộ thông số và sản phẩm đã chọn */
 window.tlBotDon=(id,sym,tf)=>{$b('typ').value='don';form();donFill(id);if(sym)$b('sym').value=sym;if(tf&&[...$b('tf').options].some(o=>o.value==tf))$b('tf').value=tf;
  $b('addD').open=true;if(window.tlShow)tlShow('bot');setTimeout(()=>$b('addD').scrollIntoView({behavior:'smooth',block:'start'}),50)};
@@ -3139,7 +3144,7 @@ $b('ntf').onchange=async()=>{$b('err0').textContent='';C.ntf=$b('ntf').checked;
   else if(Notification.permission!=='granted'){try{const p=await Notification.requestPermission();if(p!=='granted'){C.ntf=false;$b('ntf').checked=false;$b('err0').textContent='Bạn chưa cho phép thông báo.'}}catch(e){C.ntf=false;$b('ntf').checked=false}}}
  save()};
 $b('rep').onchange=()=>{C.rep=+$b('rep').value;save()};
-$b('typ').onchange=form;$b('dset').onchange=donPut;for(const k of ['dn','dx','da','dr'])$b(k).oninput=()=>{$b('dset').value='cus'};$b('bk').onchange=guess;$b('add').onclick=add;$b('px0').onclick=px0;
+$b('typ').onchange=form;$b('dset').onchange=donPut;for(const k of ['dn','dx','da','dr'])$b(k).oninput=donMark;$b('bk').onchange=guess;$b('add').onclick=add;$b('px0').onclick=px0;
 $b('rules').onclick=e=>{const el=e.target.closest('button[data-a]');if(!el)return;const r=C.rules.find(x=>x.id==el.dataset.i);if(!r)return;const a=el.dataset.a;
  if(a=='del'){if(R.del!==r.id){R.del=r.id;renderRules();return}C.rules=C.rules.filter(x=>x!==r);R.T.delete(r.id);R.del=null}
  else if(a=='tg'){r.on=!r.on;if(r.on){r.since=Date.now();r.armed=true;r.u=r.d=null;r.ck=null;r.ch=null}}
@@ -3233,7 +3238,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.21';
+const APP_VER='2026-12-02.22';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;

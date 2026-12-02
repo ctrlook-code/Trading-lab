@@ -43,7 +43,7 @@
 - Kiểm tra tiền mặt cho lưới (bắt buộc ở mọi chỗ chạy thử lưới: Tối ưu, Tìm sản phẩm, Danh mục): lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền; tổng giá vào các lệnh đang mở (`s.not`) vượt vốn đang có (CFD: vượt mức đòn bẩy đã chọn) là “hết vốn” → dừng chu kỳ. Thiếu kiểm tra này từng làm lãi lưới bị thổi phồng (ví dụ +34%/năm thay vì khoảng +21%).
 - Kiểm tra độ nhạy (tự chạy cho bộ đề xuất sau mỗi lần tối ưu, có nút cho bộ đang khóa): chạy lại đúng bộ thông số trên đúng các nến, nhưng 6 tháng gần nhất thay đường đi giả định trong nến (O→L→H→C) bằng đường đi từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15); so lãi/lỗ, số lệnh (theo tài khoản), số lần cháy và vị thế tối đa (lưới). Mức Ổn định / Hơi nhạy / Rất nhạy ảnh hưởng độ tin cậy và lời nhận xét. Phương pháp mới tự được kiểm tra, không cần viết thêm.
 - Lab: ô “Vốn tài khoản” (`cap`) của lưới dùng để báo cháy: tổng lãi/lỗ làm tài khoản về 0 thì mô phỏng dừng (xử lý ở lớp bọc `trackTouch`, không sửa logic phương pháp).
-- Lab: phương pháp có `opt` tự có ô “Bộ thông số” (Mặc định, Đề xuất chung, các kết quả đã tối ưu).
+- Lab: phương pháp có `opt` tự có ô “Bộ thông số” (Mặc định, Đề xuất chung, các kết quả đã tối ưu); ô chọn chỉ hiện khi có bộ khác ngoài Mặc định, không thì thay bằng nút “↺ Về mặc định” (chỉ hiện khi số đã bị sửa). Số không khớp bộ nào thì ô chọn ghi “Đã sửa tay” (dòng khóa, là trạng thái, không phải lựa chọn). Robot (ô Bộ thông số PP6) làm giống vậy.
 
 ## Quy trình sau mỗi lần sửa
 1. Kiểm tra app không lỗi (không lỗi JS, chạy được cả 5 tab).
