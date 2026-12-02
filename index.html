@@ -107,6 +107,8 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .ovr button{flex:none;min-height:30px;padding:5px 10px;font-size:12.5px;font-weight:600;border-radius:7px;background:transparent;color:var(--mu);border:0;white-space:nowrap}
 .ovr button.on{background:var(--ac);color:#fff}
 .ovr button i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+/* Lab: nút điều khiển chỉ hiện khi đã có mô phỏng */
+#labCtl:not(.on) .row{display:none}
 /* Lọc & tối ưu: thanh chọn chế độ (mỗi lúc chỉ hiện phần của một chế độ) */
 .seg{display:flex;gap:3px;padding:3px;margin:0 0 10px;background:var(--card);border:1px solid var(--bd);border-radius:11px}
 .seg button{flex:1;min-width:0;padding:8px 4px;font-size:13.5px;border-radius:8px;background:transparent;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -242,7 +244,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div id="tabBot" hidden>
 <section class="card">
 <div class="st" id="r_stat" style="margin-top:0"><span class="ldot" id="r_dot"></span><span id="r_statT">Robot đang tắt</span></div>
-<div class="btns"><button id="r_on">▶ Bật robot</button><button class="s" id="r_test">🔔 Thử nhắc</button></div>
+<div class="btns"><button id="r_on">▶ Bật robot</button></div>
 <div class="err" id="r_err0"></div>
 </section>
 
@@ -296,7 +298,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 </section>
 
 <section class="card list">
-<details><summary>Tùy chọn nhắc</summary><div class="dc"><label class="chk"><input type="checkbox" id="r_snd" checked>Phát âm thanh khi nhắc</label>
+<details><summary>Tùy chọn nhắc</summary><div class="dc"><div class="row" style="margin-top:0;margin-bottom:4px"><button class="s sm" id="r_test">🔔 Thử nhắc (âm thanh, Telegram)</button></div><label class="chk"><input type="checkbox" id="r_snd" checked>Phát âm thanh khi nhắc</label>
 <label class="chk"><input type="checkbox" id="r_wake" checked>Giữ màn hình sáng khi robot chạy</label>
 <label class="chk"><input type="checkbox" id="r_ntf">Hiện thông báo của hệ thống (nếu máy hỗ trợ)</label>
 <div class="grid" style="margin-top:10px"><label>Nhắc lại lệnh theo sổ nếu chưa xác nhận<select id="r_rep"><option value="0">Không nhắc lại</option><option value="5">Sau 5 phút</option><option value="15">Sau 15 phút</option><option value="30">Sau 30 phút</option><option value="60">Sau 60 phút</option></select></label></div>
@@ -361,12 +363,15 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <h2>Sổ giao dịch</h2>
 <label>Sổ đang dùng<select id="g_bk"></select></label>
 <div class="st" id="g_bkInfo">Chưa có sổ nào. Bấm “+ Sổ mới” để bắt đầu.</div>
-<div class="row"><button id="g_newB">+ Sổ mới</button><button class="s" id="g_bkupB">Sao lưu / Nhập</button><button class="x" id="g_delB">Xóa sổ này</button></div>
+<div class="row"><button id="g_newB">+ Sổ mới</button></div>
+<details class="more"><summary>Sao lưu, nhập, xóa sổ</summary><div style="margin-top:8px">
+<div class="row" style="margin-top:0"><button class="s" id="g_bkupB">Sao lưu / Nhập</button><button class="x" id="g_delB">Xóa sổ này</button></div>
 <div id="g_bkup" hidden>
 <p class="cap">Sao chép toàn bộ chữ trong ô dưới và cất ở nơi an toàn. Muốn khôi phục thì dán vào rồi bấm “Nhập”. Sổ cùng mã sẽ được thay bằng bản nhập.</p>
 <textarea id="g_bkTxt"></textarea>
 <div class="row"><button class="s" id="g_expB">Hiện bản sao lưu</button><button class="s" id="g_impB">Nhập từ ô trên</button></div>
 </div>
+</div></details>
 <div class="err" id="g_err0"></div>
 </section>
 
@@ -396,7 +401,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <section class="card">
 <h2>Việc cần làm</h2>
 <div class="grid"><label>Giá hiện tại trên sàn<input id="g_px" type="number" step="any" inputmode="decimal"></label></div>
-<div class="row"><button id="g_calcB">Tính lệnh</button><button class="u" id="g_upB">▲ Lên mắc kế</button><button class="d" id="g_dnB">▼ Xuống mắc kế</button></div>
+<div class="row"><button id="g_calcB">Tính lệnh</button><button class="s" id="g_upB">▲ Mắc trên</button><button class="s" id="g_dnB">▼ Mắc dưới</button></div>
 <div id="g_todo"></div>
 <div class="err" id="g_err2"></div>
 </section>
@@ -451,7 +456,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <section class="card" id="f_sumC" data-lm="tim an">
 <div class="kv"><span>Dữ liệu</span><b id="f_sumD"></b></div>
-<div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop">Dừng</button><button class="s" id="f_setB">Ẩn thiết lập</button></div>
+<div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop" hidden>Dừng</button><button class="s" id="f_setB">Ẩn thiết lập</button></div>
 <div class="st" id="f_stat">Bấm “▶ Bắt đầu lọc” để chạy thử <span id="f_nM"></span> phương pháp trên từng sản phẩm.</div>
 <div class="err" id="f_err"></div>
 </section>
@@ -521,14 +526,14 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <section class="card" data-lm="opt">
 <h2>Tối ưu thông số</h2>
 <p class="cap" style="margin-top:0">Thử nhiều bộ thông số trên khoảng 6 năm giá, chọn bộ tốt và ổn định, rồi kiểm tra trên 12 tháng gần nhất.</p>
-<label>① Phương pháp<select id="o_m"></select></label>
+<label>Phương pháp<select id="o_m"></select></label>
 <details class="more" id="o_mnoD" hidden><summary>Vì sao một số phương pháp chưa tối ưu được?</summary><ul id="o_mno" style="margin-top:6px"></ul></details>
-<div class="lb2">② Áp dụng cho</div>
+<div class="lb2">Áp dụng cho</div>
 <div class="seg sm" id="o_kind"><button data-k="all" class="on">Chung · nhiều sản phẩm</button><button data-k="one">Riêng · 1 sản phẩm</button></div>
 <div id="o_allW"><label>Danh sách sản phẩm (mã Binance, cách nhau bằng dấu phẩy, tối đa 30)<textarea id="o_list" autocapitalize="characters" autocomplete="off" style="min-height:64px"></textarea></label>
 <p class="cap" id="o_allC" style="margin:6px 0 0"></p></div>
 <div id="o_oneW" class="grid" hidden><label>Sản phẩm (mã Binance)<input id="o_sym" placeholder="Ví dụ BTCUSDT" autocapitalize="characters" autocomplete="off"></label><label>Khung nến<select id="o_tf"></select></label></div>
-<div class="btns"><button id="o_run">③ ▶ Tính bộ thông số tốt nhất</button><button class="s" id="o_stop">Dừng</button></div>
+<div class="btns"><button id="o_run">▶ Tính bộ thông số tốt nhất</button><button class="s" id="o_stop" hidden>Dừng</button></div>
 <div class="st" id="o_stat"></div>
 <div class="err" id="o_err"></div>
 <label id="o_savW" style="margin-top:12px" hidden>Kết quả đã tính (lưu trên máy này)<select id="o_saved"></select></label>
@@ -581,10 +586,10 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 
 <section class="card ctl" id="labCtl">
 <div class="st" id="stat">Chọn dữ liệu và phương pháp, rồi bấm “▶ Chạy mô phỏng”.</div>
-<div class="row" id="ctA"><button id="play" class="s">▶ Chạy tiếp</button><button id="pause" class="s">⏸ Dừng</button><button id="nxt" class="s">⏭ 1 nến</button>
+<div class="row" id="ctA"><button id="play" class="s">▶ Tiếp</button><button id="pause" class="s">⏸ Dừng</button><button id="nxt" class="s">⏭ 1 nến</button>
 <label class="spdL">Tốc độ<select id="spd"><option value="0" selected>Tức thì</option><option value="250">Từng nến · vừa</option><option value="40">Từng nến · nhanh</option><option value="700">Từng nến · chậm</option></select></label></div>
-<div class="row" id="ctM" hidden><button id="up" class="u">▲ Lên 1 mắc lưới</button><button id="dn" class="d">▼ Xuống 1 mắc lưới</button></div>
-<div class="row"><button id="undo" class="s">↶ Hoàn tác</button><button id="save" class="s">＋ Lưu để so sánh</button></div>
+<div class="row" id="ctM" hidden><button id="up" class="s">▲ Lên 1 mắc</button><button id="dn" class="s">▼ Xuống 1 mắc</button></div>
+<div class="row"><button id="undo" class="s sm">↶ Hoàn tác</button></div>
 </section>
 
 <div id="res" hidden>
@@ -593,6 +598,7 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="big" id="h_tot">–</div>
 <div class="hsub"><span class="pill" id="h_pct"></span><span id="h_sub"></span></div>
 <canvas id="h_sp"></canvas>
+<div class="row" style="margin-top:8px"><button class="s sm" id="save">＋ Lưu để so sánh</button></div>
 </section>
 <section class="card k4" id="h_k4"></section>
 <section class="card list">
@@ -1056,7 +1062,7 @@ function reset(){stop();err();
   if(!(a>0))throw Error('Hãy nhập giá khởi tạo hoặc dữ liệu giá.');
   S=trackTouch(METHODS[$('method').value].make(p,a));acts=[];di=0;
   dataLabel=man?'bấm tay':bars.length+' nến';view()}
- catch(e){S=null;err(e.message)}}
+ catch(e){S=null;$('labCtl').classList.remove('on');err(e.message)}}
 function need(){if(!S){err('Hãy bấm “▶ Chạy mô phỏng” trước.');return false}err();return true}
 const deadMsg=()=>'Tài khoản cháy: tổng lãi/lỗ đã làm vốn tài khoản '+fmt(S.p.cap)+' về 0'+(S.dead.c?' ở nến '+S.dead.c:'')+' (giá '+fmt(S.dead.x,5)+'). Mô phỏng dừng tại đây. Hãy giảm số lượng mỗi lệnh, giới hạn số lệnh mở hoặc tăng vốn.';
 function move(d){if(!need())return;if(S.dead){err(deadMsg());return}
@@ -1100,7 +1106,7 @@ function addHold(B){const k='hold|'+B.length+'|'+B[0].o+'|'+B[B.length-1].c;if(s
  const a=B[0].o;let pk=a,dd=0;for(const b of B)for(const x of PTS(b)){if(x>pk)pk=x;dd=Math.max(dd,(pk-x)/pk*100)}const r=(B[B.length-1].c/a-1)*100;
  saved.push({k,l:'Chỉ giữ sản phẩm (mua ở giá đầu, giữ đến cuối) · '+B.length+' nến',ddp:dd,pc:r,rc:r})}
 /* ===== Hiển thị ===== */
-function view(){
+function view(){$('labCtl').classList.add('on');
  const iv=!!S.sold||!!S.noLot,net=S.real+S.fl;
  /* Phương pháp không có ô “Chi phí” (lưới): ước tính phí 0,1% mỗi vòng (0,05% mỗi lần khớp) từ nhật ký giao dịch, không sửa logic phương pháp */
  let fe=null;if(!('cost' in S.p)){fe=S.V?S.V*0.0005:0;for(const e of S.log||[])fe+=(e.q||0)*e.x*0.0005}
@@ -1188,9 +1194,9 @@ function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs
  spark($('h_sp'),S.eq)}
 function renderM(){const m=METHODS[$('method').value];renderNotes();
  $('minfo').innerHTML='<b>PP'+NO($('method').value)+': '+m.name+'</b><small>'+m.tag+'</small><p>'+m.desc+'</p>'+(m.warn?'<p class="wn">⚠ '+m.warn+'</p>':'')}
-$('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum()};
+$('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('labCtl').classList.remove('on');$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum()};
 curM=$('method').value;renderM();labSum();
-$('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('stat').textContent='Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.';labSum()};
+$('mode').onchange=()=>{stop();$('ctA').hidden=$('mode').value!='auto';$('ctM').hidden=$('mode').value!='man';S=null;$('res').hidden=true;$('labCtl').classList.remove('on');$('stat').textContent='Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.';labSum()};
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('csv').value=r.result;window.tlSrc=null;window.tlSrcFrom=null;labSum()};r.readAsText(f)};
 /* Nút chính: đặt lại với thông số đang chọn rồi chạy (chế độ tự động); thu gọn phần thiết lập */
 $('reset').onclick=async()=>{const b=$('reset');if(b.disabled)return;
@@ -1353,7 +1359,7 @@ const err=(i,m)=>{$('err'+i).textContent=m||''};
 /* ===== Danh sách sổ ===== */
 function renderBooks(){const ids=Object.keys(DB.books);
  $('bk').innerHTML=ids.length?ids.map(i=>`<option value="${i}"${i==DB.cur?' selected':''}>${esc(DB.books[i].name)}</option>`).join(''):'<option>(chưa có sổ)</option>';
- $('delB').hidden=!ids.length;delArm=0;$('delB').textContent='Xóa sổ này';
+ $('delB').hidden=!ids.length;delArm=0;$('newB').className=ids.length?'s':'';$('delB').textContent='Xóa sổ này';
  const b=B();$('work').hidden=!b;
  if(!b){$('bkInfo').textContent='Chưa có sổ nào. Bấm “+ Sổ mới” để bắt đầu.'+(storeOK?'':' Trình duyệt không cho lưu dữ liệu: sổ sẽ mất khi đóng trang, hãy sao lưu.');renderNotes(null);return}
  const p=b.p;$('bkInfo').innerHTML=`<b>${esc(b.name)}</b> · ${esc(b.prod||'sản phẩm')} · ${MS[b.m].name}<br>Giá khởi tạo ${fmt(b.a,8)} · lưới ${fmt(b.st,8)}${p.mode=='pct'?' ('+fmt(p.step)+'%)':''} · ${b.m=='pp2'?'vốn '+fmt(p.capital,0)+', '+fmt(p.split)+'% sản phẩm':'mỗi lệnh '+fmt(p.qty,8)}${p.max>0?' · tối đa '+p.max+' lệnh':''} · bước khối lượng ${fmt(b.lot,8)} · hàng về T+${b.tn}`+(storeOK?'':'<br><span class="neg">Trình duyệt không cho lưu dữ liệu. Hãy sao lưu trước khi đóng trang.</span>');
@@ -1583,6 +1589,8 @@ async function start(){readF();const g=++run;$('err').textContent='';
  if(g!==run)return;
  if(!R.length){stat('Chưa lọc được.');$('err').textContent='Không tải được nến của sản phẩm nào. '+NET;render();return}
  stat('Đã lọc '+R.length+'/'+L.length+' sản phẩm · khung '+TFN[meta.tf]+' · '+n+' nến · lưới '+fmt(step,4)+'%.');render()}
+/* Nút Dừng chỉ hiện khi đang lọc */
+{const s0=start;start=async function(){$('stop').hidden=false;try{await s0()}finally{$('stop').hidden=true}}}
 function stop(){if(!meta||meta.tot==null){run++;return}run++;stat('Đã dừng. Kết quả dưới đây chỉ gồm '+R.length+' sản phẩm đã tải xong.');render()}
 
 /* ----- Bộ lọc, sắp xếp, hiển thị ----- */
@@ -1621,9 +1629,11 @@ function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=t
  $('detTb').innerHTML='<tr><th>Phương pháp</th><th>Tổng lãi/lỗ</th><th>Nửa đầu</th><th>Nửa sau</th><th>Lưới tốt nhất</th><th>Đã chốt</th><th>Thả nổi</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Số lần cắt/bán</th></tr>'+
   KEYS.map(k=>{const t=r.bt[k],nm=esc(SN(k))+(k==r.best?' <span class="pos">· tốt nhất</span>':'')+(METHODS[k].warn?' <span class="wn">⚠ lạc quan</span>':''),w=k==mk(r)?'font-weight:700':'';
    return t.e?`<tr style="${w}"><td>${nm}</td><td colspan="9" class="wn" style="text-align:left">${esc(t.e)}</td></tr>`:`<tr style="${w}"><td>${nm}</td>${c(t.rc,t.burn)}${c(r.h1[k])}${c(r.h2[k])}<td>${r.gs[k]&&r.gs[k].rc!=null?fmt(r.gs[k].st,2)+'% · '+pct(r.gs[k].rc,1):'–'}</td>${c(t.re)}${c(t.fl)}<td>${t.dd==null?'–':fmt(t.dd,2)+'%'}</td><td>${fmt(t.mo,0)}</td><td>${fmt(t.cy,0)}</td></tr>`}).join('');
- $('detB').innerHTML=KEYS.map(k=>`<button class="${k==mk(r)?'':'s'}" data-k="${k}">Thử ${NM(k)} trong Lab</button>`).join('');
- const G=Object.keys(GOP).filter(k=>METHODS[k]);$('detGW').hidden=!window.tlGop||!G.length;
- $('detG').innerHTML=G.map(k=>`<button class="s" data-g="${k}">Tạo sổ ${NM(k)}</button>`).join('')}
+ /* Chọn phương pháp rồi bấm: thử trong Lab, hoặc tạo sổ ở Trợ lý gộp lệnh (chỉ phương pháp có ở đó) */
+ const k0=mk(r)||KEYS[0],tg=!!window.tlGop;$('detGW').hidden=true;
+ $('detB').innerHTML=`<select id="f_detK" aria-label="Phương pháp" style="flex:1 1 100%">${KEYS.map(k=>`<option value="${k}"${k==k0?' selected':''}>${esc(SN(k))}</option>`).join('')}</select>`+
+  `<button data-k="${k0}">Thử trong Lab</button>`+(tg?`<button class="s" data-g="${k0}"${GOP[k0]?'':' hidden'}>Tạo sổ ở Gộp lệnh</button>`:'')+
+  (tg?'<p class="cap" id="f_detGC" style="flex:1 1 100%;margin:0"'+(GOP[k0]?'':' hidden')+'>“Tạo sổ” điền sẵn sản phẩm, giá gần nhất và khoảng cách lưới ở Trợ lý gộp lệnh (chỉ PP1, PP4, PP5); sau đó có thể bật nhắc ở Robot.</p>':'')}
 /* Phương pháp của Lab có ở Trợ lý gộp lệnh: mã phương pháp bên Trợ lý gộp lệnh */
 const GOP={buygrid:'pp1',buyrb:'pp4',infinity:'pp2'};
 /* Khoảng cách lưới dùng khi thử trong Lab hoặc tạo sổ */
@@ -1792,7 +1802,8 @@ $('an').onclick=e=>{if(e.target.closest('#f_an_det')){selSym=anP;render();$('det
  else if(q){F.an_c=q.dataset.c;keep();anRender()}};
 $('an_c').onchange=()=>{F.an_c=$('an_c').value;keep();anRender()};
 $('an_p').onchange=()=>{anP=$('an_p').value;anRender()};
-$('detB').onclick=e=>{const b=e.target.closest('button[data-k]'),r=R.find(x=>x.sym==selSym);if(b&&r)toLab(r,b.dataset.k)};
+$('detB').onclick=e=>{const g=e.target.closest('button[data-g]');if(g){$('detG').onclick({target:g});return}const b=e.target.closest('button[data-k]'),r=R.find(x=>x.sym==selSym);if(b&&r)toLab(r,b.dataset.k)};
+$('detB').addEventListener('change',e=>{if(e.target.id!='f_detK')return;const k=e.target.value,b=$('detB').querySelector('button[data-k]'),g=$('detB').querySelector('button[data-g]');if(b)b.dataset.k=k;if(g){g.dataset.g=k;g.hidden=!GOP[k]}const c=$('detGC');if(c)c.hidden=!GOP[k]});
 /* Tạo sổ ở Trợ lý gộp lệnh: điền sẵn, người dùng kiểm tra rồi bấm “Tạo sổ” */
 $('detG').onclick=e=>{const b=e.target.closest('button[data-g]'),r=R.find(x=>x.sym==selSym);if(!b||!r||!window.tlGop)return;const k=b.dataset.g;
  tlGop.prefill({m:GOP[k],prod:r.sym,a:r.B[r.B.length-1].c,step:stepFor(r,k),name:r.sym+' · '+NM(k),src:'Lọc sản phẩm: '+r.sym+' · '+SN(k)+' · lưới '+fmt(stepFor(r,k),4)+'%'})};
@@ -1913,7 +1924,7 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
  readU();const one=U.kind=='one',syms=one?[U.sym]:symsOf(U.list).slice(0,MAXL),tfs=one?[U.tf]:m.opt.tfAll;
  if(one&&!/^[A-Z0-9]{5,20}$/.test(U.sym)){$('err').textContent='Mã sản phẩm không hợp lệ. Ví dụ: BTCUSDT.';return}
  if(!syms.length){$('err').textContent='Danh sách chưa có mã hợp lệ. Ví dụ: BTCUSDT, ETHUSDT.';return}
- const g=++gen;$('run').disabled=true;const t0=Date.now();
+ const g=++gen;$('run').disabled=true;$('stop').hidden=false;const t0=Date.now();
  try{
   /* 1) Tải dữ liệu: mỗi ô = một sản phẩm ở một khung */
   const tS=Math.floor((Date.now()-TEST)/DAY)*DAY,C=[],skip=[];let j=0;
@@ -1953,7 +1964,7 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
   savedOpts();show();$('resC').scrollIntoView({behavior:'smooth',block:'start'});
   const done=$('stat').textContent;try{const z=await sensRun(R,R.best,g);msg(done+(z?` Độ nhạy với đường đi trong nến: ${SL[z.lvl]}.`:''));show()}catch(e){if(e===STOP)throw e;msg(done+' Không kiểm tra được độ nhạy: '+e.message)}}
  catch(e){if(e===STOP){msg('Đã dừng.');}else{msg('');$('err').textContent=(e instanceof TypeError?'Không tải được dữ liệu. '+NET:e.message)}}
- finally{if(g===gen)$('run').disabled=false}}
+ finally{if(g===gen){$('run').disabled=false;$('stop').hidden=true}}}
 /* ----- Kiểm tra độ nhạy với đường đi của giá trong nến -----
    Nến chỉ cho biết giá mở, cao, thấp, đóng; app giả định giá đi O→L→H→C (nến tăng) hoặc O→H→L→C (nến giảm).
    Chạy lại đúng bộ thông số trên đúng các nến đó, nhưng trong 6 tháng gần nhất thay đường đi giả định bằng đường đi
@@ -1982,10 +1993,10 @@ async function sensRun(R,i,g){const k=R.k,o=METHODS[k].opt,p=R.P[i],t0=Math.floo
  if(!out.length)return null;
  const n2=out.filter(z=>z.lv==2).length,n1=out.filter(z=>z.lv>=1).length,lvl=n2>=Math.max(1,out.length*0.3)?2:n1>=Math.max(1,out.length*0.3)?1:0;
  R.sens={i,at:Date.now(),t0,lvl,md:r3(med(out.map(z=>Math.abs(z.rf-z.rc)))),mrx:r3(Math.max(0,...out.map(z=>z.mr||0))),cells:out};keepR();return R.sens}
-async function sensBtn(){const R=RES[U.cur];if(!R)return;const i=pick(R),g=++gen;$('run').disabled=true;$('err').textContent='';
+async function sensBtn(){const R=RES[U.cur];if(!R)return;const i=pick(R),g=++gen;$('run').disabled=true;$('stop').hidden=false;$('err').textContent='';
  try{const z=await sensRun(R,i,g);msg(z?`Đã kiểm tra độ nhạy: ${SL[z.lvl]}.`:'Không kiểm tra được độ nhạy (khung này không có khung chi tiết hơn, hoặc không tải được dữ liệu).');show()}
  catch(e){if(e===STOP)msg('Đã dừng.');else $('err').textContent=(e instanceof TypeError?'Không tải được dữ liệu. '+NET:e.message)}
- finally{if(g===gen)$('run').disabled=false}}
+ finally{if(g===gen){$('run').disabled=false;$('stop').hidden=true}}}
 const keyOf=(k,R)=>R.kind=='one'?`${k}|one|${R.sym}|${R.tf}`:`${k}|all|${[...R.syms].sort().join(',')}`;
 /* Kết quả Chung mới nhất của phương pháp (dùng để kiểm soát cách Riêng và làm bộ so sánh) */
 const chungOf=k=>Object.values(RES).filter(r=>r.k==k&&r.kind=='all').sort((a,b)=>b.at-a.at)[0]||null;
@@ -2124,7 +2135,7 @@ $('m').onchange=()=>{readU();LK={};fillU();show()};
 $('kind').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;U.kind=b.dataset.k;readU();fillU();if(window.tlHdrRef)tlHdrRef()};
 $('list').oninput=()=>{readU();allCap()};$('sym').onchange=$('tf').onchange=()=>{readU();if(window.tlHdrRef)tlHdrRef()};
 $('saved').onchange=()=>{U.cur=$('saved').value;keepU();LK={};show()};
-$('run').onclick=run;$('stop').onclick=()=>{gen++;$('run').disabled=false;msg('Đã dừng.')};
+$('run').onclick=run;$('stop').onclick=()=>{gen++;$('run').disabled=false;$('stop').hidden=true;msg('Đã dừng.')};
 $('notes').innerHTML=['Dữ liệu: khoảng 6 năm nến đã đóng từ Binance (cần ít nhất 2 năm). 12 tháng cuối là phần kiểm tra, không dùng khi chọn.',
  'Chung: mọi sản phẩm trong danh sách × khung H4 và D1, chọn theo trung vị các ô. Đáng tin nhất.',
  'Riêng: 1 sản phẩm · 1 khung. Dễ khớp quá mức, nên nếu đã có kết quả Chung thì chỉ chọn trong 25% bộ tốt nhất của Chung, luôn so với bộ chung và khuyên dùng bộ chung nếu bộ riêng không hơn.',
@@ -2923,7 +2934,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.11';
+const APP_VER='2026-12-02.12';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
