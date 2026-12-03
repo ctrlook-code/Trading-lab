@@ -771,6 +771,8 @@ const $=id=>document.getElementById(id);
 /* Số: d = số chữ số lẻ tối đa. Giá và số lượng (gọi với d ≥ 5) nhỏ hơn 1 thì thêm chữ số lẻ cho đủ khoảng 4 chữ số có nghĩa
    (PEPE 0,00000319 không thành 0,000003; BTTC 0,0000003 không thành 0) */
 const fmt=(v,d=2)=>{if(!isFinite(v))return'–';const a=Math.abs(v);if(d>=5&&a>0&&a<1)d=Math.min(12,Math.max(d,Math.ceil(-Math.log10(a))+3));
+ /* Số âm làm tròn thành 0 thì ghi 0, không ghi “-0” */
+ if(a<.5*10**-d)v=0;
  return Number(v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d})};
 const cls=v=>v>0?'pos':v<0?'neg':'';
 /* Tải dữ liệu công khai của Binance (dùng chung cho mọi tab): thử lần lượt hai địa chỉ; mã không hợp lệ (HTTP 400) thì dừng ngay.
@@ -1810,7 +1812,7 @@ function noTrade(){const k=$('method').value,p=S.p,m0='Chưa có lệnh nào tro
  for(let i=1;i<Math.min(bars.length,60);i++){const u=tm(bars[i-1]),v=tm(bars[i]);if(u!=null&&v!=null&&v>u)dt=Math.min(dt,v-u)}
  const per=Z&&dt<Infinity&&Z>dt?Math.round(Z/dt):1,need=Math.ceil(p.ema*per);if(bars.length>need)return m0;
  return `Chưa có lệnh nào: lọc EMA${p.ema}${per>1?' khung '+{'15m':'M15','1h':'H1','4h':'H4','1d':'D1','1w':'W1'}[p.tfz]:''} cần hơn ${fmt(need,0)} nến dữ liệu mới bắt đầu (đang có ${fmt(bars.length,0)}). Tăng số nến hoặc đặt EMA = 0 để tắt.`}
-function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
+function hero(M){const net=S.real+S.fl,sg=v=>{const z=fmt(Math.abs(v));return(z=='0'?'':v>0?'+':'−')+z};
  $('h_tot').textContent=sg(net);$('h_tot').className='big '+cls(net);
  const pc=S.p.cap>0?[net/S.p.cap*100,' vốn']:S.maxNot>0?[net/S.maxNot*100,' / vốn chiếm dụng']:null;
  $('h_pct').hidden=!pc;if(pc){$('h_pct').textContent=(pc[0]>0?'+':'')+fmt(pc[0],2)+'%'+pc[1];$('h_pct').className='pill '+cls(pc[0])}
@@ -1972,7 +1974,7 @@ function plan(b,y){const s=JSON.parse(JSON.stringify(b.S)),acts=[],a=b.a,st=b.st
  s.x=y;return{s,acts}}
 
 const $=id=>document.getElementById('g_'+id);
-const fmt=(v,d=4)=>isFinite(v)?Number(v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d}):'–';
+const fmt=(v,d=4)=>isFinite(v)?Number(Math.abs(v)<.5*10**-d?0:v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d}):'–';
 const cls=v=>v>1e-9?'pos':v<-1e-9?'neg':'';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MS={
@@ -3307,7 +3309,7 @@ try{const v=JSON.parse(localStorage.getItem('tl_corr')||'{}');if(TF.some(t=>t[0]
 $('lctf').innerHTML=TF.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');$('lctf').value=K.tf;$('lcn').value=K.n;
 const keepK=()=>{try{localStorage.setItem('tl_corr',JSON.stringify({tf:K.tf,n:K.n,pick:K.pick}))}catch(e){}};
 const short=s=>s.replace(/USDT$/,'')||s;
-const f2=v=>(v<0?'−':'')+Math.abs(v).toFixed(2).replace('.',',');
+const f2=v=>(v<=-.005?'−':'')+Math.abs(v).toFixed(2).replace('.',',');
 const grp=s=>(SY.find(x=>x[0]==s)||[0,0,'x'])[2],grpName=g=>(LIVE_GR.find(x=>x[0]==g)||[0,0,'Mã khác'])[2];
 /* Danh sách = các mã bạn chọn, xếp theo lĩnh vực; mã ngoài danh sách có sẵn xếp cuối */
 const corrSyms=()=>{const a=SY.map(s=>s[0]).filter(s=>K.pick.includes(s));for(const s of K.pick)if(!a.includes(s))a.push(s);return a};
