@@ -65,7 +65,7 @@ Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, ki�
   - Suy bước giá từ nến (`bnTick`), không cần gọi thêm sàn; trùng tickSize ở mọi mã đã thử.
   - Giá giả lập trôi xa sau vài nghìn nến: đặt bước giá theo giá cuối của chuỗi, không theo giá đầu, và bài thử tự kiểm mức của mình.
   - Trần độ tin cậy không lộ qua giao diện khi mã thử vốn đã ít chấm: thử thẳng hàm `rel` với kết quả dựng sẵn.
-  - Vào lệnh theo giá thị trường (PP6, PP7) thì cộng bước giá vào chi phí ở mọi chỗ chạy thử; mã giả lập kiểu BTTC: PP6 từ +240% còn −26%. Lưới đặt lệnh chờ nên chỉ nhắc.
+  - Vào lệnh theo giá thị trường (PP6, PP7) thì cộng bước giá vào chi phí ở mọi chỗ chạy thử; mã giả lập kiểu BTTC: PP6 từ +240% còn −26%; kiểm tra độ nhạy (`sensRun`) cũng phải cộng. Lưới đặt lệnh chờ nên chỉ nhắc.
 - Viết số:
   - Giá rất nhỏ phải giữ chữ số có nghĩa: PEPE, BTTC từng hiện 0 hoặc mắc lưới trùng giá.
   - Dấu “+”/“−” thêm theo số gốc sinh ra “+0”, “−0” khi số hiện ra đã làm tròn về 0; dùng `fmtS`.
