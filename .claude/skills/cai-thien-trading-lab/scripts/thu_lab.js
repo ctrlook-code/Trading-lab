@@ -9,6 +9,7 @@
 //   6. “＋ Lưu để so sánh” (kèm dòng “Chỉ giữ sản phẩm”), xóa danh sách bấm hai lần.
 //   7. Không có lệnh nào thì nêu lý do (PP7 lọc EMA200 vùng H4 thiếu nến).
 //   8. Nguồn Nến Binance: tải đúng số nến (nhiều lần tải), chạy đúng nến đã tải; mã đã ngừng giao dịch (nến cũ) thì ghi ngày ngừng.
+//   9. Giá rất nhỏ (khoảng 0,0000032): giá, thang giá đủ chữ số có nghĩa, không có “-0”.
 // Dùng: node thu_lab.js /đường/dẫn/index.html   → thoát mã 1 nếu có mục sai
 const {chromium}=require('playwright');const path=require('path');const {loadMethods,PTS}=require('./methods.js');
 const HTML=path.resolve(process.argv[2]||'index.html'),M=loadMethods(HTML);
@@ -145,6 +146,13 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   const U=await doc(pg),z=BO[BO.length-1].ms,d=new Date(z),q=v=>String(v).padStart(2,'0'),ng=q(d.getDate())+'/'+q(d.getMonth()+1)+'/'+d.getFullYear(),sd=await pg.$eval('#sumData',e=>e.textContent),sai=[];
   if(!sd.includes('ngừng giao dịch từ '+ng))sai.push('dòng Dữ liệu: '+sd+' · đúng ngừng giao dịch từ '+ng);if(!U.bars||U.bars.length!==300||U.bars[299][3]!==BO[599].c)sai.push('nến đã tải khác 300 nến cuối của mã');
   ok('Nến Binance của mã đã ngừng giao dịch: tải 300 nến cuối (cũ), dòng Dữ liệu ghi “ngừng giao dịch từ '+ng+'”',!sai.length,sai.join(' | '))}
+
+ console.log('— Giá rất nhỏ');
+ {const B=nen(53,300,3.2e-6,T0,H4),p={mode:'pct',step:1,qty:1,max:20,cap:0};await chay('buygrid',p,B);const U=await doc(pg),R=lab('buygrid',{...thuong('buygrid'),...p},B),sai=soSanh(U,R);
+  if(!(Math.abs(vn(U.ctpx)/R.s.x-1)<1e-3))sai.push('giá hiện tại: app '+U.ctpx+' · đúng '+R.s.x);
+  const L=await pg.$$eval('#lad .lr b',L=>L.map(b=>b.textContent));if(L.length<5)sai.push('thang giá chỉ có '+L.length+' dòng');if(new Set(L).size!==L.length)sai.push('thang giá có mắc trùng giá: '+L.slice(0,4).join(', '));if(L.some(t=>!(vn(t)>0)))sai.push('thang giá có mắc ghi 0: '+L.slice(0,4).join(', '));
+  const T=await pg.$eval('#tabLab',e=>e.innerText),m=T.match(/(^|[^\d,.])[−+-]0([^\d,.]|$)/m);if(m)sai.push('có “-0” hoặc “+0”: …'+T.slice(Math.max(0,m.index-30),m.index+10).replace(/\n/g,' ')+'…');
+  ok('Giá khoảng 0,0000032 (lưới 1%, 1 đơn vị mỗi lệnh: lãi/lỗ cỡ 0,0000001): giá hiện tại và thang giá đủ 4 chữ số có nghĩa, mắc không trùng, số làm tròn về 0 ghi 0, không ghi “-0”, “+0”; số khớp code',!sai.length,sai.slice(0,4).join(' | '))}
 
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});

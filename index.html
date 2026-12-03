@@ -774,6 +774,8 @@ const fmt=(v,d=2)=>{if(!isFinite(v))return'–';const a=Math.abs(v);if(d>=5&&a>0
  /* Số âm làm tròn thành 0 thì ghi 0, không ghi “-0” */
  if(a<.5*10**-d)v=0;
  return Number(v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d})};
+/* Số có dấu (lãi/lỗ, %): thêm “+” khi dương; làm tròn về 0 thì ghi 0, không dấu (giống “-0”) */
+const fmtS=(v,d=2)=>{const z=fmt(v,d);return(v>0&&z!='0'?'+':'')+z};
 const cls=v=>v>0?'pos':v<0?'neg':'';
 /* Tải dữ liệu công khai của Binance (dùng chung cho mọi tab): thử lần lượt hai địa chỉ; mã không hợp lệ (HTTP 400) thì dừng ngay.
    Lỗi có e.code = mã HTTP; mất mạng thì là TypeError của fetch. */
@@ -986,7 +988,7 @@ function makeDonchian(p,a){
  const shut=(k,P,y,t,i)=>{const pl=flP(P,y);s.real+=pl;s.cyc++;s.not-=P.q*P.e;s.open.delete(k);
   TRC({k:'out',id:k,y,r:pl/P.R,why:/^Cắt/.test(t)?'sl':/^Thoát/.test(t)?'ch':/^Chốt/.test(t)?'tp':'time'});
   if(pl>0){win++;gw+=pl}else{loss++;gl-=pl}const rm=pl/P.R;if(bigR==null||rm>bigR)bigR=rm;s.ev.push({i,x:y,o:P.d>0?0:1});
-  LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)+' · '+(rm>=0?'+':'')+fmt(rm,2)+'R'});upd(y)};
+  LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)+' · '+(rm>0&&fmt(rm,2)!='0'?'+':'')+fmt(rm,2)+'R'});upd(y)};
  s.feed=x=>{const i=s.pr.length;
   if(i){if(!s.cb)throw Error('PP6 cần dữ liệu nến: chọn nguồn “Nến Binance” hoặc nhập CSV có giá mở, cao, thấp, đóng.');
    const c=s.cb-1,B=BB(),nc=c>cur;let y0=s.x;
@@ -1099,7 +1101,7 @@ function makeCRT(p,a){
  const shut=(k,P,y,t,i)=>{const pl=flP(P,y);s.real+=pl;s.cyc++;s.not-=P.q*P.e;s.open.delete(k);
   if(pl>0){win++;gw+=pl}else{loss++;gl-=pl}ST[P.t].n++;ST[P.t].r+=pl/P.R;s.ev.push({i,x:y,o:P.d>0?0:1});
   TRC({k:'out',id:k,y,r:pl/P.R,why:/^Cắt/.test(t)?'sl':/^Chốt/.test(t)?'tp':'time',c:s.cb-1});
-  LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)+' · '+(pl>=0?'+':'')+fmt(pl/P.R,2)+'R'});upd(y)};
+  LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)+' · '+(pl>0&&fmt(pl/P.R,2)!='0'?'+':'')+fmt(pl/P.R,2)+'R'});upd(y)};
  /* Giá đi liên tục giữa hai điểm, nên chỉ cần xét điểm cuối: chạm mức nào thì khớp đúng tại mức đó */
  const exits=(x,i)=>{for(const [k,P] of [...s.open]){const hs=P.d>0?x<=P.sl:x>=P.sl,ht=P.d>0?x>=P.tp:x<=P.tp;if(!hs&&!ht)continue;
   shut(k,P,hs?P.sl:P.tp,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}};
@@ -1132,7 +1134,7 @@ function makeCRT(p,a){
     cur=c}
    exits(x,i)}
   const e=upd(x);s.x=x;s.pr.push(x);s.eq.push(e);s.rl.push(s.real)};
- s.extra=()=>{const t=win+loss,X=H(),zl=({'15m':'M15','1h':'H1','4h':'H4','1d':'D1','1w':'W1'})[p.tfz],R=v=>(v>0?'+':'')+fmt(v,1)+'R';
+ s.extra=()=>{const t=win+loss,X=H(),zl=({'15m':'M15','1h':'H1','4h':'H4','1d':'D1','1w':'W1'})[p.tfz],R=v=>(v>0&&fmt(v,1)!='0'?'+':'')+fmt(v,1)+'R';
   const row=(k,l)=>[l+' (mua / bán)',fmt(ST[k].b+ST[k].s,0)+' ('+ST[k].b+' / '+ST[k].s+')'+(ST[k].n?' · '+ST[k].n+' lệnh đã đóng · '+R(ST[k].r):''),cls(ST[k].r)];
   return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],
   ['Khung nến',(gm=='grp'?zl+' gộp từ nến dữ liệu theo giờ UTC':gm=='same'?'chính nến dữ liệu (khung dữ liệu đã ≥ '+zl+')':gm=='notime'?'chính nến dữ liệu (dữ liệu không có thời gian nên không gộp được)':'chính nến dữ liệu')+' · '+fmt(X.length,0)+' nến',''],
@@ -1205,7 +1207,7 @@ METHODS.donch.opt={grid:{n:[10,20,30,40,55],x:[5,10,15,20,30],atr:[1.5,2,3],rr:[
    do chính hàm make của phương pháp ghi lại khi chạy trên các nến này, không ghi số tay. Màu: up, dn, ac, wn, mu. Chỉ minh hoạ, không phải dữ liệu thật. */
 const DEMO={};
 const dvH=(y,i0,i1,c,l,d)=>({k:'h',y,i0,i1,c,l,d}),dvZ=(i0,i1,y0,y1,c)=>({k:'z',i0,i1,y0,y1,c}),dvB=(i,y0,y1,c)=>({k:'b',i,y0,y1,c}),dvT=(i,y,t,c,b)=>({k:'t',i,y,t,c,b}),dvM=(i,y,t,c)=>({k:'m',i,y,t,c});
-const dvR=r=>(r>=0?'+':'−')+fmt(Math.abs(r),2)+'R';
+const dvR=r=>{const z=fmt(Math.abs(r),2);return(z=='0'?'':r>=0?'+':'−')+z+'R'};
 {/* w: 15 nến ẩn đứng trước để tính ATR 14 (không cặp nào tạo mẫu, nên không sinh lệnh ẩn với bất kỳ thông số nào; kiem_video.js kiểm). b: 16 nến hiện trong video */
  const w=[[100.9,101.7,99.4,101.3],[101.3,102.4,100.6,101.6],[101.6,102.1,100.4,101.1],[101.1,101.9,100.5,100.9],[100.9,101.3,100.2,100.5],[100.5,100.9,99.3,100.4],[100.4,101.1,98.5,99.4],[99.4,100.4,98.6,98.9],
   [98.9,100,97.7,98.8],[98.8,100.3,98.2,99.2],[99.2,100.4,98.1,99.3],[99.3,100.3,98.5,99.5],[99.5,100.3,98.8,99.1],[99.1,100.1,97.4,98.9],[98.9,100.5,97.8,100]];
@@ -1328,7 +1330,7 @@ function gridBars(U,a,st){const K=[];let o=0;const isI=v=>Math.abs(v-Math.round(
 /* Đi từ u0 tới u1, mỗi nến khoảng 1 mắc, giá đóng lệch khỏi mắc (…,3 hoặc …,7) */
 const gridGo=(u0,u1)=>{const n=Math.max(1,Math.round(Math.abs(u1-u0))),r=[];for(let j=1;j<=n;j++){let v=u0+(u1-u0)*j/n;if(Math.abs(v-Math.round(v))<0.2)v+=Math.sign(u1-u0)*0.3;r.push(+v.toFixed(2))}r[r.length-1]=u1;return r};
 /* Các bước của một đoạn lưới, tự tạo từ nhật ký: mỗi nến có sự kiện là một bước; đường ngang là lệnh đang mở */
-function gridAuto(b,q,tr,k){const inf=k=='infinity',P=v=>fmt(v,5),M=v=>(v>=0?'+':'−')+fmt(Math.abs(v),2),mx=Math.round(q.max||0),sc=[],op=new Map(),N=b.length;let real=0;
+function gridAuto(b,q,tr,k){const inf=k=='infinity',P=v=>fmt(v,5),M=v=>{const z=fmt(Math.abs(v),2);return(z=='0'?'':v>=0?'+':'−')+z},mx=Math.round(q.max||0),sc=[],op=new Map(),N=b.length;let real=0;
  const V=sd=>sd.size>1?'mở 1 BUY và 1 SELL':sd.has(-1)?'bán 1 lệnh':inf?'mua 1 lô':'mua 1 lệnh';
  const cs=[...new Set(tr.map(e=>e.c))].filter(c=>c<N).sort((u,v)=>u-v);
  for(const c of cs){const E=tr.filter(e=>e.c==c),cap=[],ov=[];let j=0;
@@ -1819,12 +1821,13 @@ function noTrade(){const k=$('method').value,p=S.p,m0='Chưa có lệnh nào tro
 function hero(M){const net=S.real+S.fl,sg=v=>{const z=fmt(Math.abs(v));return(z=='0'?'':v>0?'+':'−')+z};
  $('h_tot').textContent=sg(net);$('h_tot').className='big '+cls(net);
  const pc=S.p.cap>0?[net/S.p.cap*100,' vốn']:S.maxNot>0?[net/S.maxNot*100,' / vốn chiếm dụng']:null;
- $('h_pct').hidden=!pc;if(pc){$('h_pct').textContent=(pc[0]>0?'+':'')+fmt(pc[0],2)+'%'+pc[1];$('h_pct').className='pill '+cls(pc[0])}
+ $('h_pct').hidden=!pc;if(pc){$('h_pct').textContent=fmtS(pc[0],2)+'%'+pc[1];$('h_pct').className='pill '+cls(pc[0])}
  $('h_sub').textContent='đã chốt '+sg(S.real)+' · thả nổi '+sg(S.fl);
  const nt=$('mode').value=='auto'&&di>=bars.length&&!(S.log||[]).length&&!S.open.size;$('h_no').hidden=!nt;if(nt)$('h_no').textContent=noTrade();
  const ex=S.extra?S.extra():[],f=re=>M.concat(ex).find(m=>re.test(m[0]));
  const K=f(/^Tỷ lệ thắng$/)?[f(/^Sụt giảm tối đa/),f(/^Tỷ lệ thắng$/),f(/^Lệnh đã đóng/),f(/^Số dư tài khoản/)]:[f(/^Sụt giảm tối đa/),f(/^Vốn chiếm dụng tối đa/),M[5],M[7]];
- $('h_k4').innerHTML=K.filter(Boolean).map(m=>`<div><span class="lbl">${m[0]}</span><b class="${/^Sụt giảm/.test(m[0])&&S.dd>0?'neg':m[2]}">${/^Sụt giảm/.test(m[0])&&S.dd>0?'−':''}${m[1]}</b></div>`).join('');
+ const ddN=S.dd>0&&fmt(S.dd)!='0';
+ $('h_k4').innerHTML=K.filter(Boolean).map(m=>`<div><span class="lbl">${m[0]}</span><b class="${/^Sụt giảm/.test(m[0])&&ddN?'neg':m[2]}">${/^Sụt giảm/.test(m[0])&&ddN?'−':''}${m[1]}</b></div>`).join('');
  $('d_ladN').textContent=S.open.size?S.open.size+' lệnh':'';$('d_logN').textContent=(S.log||[]).length?fmt(S.log.length,0)+' dòng':'';
  spark($('h_sp'),S.eq)}
 $('toNotes').onclick=()=>{const d=$('d_notes');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
@@ -1927,7 +1930,7 @@ async function load(){readB();const g=++gen;$('err').textContent='';
  D('mode').value='auto';D('mode').onchange();if(window.tlSetSrc&&D('src_bn').hidden)tlSetSrc('bn');
  const a=out[0].o,z=out[out.length-1],c=dp(a);let hi=-Infinity,lo=Infinity;for(const b of out){if(b.h>hi)hi=b.h;if(b.l<lo)lo=b.l}
  const ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
- msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+(ch>0?'+':'')+fmt(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+(stop2?'\n'+sym+' đã ngừng giao dịch từ '+stop2+': chỉ có nến tới ngày đó.':'\nNến cuối có thể chưa đóng (đang chạy).'));
+ msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+fmtS(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+(stop2?'\n'+sym+' đã ngừng giao dịch từ '+stop2+': chỉ có nến tới ngày đó.':'\nNến cuối có thể chưa đóng (đang chạy).'));
  $('stat').style.whiteSpace='pre-line';
  reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf)+(stop2?' · ngừng giao dịch từ '+stop2:'');if(window.tlLabSum)tlLabSum();window.tlLoadedKey=keyB();window.tlSrcFrom='lab';return true}
 $('tf').innerHTML=LIVE_TF.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
@@ -2171,7 +2174,7 @@ if(F.an_c=='btc')F.an_c='cor';
 const keep=()=>{try{localStorage.setItem('tl_loc',JSON.stringify(F))}catch(e){}};
 let R=[],selSym=null,run=0,meta=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pct=(v,d=2)=>v==null||!isFinite(v)?'–':(v>0?'+':'')+fmt(v,d)+'%';
+const pct=(v,d=2)=>v==null||!isFinite(v)?'–':fmtS(v,d)+'%';
 const dd2=t=>{const d=new Date(t),q=v=>String(v).padStart(2,'0');return q(d.getDate())+'/'+q(d.getMonth()+1)+'/'+d.getFullYear()};
 const stat=t=>{$('stat').textContent=t};
 
@@ -2509,7 +2512,7 @@ const NET='Nếu bạn đang mở bản lưu trong claude.ai thì bản này kh�
 const DEF_LIST='BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT, AVAXUSDT, DOTUSDT, LTCUSDT, TRXUSDT';
 const KEYS=Object.keys(METHODS),NM=k=>'PP'+(KEYS.indexOf(k)+1),SN=k=>NM(k)+': '+METHODS[k].name.split(' (')[0];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pc=(v,d=0)=>v==null||!isFinite(v)?'–':(v>0?'+':'')+fmt(v*100,d)+'%';
+const pc=(v,d=0)=>v==null||!isFinite(v)?'–':fmtS(v*100,d)+'%';
 const q2=v=>String(v).padStart(2,'0');
 const dd=t=>{const d=new Date(t);return q2(d.getDate())+'/'+q2(d.getMonth()+1)+'/'+d.getFullYear()};
 const dtm=t=>dd(t)+' '+q2(new Date(t).getHours())+':'+q2(new Date(t).getMinutes());
@@ -2845,7 +2848,7 @@ const DAY=864e5,YR=365.25*DAY,H4=144e5,SPAN=6*YR,W=90*DAY,FEE=0.0005;
 const NET='Không tải được dữ liệu. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng.';
 const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pc=(v,d=0)=>v==null||!isFinite(v)?'–':(v>0?'+':'')+fmt(v*100,d)+'%';
+const pc=(v,d=0)=>v==null||!isFinite(v)?'–':fmtS(v*100,d)+'%';
 const symsOf=t=>[...new Set(String(t||'').toUpperCase().split(/[\s,;]+/).map(s=>s.replace(/[^A-Z0-9]/g,'')).filter(s=>/^[A-Z0-9]{5,20}$/.test(s)))];
 const NM=k=>'PP'+(Object.keys(METHODS).indexOf(k)+1);
 /* Thiết lập (lưu trên máy) */
@@ -3046,7 +3049,7 @@ function conn(g,i){if(g!==L.gen||document.hidden)return;
  ws.onclose=()=>{if(g!==L.gen||L.ws!==ws)return;L.ws=null;stat('Đang kết nối lại…','warn');again(g,ok?i:i+1)}}
 function again(g,i){clearTimeout(L.rt);const w=Math.min(30000,1000*2**L.retry++);L.rt=setTimeout(()=>conn(g,i),w)}
 function price(p){const o=$('lpx'),prev=L.last;L.last=p;o.textContent=pf(p);o.className='lpx'+(prev==null||p==prev?'':p>prev?' pos':' neg');document.title=pf(p)+' · '+L.sym}
-function tick(t){L.tk=t;const ch=t.o>0?(t.c/t.o-1)*100:0;$('lchg').innerHTML=`<span class="${cls(ch)}">${ch>0?'+':''}${fmt(ch,2)}%</span> trong 24 giờ`;
+function tick(t){L.tk=t;const ch=t.o>0?(t.c/t.o-1)*100:0;$('lchg').innerHTML=`<span class="${cls(ch)}">${fmtS(ch,2)}%</span> trong 24 giờ`;
  $('lhl').textContent='24 giờ · cao '+pf(t.h)+' · thấp '+pf(t.l);if(L.last==null)price(t.c)}
 
 /* ----- Vẽ biểu đồ nến ----- */
@@ -3287,7 +3290,7 @@ function drawC(){const cv=$('lc');if($('tabLive').hidden)return;const W=cv.clien
   tag(lg,6,top+10,cw-12)});
  if(L.cross>=0&&L.cross<vis.length){const b=vis[L.cross],xx=Math.round(x(L.cross))+.5;g.strokeStyle=gv('--mu');g.setLineDash([2,3]);g.beginPath();g.moveTo(xx,T);g.lineTo(xx,bot);g.stroke();g.setLineDash([]);
   const D=new Date(b.t),p=v=>String(v).padStart(2,'0'),ts=p(D.getDate())+'/'+p(D.getMonth()+1)+' '+p(D.getHours())+':'+p(D.getMinutes()),
-   ln=[ts,'Mở '+fmt(b.o,dc),'Cao '+fmt(b.h,dc),'Thấp '+fmt(b.l,dc),'Đóng '+fmt(b.c,dc),(b.c>=b.o?'+':'')+fmt((b.c/b.o-1)*100,2)+'%'],bwd=128,bx=xx>cw/2?8:cw-bwd-8,by=Math.min(ly-4,Math.max(T+4,pb-ln.length*16-12));
+   ln=[ts,'Mở '+fmt(b.o,dc),'Cao '+fmt(b.h,dc),'Thấp '+fmt(b.l,dc),'Đóng '+fmt(b.c,dc),fmtS((b.c/b.o-1)*100,2)+'%'],bwd=128,bx=xx>cw/2?8:cw-bwd-8,by=Math.min(ly-4,Math.max(T+4,pb-ln.length*16-12));
   g.fillStyle=gv('--card');g.strokeStyle=gv('--bd');g.fillRect(bx,by,bwd,ln.length*16+8);g.strokeRect(bx+.5,by+.5,bwd,ln.length*16+8);g.textAlign='left';
   ln.forEach((t,j)=>{g.fillStyle=j==5?(b.c>=b.o?up:dn):gv('--tx');g.fillText(t,bx+8,by+12+j*16)})}}
 
@@ -3480,7 +3483,7 @@ const net=()=>R.got?NETR:NET;
 const $b=id=>document.getElementById('r_'+id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dp=p=>p>=1000?2:p>=10?3:p>=1?4:6,pf=p=>p>0?fmt(p,dp(p)):'–';
-const pc=(y,x)=>{const v=(y/x-1)*100;return(v>0?'+':'')+fmt(v,2)+'%'};
+const pc=(y,x)=>fmtS((y/x-1)*100,2)+'%';
 const p2=v=>String(v).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const dt=t=>{const d=new Date(t);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+hm(t)};
@@ -3578,7 +3581,7 @@ function donTick(r,p,op,cu){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos;
   const y=hs?P.sl:P.tp,rm=(y-P.e)*P.d/Math.abs(P.e-P.s0);r.pos=null;r.blk=op;
   const j=C.jr.find(z=>z.id===P.j);if(j&&j.st=='open'){j.st='closed';j.x=y;j.tx=Date.now();j.why=hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời';j.rS=rm}save();
   notify({r,cu,title:`${r.sym} ${TF}: THOÁT lệnh ${P.d>0?'MUA':'BÁN'} · ${hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời'}`,
-   body:`Giá ${pf(p)} chạm ${hs?'mức cắt lỗ':'mức chốt lời'} ${pf(y)}. Lệnh vào ${pf(P.e)} · kết quả khoảng ${(rm>=0?'+':'')+fmt(rm,2)}R (chưa tính phí).`});return}
+   body:`Giá ${pf(p)} chạm ${hs?'mức cắt lỗ':'mức chốt lời'} ${pf(y)}. Lệnh vào ${pf(P.e)} · kết quả khoảng ${fmtS(rm,2)}R (chưa tính phí).`});return}
  if(r.blk===op)return;
  const d=p>=h.hi&&r.side!='sell'?1:p<=h.lo&&r.side=='both'?-1:0;if(!d)return;
  const e=p,sl=q.atr>0&&h.atr>0?e-d*q.atr*h.atr:d>0?h.xl:h.xh;if(!((e-sl)*d>0))return;
@@ -3717,7 +3720,7 @@ function ruleHTML(r){const x=R.px[r.sym],G=window.tlGop,cur=x?`Giá hiện tại
  else if(r.t=='don'){const ms=TFM[r.tf],T=TFL[r.tf],h=r.ch,q=r.p,P=r.pos;t=`PP6 ${esc(r.sym)} · ${T}`;
   d=`Kênh vào ${q.n} · ra ${q.x} nến · cắt lỗ ${q.atr>0?fmt(q.atr,2)+' × ATR':'đáy kênh thoát'} · ${q.rr>0?'chốt 1:'+fmt(q.rr,1):'gồng theo kênh'} · ${r.side=='both'?'mua và bán':'chỉ mua'}<br>${cur} · nến ${T} đang chạy đóng lúc ${dt((Math.floor(Date.now()/ms)+1)*ms)}`+
    (h?`<br>Đỉnh kênh ${pf(h.hi)}${x?' ('+pc(h.hi,x)+')':''}${r.side=='both'?` · đáy kênh ${pf(h.lo)}${x?' ('+pc(h.lo,x)+')':''}`:''}`:'<br>Đang chờ tính kênh…')+
-   (P?`<br><span class="wn">Đang theo dõi lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)} · cắt lỗ ${pf(P.sl)}${x?' ('+pc(P.sl,x)+')':''}${P.tp!=null?' · chốt lời '+pf(P.tp):''}${x?` · tạm tính ${(((x-P.e)*P.d/Math.abs(P.e-P.s0))>=0?'+':'')+fmt((x-P.e)*P.d/Math.abs(P.e-P.s0),2)}R`:''}</span>`:'<br>Chưa có lệnh: giá chạm đỉnh kênh sẽ nhắc mua.')}
+   (P?`<br><span class="wn">Đang theo dõi lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)} · cắt lỗ ${pf(P.sl)}${x?' ('+pc(P.sl,x)+')':''}${P.tp!=null?' · chốt lời '+pf(P.tp):''}${x?` · tạm tính ${fmtS((x-P.e)*P.d/Math.abs(P.e-P.s0),2)}R`:''}</span>`:'<br>Chưa có lệnh: giá chạm đỉnh kênh sẽ nhắc mua.')}
  return`<div class="rule${r.on?'':' off'}"><b>${t}<small class="cap" style="font-weight:400"> · ${TYN[r.t]}${r.on?'':' · đang tắt'}</small></b><p class="cap">${d}</p>${r.err?`<p class="err" style="margin:4px 0 0">${esc(r.err)}</p>`:''}
  <div class="row"><button class="s" data-a="tg" data-i="${r.id}">${r.on?'Tạm tắt':'Bật lại'}</button>${r.t=='book'&&bookOf(r)?`<button class="s" data-a="op" data-i="${r.id}">Mở sổ</button>`:''}${r.t=='don'&&r.pos?`<button class="s" data-a="np" data-i="${r.id}">Bỏ lệnh đang theo dõi</button>`:''}<button class="x" data-a="del" data-i="${r.id}">${R.del===r.id?'Bấm lần nữa để xóa':'Xóa'}</button></div></div>`}
 function renderRk(){const box=$b('rkC'),has=C.rules.some(r=>r.t=='don');box.hidden=!has;if(!has)return;
@@ -3742,7 +3745,7 @@ function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules
  $b('jfee').value=C.jfee;
  /* Chưa có lệnh thì không hiện các ô số liệu trống */
  $b('jS').hidden=$b('jN').hidden=!C.jr.length;
- const D=C.jr.filter(j=>j.st=='closed'),A=D.map(jR).filter(v=>v!=null),S=D.filter(j=>j.rS!=null).map(j=>j.rS),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f2=v=>v==null?'–':(v>=0?'+':'')+fmt(v,2)+'R';
+ const D=C.jr.filter(j=>j.st=='closed'),A=D.map(jR).filter(v=>v!=null),S=D.filter(j=>j.rS!=null).map(j=>j.rS),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f2=v=>v==null?'–':fmtS(v,2)+'R';
  const W=A.filter(v=>v>0).length,both=D.filter(j=>jR(j)!=null&&j.rS!=null),gap=avg(both.map(j=>jR(j)-j.rS));
  $b('jS').innerHTML=[['Lệnh đã đóng',fmt(D.length,0)+(A.length<D.length?` (${A.length} có giá khớp)`:''),''],['Thắng (thực tế)',A.length?fmt(W/A.length*100,0)+'%':'–',''],
   ['R TB theo tín hiệu',f2(avg(S)),cls(avg(S)||0)],['R TB thực tế sau phí',f2(avg(A)),cls(avg(A)||0)],['Tổng R thực tế',A.length?f2(A.reduce((x,y)=>x+y,0)):'–',cls(A.reduce((x,y)=>x+y,0))],['Trượt giá + phí TB',f2(gap),cls(gap||0)]]
