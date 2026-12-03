@@ -6,7 +6,8 @@
 //  3. Robot: thêm nhắc Mức giá, Mắc lưới, Theo sổ, PP6 qua form; bật robot; đẩy giá giả qua WebSocket rồi xem
 //     nhắc đúng lúc, đúng số (khối lượng PP6 tính lại độc lập), Telegram nhận tin, nhật ký lệnh PP6, nút “Mở sổ & tính lệnh”.
 //  4. Robot khi gián đoạn (đồng hồ giả của Playwright để tua thời gian): ẩn rồi mở lại app → nhắc bù giá đã chạm lúc ẩn, không nhắc trùng;
-//     mất WebSocket vài phút rồi tự kết nối lại → nhắc bù phần giá bị lỡ; Telegram báo lỗi rồi hết lỗi; nhắc lại lệnh theo sổ chưa xác nhận.
+//     mất WebSocket vài phút rồi tự kết nối lại → nhắc bù phần giá bị lỡ (lúc mất mạng báo vàng “tự kết nối lại”, chưa từng có giá thì báo đỏ
+//     khuyên mở bản trên GitHub Pages, cả tiếng Anh); Telegram báo lỗi rồi hết lỗi; nhắc lại lệnh theo sổ chưa xác nhận.
 // Dùng: node thu_chuc_nang.js /đường/dẫn/index.html   (thoát mã 1 nếu có mục sai)
 const {chromium}=require('playwright');const path=require('path');
 const HTML=path.resolve(process.argv[2]||'index.html');
@@ -16,7 +17,7 @@ const vn=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.').replace('−
 const gan=(a,b,e=1e-6)=>Math.abs(a-b)<=e*Math.max(1,Math.abs(b));
 
 /* Giá giả lập của từng mã (đổi khi đẩy giá, để lần tải lại nến 1 phút không kéo giá về chỗ cũ) */
-const PX={BTCUSDT:100,ETHUSDT:2000,SOLUSDT:100},TG=[],SPIKE={};let TGFAIL=false;
+const PX={BTCUSDT:100,ETHUSDT:2000,SOLUSDT:100},TG=[],SPIKE={};let TGFAIL=false,NETDOWN=false;/* NETDOWN: mạng đứt thật, cả tải giá Binance cũng lỗi */
 const INT={'1m':6e4,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
 async function binance(r){const u=new URL(r.request().url()),q=u.searchParams,s=q.get('symbol'),J=o=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(o)});
  if(s&&!(s in PX))return r.fulfill({status:400,contentType:'application/json',body:'{"code":-1121,"msg":"Invalid symbol."}'});
@@ -46,7 +47,7 @@ let NOW=()=>Date.now();
    const v=String(p);w.onmessage({data:JSON.stringify({stream:s.toLowerCase()+'@kline_1m',data:{e:'kline',s,k:{t,o:v,h:v,l:v,c:v}}})});return true}});
  await pg.route('**/*',r=>{const u=new URL(r.request().url());
   if(u.protocol==='file:')return r.continue();
-  if(u.host.includes('binance'))return binance(r);
+  if(u.host.includes('binance'))return NETDOWN?r.abort():binance(r);
   if(u.host=='api.telegram.org'){TG.push(r.request().postData()||'');return TGFAIL?r.fulfill({status:401,contentType:'application/json',body:'{"ok":false,"description":"Unauthorized"}'}):r.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"result":{"message_id":1}}'})}
   return r.abort()});
  await pg.goto('file://'+HTML);await pg.waitForTimeout(500);
@@ -198,8 +199,11 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  n=await nLog();
  await pg.evaluate(()=>{__down=true;const w=__ws.filter(x=>x.readyState==1).pop();w.close()});await W(50);
  ok('Mất WebSocket: robot báo đang kết nối lại',/kết nối lại/.test(await txt('#r_statT')),await txt('#r_statT'));
- await tua(3*6e4);SPIKE.ETHUSDT={t:Math.floor(pgNow/6e4)*6e4-2*6e4,l:1940};
+ NETDOWN=true;await tua(3*6e4);await W(300);
+ ok('Mất mạng (đã có giá trước đó): báo màu vàng “tự kết nối lại và nhắc bù”, không nhắc chuyện bản lưu claude.ai',/Mất kết nối mạng\. Robot tự kết nối lại/.test(await txt('#r_statT'))&&!/claude\.ai/.test(await txt('#r_statT'))&&/warn/.test(await $('#r_dot').getAttribute('class')),await txt('#r_statT')+' · '+await $('#r_dot').getAttribute('class'));
+ NETDOWN=false;SPIKE.ETHUSDT={t:Math.floor(pgNow/6e4)*6e4-2*6e4,l:1940};
  await pg.evaluate(()=>{__down=false});await tua(35e3);await wsMo();await W(600);G2=await moi(n);
+ ok('Có mạng lại: dòng trạng thái hết báo mất mạng',!/Mất kết nối mạng/.test(await txt('#r_statT')),await txt('#r_statT'));
  ok('Kết nối lại sau 3–4 phút: nhắc bù giá đã xuống 1.940 lúc mất kết nối',G2.some(x=>/ETHUSDT xuống tới 1\.950/.test(x)),G2.join(' | ')||'không có nhắc nào');
  ok('Nhắc trong lúc mất kết nối ghi rõ “Nhắc bù”',G2.some(x=>/^Nhắc bù · ETHUSDT xuống tới 1\.950/.test(x)),G2.join(' | '));
  T0=Math.floor(pgNow/6e4)*6e4;
@@ -212,6 +216,17 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  n=await nLog();await pg.evaluate(()=>{const e=document.getElementById('r_rep');e.value='5';e.dispatchEvent(new Event('change'))});
  await tua(5*6e4+2e4);await W(200);G2=await moi(n);
  ok('Nhắc lại lệnh theo sổ chưa xác nhận sau 5 phút',G2.some(x=>/^Nhắc lại · BTCUSDT · PP1/.test(x)),G2.join(' | ')||'không có nhắc nào');
+
+ /* Chưa từng lấy được giá (ví dụ bản lưu trong claude.ai bị chặn kết nối ra ngoài): giữ lời khuyên mở bản trên GitHub Pages. Thử cả bản tiếng Anh */
+ for(const [lang,re] of [['vi',/Không lấy được giá\. Nếu bạn đang mở bản lưu trong claude\.ai/],['en',/Couldn't get prices\. If you.*claude\.ai.*GitHub Pages/]]){
+  const p2=await br.newPage({viewport:{width:390,height:800}});p2.on('pageerror',e=>errs.push(e.message));
+  await p2.route('**/*',r=>new URL(r.request().url()).protocol==='file:'?r.continue():r.abort());
+  await p2.addInitScript(([l])=>{try{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('tl_set',JSON.stringify({lang:l}));localStorage.setItem('tl_bot',JSON.stringify({on:true,rules:[{id:'r1',t:'px',sym:'BTCUSDT',on:true,since:0,x:1,dir:-1}]}))}}catch(e){}},[lang]);
+  await p2.goto('file://'+HTML);await p2.click('#tbBot');await p2.waitForTimeout(1200);const st=await p2.locator('#r_statT').innerText();
+  ok(`Chưa từng lấy được giá (${lang}): báo đỏ, khuyên mở bản trên GitHub Pages`,re.test(st)&&/bad/.test(await p2.locator('#r_dot').getAttribute('class')),st);
+  if(lang=='en'){const t2=await p2.evaluate(()=>{const n=document.getElementById('r_statT');n.textContent='Mất kết nối mạng. Robot tự kết nối lại khi có mạng và nhắc bù các lần giá chạm mức trong lúc mất.';return new Promise(r=>setTimeout(()=>r(n.textContent),300))});
+   ok('Câu báo mất mạng có bản tiếng Anh',/^Network connection lost/.test(t2),t2)}
+  await p2.close()}
 
  ok('Không có lỗi JS',!errs.length,errs.join(' | '));
  console.log(`\n${nOk} đạt, ${nBad} sai`);await br.close();process.exit(nBad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
