@@ -58,6 +58,9 @@ ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .mcard b{display:block}.mcard small{color:var(--ac);font-size:11.5px}
 .mcard p{margin:4px 0 0;font-size:12.5px;color:var(--mu)}
 .mcard.add{border-style:dashed;cursor:default;opacity:.6}
+.mi summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px}.mi summary::-webkit-details-marker{display:none}
+.mi summary b{display:inline}.mi summary::after{content:'';width:7px;height:7px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-left:2px;transition:transform .15s}
+.mi[open] summary::after{transform:rotate(45deg);margin-top:-4px}.mi[open] summary{margin-bottom:2px}
 #lad{position:relative;max-height:340px;overflow-y:auto;border:1px solid var(--bd);border-radius:8px}
 .lr{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--bd);font-size:13px}
 .lr span{width:64px;color:var(--mu)}.lr b{width:84px}.lr em{flex:1;font-style:normal;color:var(--mu);text-align:right}
@@ -1159,7 +1162,7 @@ function renderNotes(){const m=METHODS[$('method').value];$('notesT').textConten
 
 
 /* ===== Điều khiển ===== */
-const ADVK={_:['mode'],donch:['side','ent','hold','capital','risk','cost'],crt:['tfz','hold','capital','risk','max','cost']};
+const ADVK={_:['mode','max','cap'],infinity:['mode','split'],donch:['side','ent','hold','capital','risk','cost'],crt:['side','tfz','hold','capital','risk','max','cost']};
 function renderParams(){const m=METHODS[$('method').value],V=PM[$('method').value]||{},val=q=>{const v=V[q.k];return v==null||Number.isNaN(v)?q.v:v};
  /* Thông số ít chỉnh thu vào mục “Thông số khác” (chỉ đổi cách hiện, không đổi thông số) */
  const k=$('method').value,adv=ADVK[k]||ADVK._,one=q=>`<label>${q.l}${q.t=='sel'?`<select id="p_${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==val(q)?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="p_${q.k}" type="number" step="any" value="${val(q)}">`}</label>`;
@@ -1353,8 +1356,11 @@ function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs
  $('h_k4').innerHTML=K.filter(Boolean).map(m=>`<div><span class="lbl">${m[0]}</span><b class="${/^Sụt giảm/.test(m[0])&&S.dd>0?'neg':m[2]}">${/^Sụt giảm/.test(m[0])&&S.dd>0?'−':''}${m[1]}</b></div>`).join('');
  $('d_ladN').textContent=S.open.size?S.open.size+' lệnh':'';$('d_logN').textContent=(S.log||[]).length?fmt(S.log.length,0)+' dòng':'';
  spark($('h_sp'),S.eq)}
+/* Hộp phương pháp: chỉ hiện tên, bấm mũi tên sau tên mới mở phần giải thích (giữ trạng thái mở khi đổi phương pháp); cảnh báo luôn hiện */
+let mOpen=false;
 function renderM(){const m=METHODS[$('method').value];renderNotes();
- $('minfo').innerHTML='<b>PP'+NO($('method').value)+': '+m.name+'</b><small>'+m.tag+'</small><p>'+m.desc+'</p>'+(m.warn?'<p class="wn">⚠ '+m.warn+'</p>':'')}
+ $('minfo').innerHTML='<details class="mi"'+(mOpen?' open':'')+'><summary><b>PP'+NO($('method').value)+': '+m.name+'</b></summary><small>'+m.tag+'</small><p>'+m.desc+'</p></details>'+(m.warn?'<p class="wn">⚠ '+m.warn+'</p>':'');
+ $('minfo').firstChild.ontoggle=e=>{mOpen=e.target.open}}
 $('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('labCtl').classList.remove('on');steady(true);dock();$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum();if(typeof srcSet=='function')srcSet(SRC)};
 curM=$('method').value;renderM();labSum();
 /* Nguồn dữ liệu: bn = nến Binance, tu = tự nhập, tay = bấm tay (chế độ man). PP6, PP7 cần nến nên không bấm tay được */
@@ -3387,7 +3393,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.5';
+const APP_VER='2026-12-03.6';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
