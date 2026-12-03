@@ -732,7 +732,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div class="sc" id="open"></div></div></details>
 <details id="d_ch"><summary>Biểu đồ giá và tổng tài sản</summary><div class="dc"><p class="cap" id="c1Cap">Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)</p>
 <canvas id="c1"></canvas>
-<p class="cap" style="margin-top:12px">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá)</p>
+<p class="cap" style="margin-top:12px" id="c2Cap">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá, nét đứt)</p>
 <canvas id="c2"></canvas></div></details>
 <details id="d_log"><summary>Nhật ký giao dịch<i id="d_logN"></i></summary><div class="dc"><p class="cap">Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel)</p>
 <div class="row" style="margin-top:0;margin-bottom:8px"><button class="s" id="logx">Hiện nhật ký dạng CSV để sao chép</button></div>
@@ -1270,10 +1270,13 @@ function ctlTxt(p){const man=$('mode').value=='man',net=S.real+S.fl;$(p+'_px').t
 if('IntersectionObserver' in window)new IntersectionObserver(E=>{ctlSeen=E[0].isIntersecting;dock()},{threshold:0}).observe($('labCtl'));
 $('dock').onclick=$('ctM').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)$(b.dataset.c).click()};
 /* Chữ giải thích thang giá, lệnh đang mở và biểu đồ giá theo loại phương pháp: PP6, PP7 (có cắt lỗ, không có mắc lưới), PP5 (lô mua thêm), lưới thường */
-const CAP={rr:['Thang giá: các mức của phương pháp quanh giá hiện tại, ghi chú bên phải cho biết khi nào vào lệnh (viền đỏ: lệnh đang mở).','Lệnh đang mở (cắt lỗ, chốt lời, lãi/lỗ thả nổi)','Giá (chấm đỏ: mua, chấm xanh: bán; đóng lệnh BUY là bán, đóng lệnh SELL là mua)'],
- cvg:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở (lô mua thêm đang giữ)','Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)'],
- grid:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ: lệnh đang giữ · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở','Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)']};
-function caps(){const c=CAP[S.noLad?'rr':S.sold?'cvg':'grid'];['ladCap','openCap','c1Cap'].forEach((id,i)=>{if($(id).dataset.v!==c[i]){$(id).dataset.v=c[i];$(id).textContent=c[i]}})}
+/* Tên màu nhấn (Cài đặt → Màu nhấn) để chú thích không ghi sai màu khi người dùng đổi màu */
+const ACN={'#4f8cff':'xanh dương','#8b5cf6':'tím','#14b8a6':'xanh ngọc','#f59e0b':'cam','#ec4899':'hồng','#22c55e':'xanh lá'};
+const capL=A=>({rr:['Thang giá: các mức của phương pháp quanh giá hiện tại, ghi chú bên phải cho biết khi nào vào lệnh (viền đỏ: lệnh đang mở).','Lệnh đang mở (cắt lỗ, chốt lời, lãi/lỗ thả nổi)','Giá (chấm đỏ: mua, chấm xanh: bán; đóng lệnh BUY là bán, đóng lệnh SELL là mua)'],
+ cvg:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền '+A+': mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở (lô mua thêm đang giữ)','Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)'],
+ grid:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ: lệnh đang giữ · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở','Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)']});
+function caps(){if(!S)return;const A=ACN[((window.TLS||{}).ac||'#4f8cff').toLowerCase()]||'màu nhấn',c=[...capL(A)[S.noLad?'rr':S.sold?'cvg':'grid'],'Tổng tài sản ('+A+') và lợi nhuận đã chốt (xanh lá, nét đứt)'];['ladCap','openCap','c1Cap','c2Cap'].forEach((id,i)=>{if($(id).dataset.v!==c[i]){$(id).dataset.v=c[i];$(id).textContent=c[i]}})}
+addEventListener('resize',caps);
 function view(){$('labCtl').classList.add('on');setTimeout(dock,0);ctlB();caps();
  const iv=!!S.sold||!!S.noLot,net=S.real+S.fl;
  /* Phương pháp không có ô “Chi phí” (lưới): ước tính phí 0,1% mỗi vòng (0,05% mỗi lần khớp) từ nhật ký giao dịch, không sửa logic phương pháp */
@@ -1317,12 +1320,12 @@ function draw(cv,Sr,Mk,lv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixe
  g.font='10px system-ui';g.fillStyle=gv('--mu');g.strokeStyle=gv('--bd');g.lineWidth=1;
  if(lv&&lv.length<=60){g.setLineDash([2,3]);lv.forEach(q=>{const v=q.v;if(v<lo||v>hi)return;g.strokeStyle=q.o?gv('--dn'):gv('--bd');g.beginPath();g.moveTo(L,y(v));g.lineTo(W-6,y(v));g.stroke()});g.setLineDash([]);g.strokeStyle=gv('--bd')}
  for(let j=0;j<=3;j++){const v=lo+(hi-lo)*j/3;g.fillText(fmt(v,dc),2,y(v)+3)}
- const sp=Math.max(1,Math.floor(n/1500));Sr.forEach(s=>{g.strokeStyle=gv(s.c);g.lineWidth=1.5;g.beginPath();s.d.forEach((v,i)=>{if(i%sp&&i!=n-1)return;i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v))});g.stroke()});
+ const sp=Math.max(1,Math.floor(n/1500));Sr.forEach(s=>{g.strokeStyle=gv(s.c);g.lineWidth=1.5;g.setLineDash(s.dash?[5,4]:[]);g.beginPath();s.d.forEach((v,i)=>{if(i%sp&&i!=n-1)return;i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v))});g.stroke()});g.setLineDash([]);
  if(Mk){const k=Math.ceil(Mk.length/700);Mk.forEach((m,j)=>{if(j%k)return;g.fillStyle=gv(m.o?'--dn':'--up');g.fillRect(x(m.i)-2,y(m.x)-2,4,4)})}}
 function charts(){if(!S)return;
  let lo=Infinity,hi=-Infinity;for(const v of S.pr){if(v<lo)lo=v;if(v>hi)hi=v}const k0=Math.floor((lo-S.a)/S.st),k1=Math.ceil((hi-S.a)/S.st),lv=[];
  if(!S.noLad&&k1-k0<=60)for(let k=k0;k<=k1;k++)lv.push({v:S.a+k*S.st,o:S.lvT?S.lvT(k).on:S.open.has(k)});
- draw($('c1'),[{d:S.pr,c:'--tx'}],S.ev,lv);draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up'}])}
+ draw($('c1'),[{d:S.pr,c:'--tx'}],S.ev,lv);draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up',dash:1}])}
 /* So sánh kịch bản: mỗi kịch bản một thẻ (bảng 10 cột không vừa điện thoại); ô không có số thì bỏ qua */
 let clrArm=0;
 function renderCmp(){const P=v=>fmt(v,2)+'%',it=(l,v,c)=>v==null?'':`<div><span>${l}</span><b class="${c||''}">${v}</b></div>`;
@@ -3415,7 +3418,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.13';
+const APP_VER='2026-12-03.14';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -3781,10 +3784,8 @@ const TR=[
 ["＋ Lưu để so sánh","＋ Save to compare","＋ 保存以比较"],
 ["Tất cả số liệu","All figures","所有数据"],
 ["Thang giá và lệnh đang mở","Price ladder and open orders","价格阶梯和持仓单"],
-["Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)","Price ladder: grid levels around the current price (solid red border: extra lots held · dashed red border: level that will buy when reached · green border: level that will sell when reached · green background: initial price)","价格阶梯：当前价格附近的网格档位（红色实线框：持有的加仓批次 · 红色虚线框：到达时将买入的档位 · 绿色框：到达时将卖出的档位 · 绿色背景：初始价格）"],
 ["Biểu đồ giá và tổng tài sản","Price and equity chart","价格与总资产图"],
 ["Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)","Price and grid levels (red dot: buy, green dot: sell or close)","价格和网格档位（红点：买入，绿点：卖出或平仓）"],
-["Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá)","Equity (blue) and realized profit (green)","总资产（蓝色）和已实现利润（绿色）"],
 ["Nhật ký giao dịch","Trade log","交易日志"],
 ["Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel)","Trade log (newest on top, showing the latest 200 rows; the CSV has everything, copy and paste into Excel)","交易日志（最新在上，显示最近 200 行；CSV 包含全部，复制后粘贴到 Excel）"],
 ["Số lần giá chạm mỗi mắc lưới","Touches per grid level","每个网格档位的触及次数"],
@@ -5057,6 +5058,15 @@ const TR=[
 ["Giá (chấm đỏ: mua, chấm xanh: bán; đóng lệnh BUY là bán, đóng lệnh SELL là mua)", "Price (red dot: buy, green dot: sell; closing a BUY is a sell, closing a SELL is a buy)", "价格（红点：买入，绿点：卖出；平 BUY 单为卖出，平 SELL 单为买入）"],
 ["Lệnh đang mở (lô mua thêm đang giữ)", "Open orders (extra lots held)", "持仓单（持有的加仓批次）"],
 ["Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ: lệnh đang giữ · nền xanh lá: mức giá khởi tạo)", "Price ladder: grid levels around the current price (red border: order held · green background: initial price)", "价格阶梯：当前价格附近的网格档位（红色边框：持有的订单 · 绿色背景：初始价格）"],
+["Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền {}: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)", "Price ladder: grid levels around the current price (solid red border: extra lots held · dashed red border: level that will buy when reached · {} border: level that will sell when reached · green background: initial price)", "价格阶梯：当前价格附近的网格档位（红色实线框：持有的加仓批次 · 红色虚线框：到达时将买入的档位 · {}框：到达时将卖出的档位 · 绿色背景：初始价格）"],
+["Tổng tài sản ({}) và lợi nhuận đã chốt (xanh lá, nét đứt)", "Equity ({}) and realized profit (green, dashed)", "总资产（{}）和已实现利润（绿色，虚线）"],
+["xanh dương", "blue", "蓝色"],
+["tím", "purple", "紫色"],
+["xanh ngọc", "teal", "青色"],
+["cam", "orange", "橙色"],
+["hồng", "pink", "粉色"],
+["xanh lá", "green", "绿色"],
+["màu nhấn", "accent", "强调色"],
 ];
 /* Mẫu: số và mã viết hoa (BTCUSDT, PP6, BUY…) thay bằng #, điền lại theo thứ tự */
 /* Mẫu có chỗ trống {}: phần điền vào (số, mã hay chữ) được dịch tiếp; bản dịch dùng {} theo thứ tự hoặc {1}, {2}… để đổi thứ tự */
