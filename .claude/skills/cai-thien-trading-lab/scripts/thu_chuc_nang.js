@@ -4,7 +4,8 @@
 //  2. Gộp lệnh qua giao diện: tạo sổ (trống giá = giá hiện tại), tính lệnh, xác nhận khớp, lãi theo sàn/sổ ảo,
 //     bấm mắc trong bảng, hoàn tác, đối chiếu số lượng sàn; sổ PP5 mới báo mua phần ban đầu.
 //  3. Robot: thêm nhắc Mức giá, Mắc lưới, Theo sổ, PP6 qua form (mã không có trên Binance, mã đã ngừng giao dịch thì từ chối); bật robot; đẩy giá giả qua WebSocket rồi xem
-//     nhắc đúng lúc, đúng số (khối lượng PP6 tính lại độc lập), Telegram nhận tin, nhật ký lệnh PP6, nút “Mở sổ & tính lệnh”.
+//     nhắc đúng lúc, đúng số (khối lượng PP6 tính lại độc lập), Telegram nhận tin, nhật ký lệnh PP6, nút “Mở sổ & tính lệnh”;
+//     nhắc mức giá “nhắc mỗi lần chạm lại”: giá lắc quanh mức (trong 0,2%) không nhắc lại, ra xa hơn 0,2% rồi chạm lại mới nhắc.
 //  4. Robot khi gián đoạn (đồng hồ giả của Playwright để tua thời gian): ẩn rồi mở lại app → nhắc bù giá đã chạm lúc ẩn, không nhắc trùng;
 //     mất WebSocket vài phút rồi tự kết nối lại → nhắc bù phần giá bị lỡ (lúc mất mạng báo vàng “tự kết nối lại”, chưa từng có giá thì báo đỏ
 //     khuyên mở bản trên GitHub Pages, cả tiếng Anh); Telegram báo lỗi rồi hết lỗi; nhắc lại lệnh theo sổ chưa xác nhận.
@@ -166,6 +167,18 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  n=await nLog();await day('BTCUSDT',105.2);const gp=await moi(n);
  ok('Mức giá: 105,2 → nhắc “BTCUSDT lên tới 105”, nhắc tự tắt',gp.some(x=>/BTCUSDT lên tới 105\b/.test(x)&&/tự tắt/.test(x)),gp.join(' | '));
  ok('Nhắc đã tắt thì không nhắc lại',await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).rules.find(r=>r.t=='px'&&r.sym=='BTCUSDT').on===false));
+ /* Nhắc mỗi lần chạm lại (mức 110, giá 105,2): chạm → nhắc; lắc quanh mức (109,95 cao hơn 110 × 0,998 = 109,78) → không nhắc lại;
+    xuống 109,5 (ra xa hơn 0,2%) rồi lên lại 110,05 → nhắc lần hai. Thiếu vùng 0,2% thì giá lắc quanh mức sẽ nhắc liên tục */
+ {t=await them('px',{sym:'BTCUSDT',x:'110',dir:'0',rp:'1'});const sai=[],c=async(p,can,ten)=>{const m=await nLog();await day('BTCUSDT',p);const v=(await moi(m)).filter(x=>/BTCUSDT lên tới 110\b/.test(x)).length;if(v!==can)sai.push(`${ten} (${p}): ${v} nhắc, đúng ${can}`)};
+  if(!/lên tới 110/.test(t))sai.push('thêm nhắc: '+t);
+  await c(109,0,'chưa tới');await c(110.1,1,'chạm mức');await c(109.95,0,'lắc xuống trong 0,2%');await c(110.3,0,'lên lại khi chưa ra xa');
+  await c(109.5,0,'ra xa hơn 0,2%');await c(110.05,1,'chạm lại sau khi ra xa');
+  const r=await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).rules.find(r=>r.t=='px'&&r.sym=='BTCUSDT'&&r.x==110));if(!r||!r.on)sai.push('nhắc lặp lại bị tắt');
+  /* Chiều xuống (mức 100, giá 110,05): 99,9 nhắc; 100,1 (dưới 100 × 1,002 = 100,2) không; 100,5 ra xa; 99,95 nhắc lần hai */
+  t=await them('px',{sym:'BTCUSDT',x:'100',dir:'0',rp:'1'});if(!/xuống tới 100\b/.test(t))sai.push('thêm nhắc xuống: '+t);
+  const d=async(p,can,ten)=>{const m=await nLog();await day('BTCUSDT',p);const v=(await moi(m)).filter(x=>/BTCUSDT xuống tới 100\b/.test(x)).length;if(v!==can)sai.push(`xuống · ${ten} (${p}): ${v} nhắc, đúng ${can}`)};
+  await d(101,0,'chưa tới');await d(99.9,1,'chạm mức');await d(100.1,0,'lắc lên trong 0,2%');await d(99.5,0,'xuống tiếp khi chưa ra xa');await d(100.5,0,'ra xa hơn 0,2%');await d(99.95,1,'chạm lại sau khi ra xa');
+  ok('Mức giá “nhắc mỗi lần chạm lại” (lên tới và xuống tới): lắc quanh mức trong 0,2% không nhắc lại, ra xa hơn 0,2% rồi chạm lại mới nhắc, nhắc vẫn bật',!sai.length,sai.join(' | '))}
  n=await nLog();await day('ETHUSDT',1979);G=await moi(n);
  ok('Mắc lưới: 2.000 → 1.979 nhắc “xuống chạm mắc lưới -1”',/ETHUSDT xuống chạm mắc lưới -1\b/.test(G[0]),G[0]);
  n=await nLog();await day('ETHUSDT',1985);G=await moi(n);ok('Mắc lưới: 1.985 nằm giữa hai mắc, không nhắc',!G.length,G.join(' | '));
