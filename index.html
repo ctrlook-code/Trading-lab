@@ -3391,7 +3391,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.9';
+const APP_VER='2026-12-03.10';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -3424,6 +3424,12 @@ addEventListener('pageshow',e=>{if(e.persisted)check()});
 (()=>{
 const TR=[
 ["Lab mô phỏng","Simulation Lab","模拟 Lab"],
+["Đã tạo file sao lưu. Hãy cất file ở nơi an toàn (Tệp, iCloud…).","Backup file created. Keep it somewhere safe (Files, iCloud…).","已创建备份文件。请将文件存放在安全的地方（文件、iCloud…）。"],
+["File không phải bản sao lưu của Trading Lab.","This file is not a Trading Lab backup.","此文件不是 Trading Lab 的备份。"],
+["Đã hủy lưu file sao lưu.","Backup file save cancelled.","已取消保存备份文件。"],
+["Đang có một hộp lưu file mở, thử lại sau.","A save dialog is already open, try again later.","已有一个保存窗口打开，请稍后再试。"],
+["Ứng dụng này không lưu được file: hãy mở app bằng trình duyệt hoặc máy tính.","This app can't save files: open the app in a browser or on a computer.","此应用无法保存文件：请在浏览器或电脑上打开。"],
+["Không lưu được file ở đây: hãy mở app trên GitHub Pages để sao lưu.","Can't save the file here: open the app on GitHub Pages to back up.","此处无法保存文件：请在 GitHub Pages 上打开 app 进行备份。"],
 ["Xem cách hoạt động ↓","How it works ↓","查看运作方式 ↓"],
 ["Gộp lệnh","Merge","合并"],
 ["Lọc","Screen","筛选"],
@@ -5073,6 +5079,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const save=()=>{try{localStorage.setItem('tl_set',JSON.stringify(TLS))}catch(e){}};
 const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const f=(v,d=0)=>Number(v).toLocaleString(NUMLOC,{maximumFractionDigits:d});
+/* Mở trong khung artifact của Claude thì lưu file qua capability downloads (null = không có, dùng link tải thường) */
+let DLS=null;try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{DLS=d}).catch(()=>{})}catch(e){}
 const keys=()=>{const a=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^tl/.test(k)&&k!='tl_upd')a.push(k)}return a};
 const kb=()=>keys().reduce((n,k)=>n+(k.length+(localStorage.getItem(k)||'').length)*2,0)/1024;
 const ACS=['#4f8cff','#8b5cf6','#14b8a6','#f59e0b','#ec4899','#22c55e'];
@@ -5140,8 +5148,12 @@ B.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.lang){TLS.lang=t.dataset.lang;save();window.NUMLOC={vi:'vi-VN',en:'en-US',zh:'zh-CN'}[TLS.lang];document.documentElement.lang={vi:'vi',en:'en-US',zh:'zh-CN'}[TLS.lang];
   if(window.tlLang)tlLang(TLS.lang);render();return}
  if(t.id=='s_bk'){const o={app:'Trading Lab',ver:typeof APP_VER=='string'?APP_VER:'',at:new Date().toISOString(),data:{}};keys().forEach(k=>o.data[k]=localStorage.getItem(k));
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='trading-lab-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
-  $('s_msg').textContent='Đã tạo file sao lưu. Hãy cất file ở nơi an toàn (Tệp, iCloud…).';return}
+  const fn='trading-lab-'+new Date().toISOString().slice(0,10)+'.json',js=JSON.stringify(o),ok='Đã tạo file sao lưu. Hãy cất file ở nơi an toàn (Tệp, iCloud…).';
+  /* Trong khung artifact của Claude, tải file kiểu thường bị chặn: lưu qua claude.use('downloads') */
+  if(DLS){DLS.save({filename:fn,data:js}).then(()=>{$('s_msg').textContent=ok}).catch(e=>{const c=e&&e.code;
+   $('s_msg').textContent=c=='declined'?'Đã hủy lưu file sao lưu.':c=='rate_limited'?'Đang có một hộp lưu file mở, thử lại sau.':c=='host_unavailable'?'Ứng dụng này không lưu được file: hãy mở app bằng trình duyệt hoặc máy tính.':'Không lưu được file ở đây: hãy mở app trên GitHub Pages để sao lưu.'});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([js],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  $('s_msg').textContent=ok;return}
  if(t.id=='s_rs'){$('s_file').value='';$('s_file').click();return}
  if(t.id=='s_up'){location.replace(location.pathname+'?v='+Date.now()+location.hash);return}
  if(t.id=='s_clr'){if(!arm){arm=1;t.textContent='Bấm lần nữa để xóa hẳn';return}keys().forEach(k=>localStorage.removeItem(k));window.tlNoSave=true;location.reload()}});
