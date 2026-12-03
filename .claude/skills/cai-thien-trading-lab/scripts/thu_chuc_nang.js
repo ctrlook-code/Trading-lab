@@ -8,8 +8,10 @@
 //  4. Robot khi gián đoạn (đồng hồ giả của Playwright để tua thời gian): ẩn rồi mở lại app → nhắc bù giá đã chạm lúc ẩn, không nhắc trùng;
 //     mất WebSocket vài phút rồi tự kết nối lại → nhắc bù phần giá bị lỡ (lúc mất mạng báo vàng “tự kết nối lại”, chưa từng có giá thì báo đỏ
 //     khuyên mở bản trên GitHub Pages, cả tiếng Anh); Telegram báo lỗi rồi hết lỗi; nhắc lại lệnh theo sổ chưa xác nhận.
+//  5. Dữ liệu trên máy: sao lưu (tải file) → xóa toàn bộ → khôi phục từ file → sổ, nhắc, nhật ký, cài đặt y nguyên; file không phải bản sao lưu
+//     thì báo và không đổi gì; dữ liệu kiểu bản cũ (nhắc CRT đã bỏ, kịch bản theo số phương pháp cũ) mở được; mọi khóa lưu bị hỏng vẫn mở được app.
 // Dùng: node thu_chuc_nang.js /đường/dẫn/index.html   (thoát mã 1 nếu có mục sai)
-const {chromium}=require('playwright');const path=require('path');
+const {chromium}=require('playwright');const path=require('path'),fs=require('fs'),os=require('os');
 const HTML=path.resolve(process.argv[2]||'index.html');
 let nOk=0,nBad=0;
 const ok=(ten,dk,ct)=>{if(dk)nOk++;else nBad++;console.log((dk?'✓ ':'✗ ')+ten+(dk||ct==null?'':' · '+ct))};
@@ -227,6 +229,60 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   if(lang=='en'){const t2=await p2.evaluate(()=>{const n=document.getElementById('r_statT');n.textContent='Mất kết nối mạng. Robot tự kết nối lại khi có mạng và nhắc bù các lần giá chạm mức trong lúc mất.';return new Promise(r=>setTimeout(()=>r(n.textContent),300))});
    ok('Câu báo mất mạng có bản tiếng Anh',/^Network connection lost/.test(t2),t2)}
   await p2.close()}
+
+ /* ===== 5. Dữ liệu trên máy ===== */
+ console.log('— Dữ liệu trên máy: sao lưu, khôi phục, dữ liệu cũ, dữ liệu hỏng');
+ const TMP=fs.mkdtempSync(path.join(os.tmpdir(),'tl-'));
+ const snap=P=>P.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^tl/.test(k)&&k!='tl_upd')o[k]=localStorage.getItem(k)}return o});
+ const caiDat=async()=>{await pg.click('#logoB');await pg.click('#acSet');await W(150)};
+ const taiLai=fn=>Promise.all([pg.waitForEvent('load'),fn()]).then(()=>W(600));
+ /* Tắt robot để dữ liệu đứng yên khi so */
+ await pg.click('#tbBot');if(/Tắt robot/.test(await txt('#r_on')))await $('#r_on').click();await W(500);
+ /* Đổi một cài đặt (tên hiển thị) để có khóa tl_set, rồi chụp dữ liệu */
+ await caiDat();await pg.fill('#s_nm','Người thử');await W(200);
+ const goc=await snap(pg),J=k=>JSON.parse(goc[k]||'null');
+ ok('Trước khi sao lưu có đủ dữ liệu để thử (2 sổ, nhắc, nhật ký lệnh PP6, cài đặt)',Object.keys(J('tlg_v1').books).length==2&&J('tl_bot').rules.length>=5&&J('tl_bot').jr.length>=1&&!!goc.tl_set,Object.keys(goc).join(', '));
+ const [dl]=await Promise.all([pg.waitForEvent('download'),pg.click('#s_bk')]);const fBk=path.join(TMP,dl.suggestedFilename());await dl.saveAs(fBk);
+ const bk=JSON.parse(fs.readFileSync(fBk,'utf8'));
+ ok('Sao lưu: tải file trading-lab-….json chứa đúng mọi khóa tl*',/^trading-lab-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename())&&bk.app=='Trading Lab'&&JSON.stringify(Object.keys(bk.data).sort())==JSON.stringify(Object.keys(goc).sort())&&Object.keys(goc).every(k=>bk.data[k]===goc[k]),dl.suggestedFilename()+' · '+Object.keys(bk.data).join(','));
+ /* Dấu trên trang: mất dấu = trang đã tải lại */
+ await pg.evaluate(()=>window.__dau=1);const lan0=1;await pg.click('#s_clr');await W(400);const lan1=await pg.evaluate(()=>window.__dau||0);
+ ok('Xóa toàn bộ: bấm lần đầu chỉ hỏi lại',lan0===lan1&&/Bấm lần nữa/.test(await txt('#s_clr'))&&Object.keys(await snap(pg)).length==Object.keys(goc).length,lan0===lan1?'':'bấm một lần đã xóa và tải lại');
+ if(lan0===lan1)await taiLai(()=>pg.click('#s_clr'));let sau=await snap(pg);
+ ok('Xóa toàn bộ: bấm lần hai xóa sổ, nhắc, cài đặt rồi tải lại',!sau.tlg_v1&&!sau.tl_set&&!(sau.tl_bot&&JSON.parse(sau.tl_bot).rules.length),Object.keys(sau).join(', '));
+ await pg.click('#tbGop');ok('Sau khi xóa: Gộp lệnh báo chưa có sổ',/Chưa có sổ nào/.test(await txt('#g_bkInfo')));
+ const fSai=path.join(TMP,'khong-phai.json');fs.writeFileSync(fSai,'{"x":1}');
+ await caiDat();sau=await snap(pg);await pg.setInputFiles('#s_file',fSai);await W(300);
+ ok('Khôi phục file không phải bản sao lưu: báo lỗi, không đổi dữ liệu',/không phải bản sao lưu/.test(await txt('#s_msg'))&&JSON.stringify(await snap(pg))==JSON.stringify(sau),await txt('#s_msg'));
+ /* Dữ liệu có sau lần xóa (một khóa lạ) phải mất khi khôi phục: khôi phục thay hẳn, không trộn */
+ await pg.evaluate(()=>localStorage.setItem('tl_thua','1'));
+ await taiLai(()=>pg.setInputFiles('#s_file',fBk));sau=await snap(pg);
+ ok('Khôi phục thay hẳn dữ liệu đang có (không trộn với dữ liệu sau lần xóa)',!('tl_thua' in sau));const S2=k=>JSON.parse(sau[k]||'null'),pick=b=>b&&JSON.stringify([b.rules,b.jr,b.log,b.cap,b.rk,b.rmax,b.tg,b.on]);
+ ok('Khôi phục: sổ Gộp lệnh y nguyên (cả lịch sử, hoàn tác)',sau.tlg_v1===goc.tlg_v1);
+ ok('Khôi phục: nhắc, nhật ký lệnh PP6, nhật ký nhắc, vốn/rủi ro, Telegram của Robot y nguyên',pick(S2('tl_bot'))===pick(J('tl_bot')));
+ ok('Khôi phục: cài đặt (tên hiển thị) và mọi khóa khác có lại đủ',sau.tl_set===goc.tl_set&&/Người thử/.test(sau.tl_set)&&Object.keys(goc).every(k=>k in sau),Object.keys(goc).filter(k=>!(k in sau)).join(', '));
+ await pg.click('#tbGop');ok('Khôi phục: Gộp lệnh hiện lại sổ BTCUSDT · PP1',/BTCUSDT · PP1/.test(await txt('#g_bkInfo')),await txt('#g_bkInfo'));
+ /* Dữ liệu kiểu bản cũ, và mọi khóa lưu bị hỏng */
+ const moTrang=async(seed,fn)=>{const P=await br.newPage({viewport:{width:390,height:800}}),E=[];P.on('pageerror',e=>E.push(e.message));
+  await P.route('**/*',r=>new URL(r.request().url()).protocol==='file:'?r.continue():r.abort());
+  await P.addInitScript(seed=>{if(sessionStorage.x)return;sessionStorage.x=1;for(const [k,v] of Object.entries(seed))localStorage.setItem(k,v)},seed);
+  await P.goto('file://'+HTML);await P.waitForTimeout(400);
+  for(const t of ['tbLab','tbGop','tbLoc','tbLive','tbBot']){await P.click('#'+t);await P.waitForTimeout(t=='tbLive'?600:150);if(t=='tbLoc')for(const m of await P.$$eval('#f_seg [data-m]',B=>B.map(x=>x.dataset.m))){await P.click(`#f_seg [data-m=${m}]`);await P.waitForTimeout(100)}}
+  const r=await fn(P);await P.close();return [r,E]};
+ const [cu,E1]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[{id:'r1',t:'crt',sym:'BTCUSDT',on:true},{id:'r2',t:'px',sym:'ETHUSDT',on:true,x:3000,dir:1,since:0}],log:[]}),
+  tl_saved:JSON.stringify([{l:'PP9: Donchian Breakout · vào 20 · ra 10',real:5,fl:0,pc:1},{l:'PP3: Direction Grid · lưới 1%',real:2,fl:0,pc:0.5}])},
+  async P=>({b:JSON.parse(await P.evaluate(()=>localStorage.getItem('tl_bot'))),k:await P.locator('#cmp').innerText(),
+   dn:await P.evaluate(()=>'PP'+(Object.keys(METHODS).indexOf('donch')+1)+': '+METHODS.donch.name.split(' (')[0])}));
+ ok('Dữ liệu cũ: nhắc CRT đã bỏ được xóa và ghi vào nhật ký, nhắc mức giá giữ nguyên',cu.b.rules.length==1&&cu.b.rules[0].t=='px'&&/Đã bỏ 1 nhắc nến quét CRT/.test(cu.b.log[0]&&cu.b.log[0].title),JSON.stringify(cu.b.rules));
+ ok(`Dữ liệu cũ: kịch bản PP9 Donchian đổi thành ${cu.dn}, Direction Grid hiện “Đã bỏ”`,cu.k.includes(cu.dn+' · vào 20')&&/Đã bỏ: Direction Grid/.test(cu.k),cu.k.replace(/\s+/g,' ').slice(0,200));
+ ok('Dữ liệu cũ: không lỗi JS',!E1.length,E1.join(' | '));
+ const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
+ const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
+  st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});
+ ok(`Mọi khóa lưu bị hỏng (${HONG.length} khóa): app vẫn mở đủ 5 tab, không lỗi JS`,!E2.length&&/Chưa có sổ nào/.test(hg.g),E2.join(' | ')||hg.g);
+ ok('Sổ hỏng: báo “dữ liệu sổ bị hỏng, hãy khôi phục”, không báo nhầm “trình duyệt không cho lưu”',!/không cho lưu/.test(hg.g)&&/bị hỏng/.test(hg.g),hg.g);
+ ok('Sổ và Robot hỏng: giữ bản gốc ở tlg_v1_hong, tl_bot_hong (có trong file sao lưu), Robot ghi vào nhật ký nhắc',hg.st.g=='{hỏng'&&hg.st.b=='{hỏng'&&hg.st.l.includes('Dữ liệu Robot trên máy bị hỏng'),JSON.stringify(hg.st));
+ fs.rmSync(TMP,{recursive:true,force:true});
 
  ok('Không có lỗi JS',!errs.length,errs.join(' | '));
  console.log(`\n${nOk} đạt, ${nBad} sai`);await br.close();process.exit(nBad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
