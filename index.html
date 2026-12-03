@@ -91,12 +91,12 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .tab{flex:1;max-width:120px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#6d7480;border:0;border-radius:12px;padding:4px 2px;font-size:10.5px;font-weight:600;position:relative}
 .tab svg{width:22px;height:22px;flex:none}.tab span{white-space:nowrap}
 .tab.on{color:var(--ac)}
-.lhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+/* Đầu tab Giá: lưới 2 cột cố định, giá luôn ở góc phải trên dù số ngắn hay dài (không xuống dòng) */
+.lhead{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:baseline;margin-bottom:10px}.lhead>*{min-width:0;margin:0}
 .lsym{font-size:17px;font-weight:700}
 .ldot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mu);margin:0 4px 0 6px;vertical-align:1px}
 .ldot.ok{background:var(--up)}.ldot.warn{background:#f59e0b}.ldot.bad{background:var(--dn)}
-.lpx{text-align:left}.lpx b{font-family:var(--num);font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lpx .cap{margin:0}
+.lpx{text-align:right;white-space:nowrap}b.lpx{font-family:var(--num);font-size:clamp(20px,6.6vw,26px);line-height:1.15;font-variant-numeric:tabular-nums}
 #lc{height:min(60vh,420px);touch-action:pan-y;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
 .ins{display:flex;gap:6px}.ins button{flex:none}
 /* Chỉ báo kỹ thuật (tab Giá trực tuyến) */
@@ -399,8 +399,10 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div id="tabLive" hidden>
 <section class="card">
 <div class="lhead">
- <div><span class="lsym" id="lname">BTCUSDT</span><span class="ldot" id="ldot"></span><span class="cap" id="lstat">Chưa kết nối</span><div class="cap" id="lhl"></div></div>
- <div class="lpx"><b id="lpx">–</b><div id="lchg" class="cap"></div></div>
+ <div><span class="lsym" id="lname">BTCUSDT</span><span class="ldot" id="ldot"></span><span class="cap" id="lstat">Chưa kết nối</span></div>
+ <b class="lpx" id="lpx">–</b>
+ <div class="cap" id="lhl"></div>
+ <div class="cap lpx" id="lchg"></div>
 </div>
 <label>Sản phẩm<select id="lsel"></select></label>
 <div class="ins" id="lcusW" hidden style="margin-top:8px"><input id="lcus" placeholder="Mã theo Binance, ví dụ ADAUSDT" aria-label="Mã sản phẩm khác" autocapitalize="characters" autocomplete="off"><button id="lgo">Mở</button></div>
@@ -2546,7 +2548,7 @@ function conn(g,i){if(g!==L.gen||document.hidden)return;
  ws.onerror=()=>{try{ws.close()}catch(e){}};
  ws.onclose=()=>{if(g!==L.gen||L.ws!==ws)return;L.ws=null;stat('Mất kết nối, đang kết nối lại…','warn');again(g,ok?i:i+1)}}
 function again(g,i){clearTimeout(L.rt);const w=Math.min(30000,1000*2**L.retry++);L.rt=setTimeout(()=>conn(g,i),w)}
-function price(p){const o=$('lpx'),prev=L.last;L.last=p;o.textContent=pf(p);o.className=prev==null||p==prev?'':p>prev?'pos':'neg';document.title=pf(p)+' · '+L.sym}
+function price(p){const o=$('lpx'),prev=L.last;L.last=p;o.textContent=pf(p);o.className='lpx'+(prev==null||p==prev?'':p>prev?' pos':' neg');document.title=pf(p)+' · '+L.sym}
 function tick(t){L.tk=t;const ch=t.o>0?(t.c/t.o-1)*100:0;$('lchg').innerHTML=`<span class="${cls(ch)}">${ch>0?'+':''}${fmt(ch,2)}%</span> trong 24 giờ`;
  $('lhl').textContent='24 giờ · cao '+pf(t.h)+' · thấp '+pf(t.l);if(L.last==null)price(t.c)}
 
@@ -3384,7 +3386,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.3';
+const APP_VER='2026-12-03.4';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
