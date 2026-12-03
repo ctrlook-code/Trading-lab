@@ -105,16 +105,17 @@ console.log('— Tìm kiếm (chấm điểm từng sản phẩm, thông số m�
 {const MOC_K=SRC.indexOf('Tab Lọc sản phẩm: tải nến lịch sử');if(MOC_K<0)throw Error('Không tìm thấy khối Tìm kiếm');
  const TK=new Function('METHODS',[dong(0,'const PTS='),dong(MOC_K,'const GC='),ham(MOC_K,'params'),ham(MOC_K,'test'),'return{test,GC}'].join('\n'))(M);
  let bad=null,nb=0,nv=0,n=0;
- for(const k of Object.keys(M))for(const step of [0.5,1,3])for(const B of BG){const A=TK.test(k,B,step);let X;n++;
+ /* ex: chi phí cộng thêm cho mã bước giá lớn (PP6, PP7: chi phí = 0,1% + ex; lưới không có ô Chi phí nên không đổi) */
+ for(const k of Object.keys(M))for(const step of [0.5,1,3])for(const ex of [0,0.47])for(const B of BG){const A=TK.test(k,B,step,ex);let X;n++;
   if(M[k].opt.win){const q0=thuong(k),z=k=='infinity'?chuKy(k,{step,split:q0.split},null,B,'dm',0,q0.capital):chuKy(k,{step,max:TK.GC.max},1,B,'dm');
    X={rc:(z.e-1)*100,dd:z.dd*100,burn:!!z.chay,over:!!z.het,cy:z.n};nb+=z.chay;nv+=z.het}
   else{/* PP6, PP7: thông số mặc định, chi phí như khi tối ưu; tài khoản theo từng điểm giá, cháy khi về 0 */
-   const q=thuong(k);if('mode' in q)q.mode='pct';q.step=step;q.cost=M[k].opt.fix.cost;const s=M[k].make(q,B[0].o);s.B=B;let e=1,pk=1,dd=0,dead=false;
+   const q=thuong(k);if('mode' in q)q.mode='pct';q.step=step;q.cost=+(M[k].opt.fix.cost+ex).toFixed(2);const s=M[k].make(q,B[0].o);s.B=B;let e=1,pk=1,dd=0,dead=false;
    for(let i=0;i<B.length&&!dead;i++){s.cb=i+1;for(const v of B[i].c>=B[i].o?[B[i].o,B[i].l,B[i].h,B[i].c]:[B[i].o,B[i].h,B[i].l,B[i].c]){if(Math.abs(v-s.x)>1e-12)s.feed(v);
     e=1+(s.real+s.fl)/q.capital;if(e<=0){dead=true;e=0;dd=1;break}pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)}}
    X={rc:(e-1)*100,dd:dd*100,burn:dead,over:false,cy:s.cyc}}
-  if(!bad){if(A.e)bad=`${k} ${step}%: lỗi ${A.e}`;else{const d=lech(A,X,['rc','dd','cy'],1e-7);if(d||A.burn!==X.burn||A.over!==X.over)bad=`${k} ${step}%: ${d||'cháy/hết vốn '+A.burn+'/'+A.over+' ≠ '+X.burn+'/'+X.over}`}}}
- ok(`Tìm kiếm: lãi/lỗ, sụt giảm, số lần cắt/đóng lệnh, cháy, hết vốn của 7 phương pháp khớp Lab (${n} lượt, ${nb} lần cháy, ${nv} lần hết vốn)`,!bad&&nv>0,bad||'bộ thử không có lần hết vốn')}
+  if(!bad){if(A.e)bad=`${k} ${step}%: lỗi ${A.e}`;else{const d=lech(A,X,['rc','dd','cy'],1e-7);if(d||A.burn!==X.burn||A.over!==X.over)bad=`${k} ${step}% (cộng chi phí ${ex}%): ${d||'cháy/hết vốn '+A.burn+'/'+A.over+' ≠ '+X.burn+'/'+X.over}`}}}
+ ok(`Tìm kiếm: lãi/lỗ, sụt giảm, số lần cắt/đóng lệnh, cháy, hết vốn của 7 phương pháp khớp Lab, kể cả PP6, PP7 có cộng bước giá vào chi phí (${n} lượt, ${nb} lần cháy, ${nv} lần hết vốn)`,!bad&&nv>0,bad||'bộ thử không có lần hết vốn')}
 console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
 {let bad=null,st=0,bu=0,ov=0;
  for(const [k,step,max,dung] of [['buyrb',4,40,0.25],['buygrid',1,20,0],['buygrid',0.5,60,0.1],['buyrb',2,10,0]])for(const B of BS){
@@ -133,9 +134,10 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
   n+=s.cyc;if(!bad&&A.n!==s.cyc)bad=`số lệnh ${A.n} ≠ ${s.cyc}`}
  ok(`PP6 Danh mục (chỉ mua, lệnh chờ, phí 0,1%) khớp Lab vốn 10.000 từng nến (${n} lệnh)`,!bad&&n>0,bad)}
 {/* Spot, một sản phẩm, rủi ro nhỏ: tiền mặt không thiếu và chỉ có một lệnh mỗi lúc nên phải trùng PP6 thường */
- let bad=null;for(const B of BS){const T=B.map(b=>b.t),A=DM.pp6Cash(['X'],{X:B},T,M.donch.opt.ref,0.5,()=>[0,0]),R=DM.pp6(B,M.donch.opt.ref,0.5);
-  if(A.cut||A.drop)bad=bad||`thiếu tiền mặt ${A.cut}/${A.drop}`;for(const t of T){const a=A.P.X.get(t),r=R.P.get(t);if(!bad&&!(gan(a[0],r[0],1e-9)&&gan(a[1],r[1],1e-9)))bad=`[${a}] ≠ [${r}]`}}
- ok('Spot một sản phẩm, rủi ro 0,5%: trùng PP6 (rủi ro tính trên tổng tài sản = số dư khi chỉ có một lệnh)',!bad,bad)}
+ let bad=null;for(const ex of [0,0.47])for(const B of BS){const T=B.map(b=>b.t),A=DM.pp6Cash(['X'],{X:B},T,M.donch.opt.ref,0.5,()=>[0,0],0,ex?{X:ex}:{}),R=DM.pp6(B,M.donch.opt.ref,0.5,ex);
+  if(A.cut||A.drop)bad=bad||`thiếu tiền mặt ${A.cut}/${A.drop}`;for(const t of T){const a=A.P.X.get(t),r=R.P.get(t);if(!bad&&!(gan(a[0],r[0],1e-9)&&gan(a[1],r[1],1e-9)))bad=`chi phí +${ex}%: [${a}] ≠ [${r}]`}}
+ {const B=BS[0],a=DM.pp6(B,M.donch.opt.ref,0.5,0.47),b=DM.pp6(B,M.donch.opt.ref,0.5),z=B[B.length-1].t;if(!bad&&gan(a.P.get(z)[0],b.P.get(z)[0],1e-9))bad='cộng 0,47% vào chi phí mà kết quả PP6 không đổi'}
+ ok('Spot một sản phẩm, rủi ro 0,5%: trùng PP6 (rủi ro tính trên tổng tài sản = số dư khi chỉ có một lệnh), kể cả khi chi phí cộng bước giá',!bad,bad)}
 {/* Spot nhiều sản phẩm, rủi ro cao, có phần lưới 30% vốn: tiền mặt của PP6 (vốn − phần lưới + lãi/lỗ − giá trị đang giữ, đã tính phí bán) không âm ở mọi mốc,
     tiền mặt của cả tài khoản cũng vậy (phần lưới tự giữ trong phần vốn của nó), nên vốn dùng không quá 100% */
  const D=['A','B','C','D'],B={},g=DM.grid(BS[2],'buyrb',4,40,0.25),wg=0.3;D.forEach((s,i)=>B[s]=BS[i]);const T=BS[0].map(b=>b.t);
@@ -146,6 +148,15 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
 {let bad=null;for(const B of BS){const T=B.map(b=>b.t).filter((_,i)=>i%6==0),E=T.map((_,i)=>1+0.3*Math.sin(i/40)+i/2000);E[50]=0.2;const a=DM.stat(T,E),x=chiSo(T,E);bad=bad||lech(a,x,['c','dd','worst','yr'])}
  ok('Chỉ số Danh mục (lãi/năm, sụt giảm, từng năm, năm tệ nhất) khớp phép tính lại',!bad,bad)}
 
+/* Lời báo bước giá khi đã cộng vào chi phí (hàm nguyên văn ở script đầu, số viết thẳng): mã đã cộng chỉ hiện ở dòng chi phí,
+   mã chưa cộng (lưới) vẫn có lời nhắc, mã không đáng tin vẫn có lời báo */
+{const i0=SRC.indexOf('const tickC='),i1=SRC.indexOf('\n',SRC.indexOf('function tickLine('));
+ const F=new Function('fmt','tickS',SRC.slice(i0,SRC.indexOf('\n',i1+1))+';return{tickLines,tickC}')(v=>String(v),(s,k)=>s+' '+k.pc+'%');
+ const L=F.tickLines([['A',{pc:.3,fl:0,bad:false}],['B',{pc:3,fl:0,bad:true}],['C',{pc:.2,fl:0,bad:false}]],{A:.3,B:3},0.1),sai=[];
+ if(L.length!==3||!/^Chi phí mỗi lệnh đã cộng bước giá .*: A 0.1% \+ 0.3% · B 0.1% \+ 3%\.$/.test(L[0]))sai.push('dòng chi phí: '+L[0]);
+ if(!/^Bước giá lớn so với giá .*: C 0.2%\.$/.test(L[1]||''))sai.push('dòng nhắc (chỉ C): '+L[1]);if(!/^Giá nhảy từng nấc lớn.*: B 3%\.$/.test(L[2]||''))sai.push('dòng không đáng tin (B): '+L[2]);
+ if(F.tickC({pc:0.474})!==0.47||F.tickC(null)!==0)sai.push('tickC làm tròn sai');
+ ok('Lời báo bước giá khi đã cộng vào chi phí: mã đã cộng chỉ ở dòng chi phí, mã chưa cộng vẫn được nhắc, mã không đáng tin vẫn bị báo; phần cộng làm tròn 0,01%',!sai.length,sai.join(' | '))}
 /* Độ tin cậy của Tối ưu (hàm rel nguyên văn): kết quả dựng sẵn đủ 4 chấm; bước giá lớn “không đáng tin” ở cách Riêng → tối đa 1 chấm,
    bước giá chỉ nhắc hoặc cách Chung → không đổi */
 {const rel=new Function(ham(MOC_T,'rel')+';return rel')(),G=k=>({kind:k,cells:[1],nI:[100],rO:[0.2],raw:[0.3],sm:[0.3]}),c=(R,tk)=>rel({...R,tk},0,[]).s;
@@ -254,13 +265,34 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
   const oe=await pg.$eval('#o_err',e=>e.textContent),C=await pg.$eval('#o_resC',e=>({t:e.innerText,d:(e.querySelector('.rel i')||{}).textContent||''})),sai=[];
   if(!(pc>=1||fl>=.2))sai.push(`bài thử: bước giá ${f2(pc)}%, ${Math.round(fl*100)}% nến phẳng — chưa tới mức không đáng tin`);if(oe)sai.push(oe);
   if(!C.t.includes(dung))sai.push('thẻ kết quả thiếu: '+dung);const nd=(C.d.match(/●/g)||[]).length;if(nd>1||C.d.length!=4)sai.push('độ tin cậy '+C.d);
-  ok('Tối ưu Riêng STEPUSDT H4 (bước giá khoảng 3%): thẻ kết quả báo “không đáng tin” kèm bước giá, độ tin cậy tối đa 1 chấm',!sai.length,sai.join(' | '));
+  /* Chi phí mỗi lệnh = 0,1% + bước giá (làm tròn 0,01%): số lưu của mọi bộ đã thử = Lab chạy lại với chi phí đó */
+  const ad=Math.round(pc*100)/100,cst=+(M.donch.opt.fix.cost+ad).toFixed(2),dcx=`Chi phí mỗi lệnh đã cộng bước giá (vào lệnh theo giá thị trường mất thêm ít nhất một bước giá): STEPUSDT 0,1% + ${f2(ad)}%.`;
+  if(!C.t.includes(dcx))sai.push('thẻ kết quả thiếu: '+dcx);if(/kém hơn chạy thử/.test(C.t))sai.push('vẫn ghi “kém hơn chạy thử” dù đã cộng vào chi phí');
+  const R=await pg.evaluate(()=>{const v=JSON.parse(localStorage.getItem('tl_opt')||'{}'),u=JSON.parse(localStorage.getItem('tl_optui')||'{}');return v[u.cur]});
+  if(!R||!R.cx||R.cx.STEPUSDT!==ad)sai.push('chi phí cộng thêm lưu: '+JSON.stringify(R&&R.cx)+' · đúng '+ad);
+  else for(const i of [R.best,0,R.P.length-1]){const q=thuong('donch');Object.assign(q,M.donch.opt.fix,R.P[i],{cost:cst});const{E:Eq,N}=labTK('donch',q,A),X=chiSoTK(A,Eq,N,q.capital,R.tS);
+   for(const k of ['cI','dI','rO','dO'])if(!gan(R[k][i],Math.round(X[k]*1000)/1000,1e-9))sai.push(`bộ ${JSON.stringify(R.P[i])} ${k}: lưu ${R[k][i]} ≠ Lab (chi phí ${cst}%) ${X[k].toFixed(3)}`)}
+  ok('Tối ưu Riêng STEPUSDT H4 (bước giá khoảng 3%): báo “không đáng tin”, độ tin cậy tối đa 1 chấm; chi phí mỗi lệnh = 0,1% + bước giá, số lưu khớp Lab chạy lại với chi phí đó',!sai.length,sai.slice(0,4).join(' | '));
+  await pg.click('#o_lab');await pg.waitForTimeout(400);
+  {const v=await pg.evaluate(()=>[document.getElementById('p_cost').value,document.getElementById('stat').textContent]);
+   ok(`“Áp vào Lab” STEPUSDT: ô Chi phí = ${f2(cst)}% (0,1% + bước giá), lời báo ghi “gồm bước giá”`,+v[0]===cst&&v[1].includes('gồm bước giá '+f2(ad)+'%'),v.join(' · '))}
+  await pg.click('#tbLoc');
   await pg.click('#f_seg [data-m=dm]');
-  await pg.evaluate(S=>{for(const [k,v] of Object.entries(S)){const e=document.getElementById('m_'+k);e.value=v;e.dispatchEvent(new Event('change'))}},{d:'BTCUSDT, STEPUSDT',g:'SOLUSDT',gm:'buyrb'});
+  const S2={d:'BTCUSDT, STEPUSDT',g:'SOLUSDT',gm:'buyrb',gw:30,gst:4,gmx:40,gstop:25,risk:1.5,ddT:20};
+  await pg.evaluate(S=>{for(const [k,v] of Object.entries(S)){const e=document.getElementById('m_'+k);e.value=v;e.dispatchEvent(new Event('change'))}},S2);
+  const set2=await pg.$eval('#m_set',e=>e.value);
   await pg.click('#m_run');await pg.waitForFunction(()=>document.getElementById('m_err').textContent||!document.getElementById('m_res').hidden,null,{timeout:120000});
   const me=await pg.$eval('#m_err',e=>e.textContent),V=await pg.$$eval('#m_res .verd',P=>P.map(p=>p.textContent)),s2=[];if(me)s2.push(me);
   const v=V.filter(t=>/Bước giá|nấc lớn/.test(t));if(v.length!==1||v[0]!==dung)s2.push('lời báo: '+(v.join(' / ')||'không có')+' · đúng '+dung);
-  ok('Danh mục BTCUSDT + STEPUSDT: báo đúng một dòng “không đáng tin” cho STEPUSDT, BTC và SOL (lưới) không bị báo',!s2.length,s2.join(' | '));
+  if(!V.includes(dcx))s2.push('thiếu dòng chi phí: '+dcx);
+  /* “Chỉ PP6” = PP6 từng sản phẩm như Lab, chi phí BTC 0,1%, STEP 0,1% + bước giá; Spot tính lại bằng pp6Cash của app với cùng chi phí */
+  const p2=set2=='ref'?M.donch.opt.ref:null,Ds=['BTCUSDT','STEPUSDT'],B2={BTCUSDT:nhan('BTCUSDT','4h'),STEPUSDT:A},T2=[...new Set(Object.values(B2).flatMap(A=>A.map(b=>b.t)))].sort((a,b)=>a-b);
+  const lab2=Object.fromEntries(Ds.map(s=>{const q=thuong('donch');Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:1,cost:s=='STEPUSDT'?cst:0.1},p2,{risk:S2.risk});const m=M.donch.make(q,B2[s][0].o);m.B=B2[s];
+   const P=new Map();feedBars(m,B2[s],(m,i)=>P.set(B2[s][i].t,m.real+m.fl));return[s,P]}));
+  const I2=T2.map((_,i)=>i).filter(i=>i%6==0||i==T2.length-1),Ed2=(()=>{const la={};return T2.map(t=>{let v=1;for(const s of Ds){const u=lab2[s].get(t);if(u!=null)la[s]=u;v+=la[s]??0}return v})})(),X2=chiSo(I2.map(i=>T2[i]),I2.map(i=>Ed2[i]));
+  const man2=await pg.$$eval('#m_res table tr',R=>R.map(r=>[...r.children].map(c=>c.textContent.trim()))),r2=man2.find(r=>r[0]=='Chỉ PP6');
+  if(!r2)s2.push('thiếu dòng Chỉ PP6');else{const [c,dd]=r2.slice(1).map(so);if(Math.abs(c-X2.c)>0.006||Math.abs(-dd-X2.dd)>0.006)s2.push(`Chỉ PP6: app ${r2.slice(1).join(' ')} · tính lại ${(X2.c*100).toFixed(1)}% ${(-X2.dd*100).toFixed(1)}%`)}
+  ok('Danh mục BTCUSDT + STEPUSDT: một dòng “không đáng tin” cho STEPUSDT, dòng chi phí đã cộng bước giá; “Chỉ PP6” khớp Lab với chi phí STEP 0,1% + bước giá; BTC, SOL không bị báo',!s2.length,s2.join(' | '));
   ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
  await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});

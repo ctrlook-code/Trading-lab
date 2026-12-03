@@ -19,7 +19,7 @@ const gan=(a,b,d)=>Math.abs(a-b)<=0.51*10**-d+1e-9;
 /* Lấy nguyên văn một hàm trong index.html (đếm ngoặc) */
 function ham(ten){const i=SRC.indexOf('function '+ten+'(');if(i<0)throw Error('không thấy hàm '+ten);let j=SRC.indexOf('{',i),d=0;
  for(;j<SRC.length;j++){if(SRC[j]=='{')d++;else if(SRC[j]=='}'&&--d==0)break}return SRC.slice(i,j+1)}
-const waves=new Function(ham('waves')+';return waves')();
+const waves=new Function(ham('waves')+';return waves')(),MT=require('./methods.js').loadMethods(HTML);
 
 /* ----- Nến giả lập: mỗi sản phẩm = beta × nhân tố chung của khung + biến động riêng + xu hướng riêng ----- */
 const TFMS={'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
@@ -182,7 +182,19 @@ function phanTich(B,o){const D=[];for(const b of B){const d=Math.floor(b.t/864e5
   if(!d1||!d1.startsWith('Bước giá lớn so với giá')||!d1.includes(`LUMPUSDT ${f2(L.pc)}%`)||/STEP|BTC|TINY/.test(d1))sai.push('dòng nhắc: '+d1+` · đúng LUMPUSDT ${f2(L.pc)}%`);
   const sS=`STEPUSDT ${f2(S.pc)}%`+(S.fl>=.2?` (${Math.round(S.fl*100)}% số nến không đổi giá)`:'');
   if(!d2||!d2.startsWith('Giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin')||!d2.includes(sS)||/LUMP|BTC|TINY/.test(d2))sai.push('dòng không đáng tin: '+d2+' · đúng '+sS);
-  ok('Tìm kiếm: báo đúng bước giá lớn (LUMP chỉ nhắc, STEP không đáng tin kèm % nến không đổi giá), BTC và mã giá rất nhỏ không bị báo',!sai.length,sai.join(' | '))}
+  if(t.split('\n')[2]!=='PP6, PP7: chi phí mỗi lệnh đã cộng bước giá của từng mã (0,1% + bước giá).')sai.push('dòng chi phí PP6, PP7: '+t.split('\n')[2]);
+  ok('Tìm kiếm: báo đúng bước giá lớn (LUMP chỉ nhắc, STEP không đáng tin kèm % nến không đổi giá), BTC và mã giá rất nhỏ không bị báo; ghi PP6, PP7 đã cộng bước giá vào chi phí',!sai.length,sai.join(' | '));
+  /* “Thử trong Lab” PP6 với STEPUSDT: ô Chi phí = 0,1% + bước giá (làm tròn 0,01%), như khi chấm điểm */
+  await pg.click('#f_tb [data-s=STEPUSDT]');await W(200);
+  {/* Số PP6 trong bảng chi tiết = PP6 mặc định chạy độc lập với chi phí 0,1% + bước giá (tài khoản 10.000, dừng khi về 0) */
+   const pp6=c=>{const B=lay('STEPUSDT','4h',500,Infinity),q={};MT.donch.params.forEach(z=>{q[z.k]=z.v});q.cost=c;const m=MT.donch.make(q,B[0].o);m.B=B;let e=1;
+    for(let i=0;i<B.length;i++){m.cb=i+1;const b=B[i];for(const v of b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c]){if(Math.abs(v-m.x)>1e-12)m.feed(v);e=1+(m.real+m.fl)/q.capital;if(e<=0)return-100}}return(e-1)*100};
+   const c1=+(0.1+Math.round(S.pc*100)/100).toFixed(2),a=pp6(c1),b=pp6(0.1),ui=await pg.$$eval('#f_detTb tr',T=>{const r=T.find(r=>/PP6/.test(r.cells[0].textContent));return r?r.cells[1].textContent:''});
+   const v=parseFloat(ui.replace(/[−–]/g,'-').replace(/\./g,'').replace(',','.'));
+   ok(`Tìm kiếm STEPUSDT: PP6 “Tổng lãi/lỗ” = chạy độc lập với chi phí ${f2(c1)}% (${a.toFixed(2)}%), không phải 0,1% (${b.toFixed(2)}%)`,Math.abs(v-a)<=0.006&&Math.abs(a-b)>0.02,'app '+ui)}
+  await pg.selectOption('#f_detK','donch');await pg.click('#f_detB button[data-k]');await W(300);
+  const cst=+(0.1+Math.round(S.pc*100)/100).toFixed(2),v=await pg.$eval('#p_cost',e=>+e.value);
+  ok(`Tìm kiếm “Thử trong Lab” PP6 STEPUSDT: ô Chi phí = ${f2(cst)}% (0,1% + bước giá)`,v===cst,'app '+v);await pg.click('#tbLoc');await W(200)}
  await loc({src:'list',list:'BTCUSDT, TINYUSDT',tf:'4h',n:500});await pg.click('#f_run');
  await pg.waitForFunction(()=>/Đã lọc/.test(document.getElementById('f_stat').textContent)&&!/Đang/.test(document.getElementById('f_stat').textContent),null,{timeout:120000});
  {const v=await pg.$eval('#f_tick',e=>[e.textContent,getComputedStyle(e).display]);ok('Tìm kiếm không có mã bước giá lớn: dòng báo trống và ẩn',v[0]===''&&v[1]=='none',v.join(' · '))}
