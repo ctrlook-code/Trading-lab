@@ -9,6 +9,8 @@
 // Phần 2 (trình duyệt, nến Binance giả lập): Danh mục chạy thật trong app → số hiện trên màn hình khớp phép tính độc lập
 //   (gộp tài khoản, phần lưới, dò rủi ro cho Robot); Tối ưu Riêng PP6 → số hiện khớp sim, “Áp vào Lab” điền đúng thông số và giả định.
 //   Mã đã ngừng giao dịch (Binance vẫn trả nến cũ): Tối ưu bỏ qua và ghi ngày ngừng, Danh mục dừng và nhắc bỏ mã.
+//   Mã bước giá lớn so với giá (kiểu BTTC): Tối ưu Riêng và Danh mục báo “không đáng tin” kèm bước giá (% giá),
+//   độ tin cậy của Tối ưu Riêng tối đa 1 chấm; mã thường không bị báo.
 // Dùng: node doi_chieu_so.js /đường/dẫn/index.html   → thoát mã 1 nếu có chỗ lệch
 const fs=require('fs'),path=require('path');const {loadMethods,feedBars}=require('./methods.js');
 const HTML=path.resolve(process.argv[2]||'index.html'),SRC=fs.readFileSync(HTML,'utf8'),M=loadMethods(HTML);
@@ -144,13 +146,22 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
 {let bad=null;for(const B of BS){const T=B.map(b=>b.t).filter((_,i)=>i%6==0),E=T.map((_,i)=>1+0.3*Math.sin(i/40)+i/2000);E[50]=0.2;const a=DM.stat(T,E),x=chiSo(T,E);bad=bad||lech(a,x,['c','dd','worst','yr'])}
  ok('Chỉ số Danh mục (lãi/năm, sụt giảm, từng năm, năm tệ nhất) khớp phép tính lại',!bad,bad)}
 
+/* Độ tin cậy của Tối ưu (hàm rel nguyên văn): kết quả dựng sẵn đủ 4 chấm; bước giá lớn “không đáng tin” ở cách Riêng → tối đa 1 chấm,
+   bước giá chỉ nhắc hoặc cách Chung → không đổi */
+{const rel=new Function(ham(MOC_T,'rel')+';return rel')(),G=k=>({kind:k,cells:[1],nI:[100],rO:[0.2],raw:[0.3],sm:[0.3]}),c=(R,tk)=>rel({...R,tk},0,[]).s;
+ const v=[c(G('one')),c(G('one'),[['X',{pc:3,fl:0,bad:true}]]),c(G('one'),[['X',{pc:.3,fl:0,bad:false}]]),c(G('all'),[['X',{pc:3,fl:0,bad:true}]])];
+ ok('Độ tin cậy Tối ưu: đủ điều kiện 4 chấm; Riêng + giá nhảy từng nấc lớn tối đa 1 chấm; bước giá chỉ nhắc hoặc cách Chung không đổi',v.join()=='4,1,4,4',v.join()+' (đúng 4,1,4,4)')}
+
 /* ===== Phần 2: chạy trong app với nến Binance giả lập ===== */
 (async()=>{const {chromium}=require('playwright');const br=await chromium.launch();
  const now=Date.now(),H1=36e5,N1=Math.floor(2.6*YR/H1),t1=Math.floor((now-2.6*YR)/H4)*H4;
  /* Nến H1 giả lập cho từng mã, gộp lên H4, D1 như Binance (nến đang chạy bị bỏ vì chưa đóng) */
  const H={},gop=(A,ms)=>{const R=[];for(const b of A){const t=Math.floor(b.t/ms)*ms,z=R[R.length-1];if(z&&z.t==t){z.h=Math.max(z.h,b.h);z.l=Math.min(z.l,b.l);z.c=b.c}else R.push({...b,t})}return R};
  /* OLDUSDT: mã đã ngừng giao dịch, nến cuối cách đây 400 ngày (Binance vẫn trả nến cũ) */
- [['BTCUSDT',7,30000],['ETHUSDT',19,2000],['SOLUSDT',31,40],['OLDUSDT',43,5,400*DAY]].forEach(([s,sd,p,lui=0])=>{const A=nen(sd,N1,p,t1-lui,H1).map(b=>({...b,h:Math.max(b.h,b.o,b.c),l:Math.min(b.l,b.o,b.c)}));H[s]={'1h':A,'4h':gop(A,H4),'1d':gop(A,DAY),'15m':[]}});
+ /* STEPUSDT: bước giá khoảng 3% giá cuối (như BTTC); giá giả lập trôi xa nên bước giá đặt theo giá cuối của chuỗi */
+ const TKS={};
+ [['BTCUSDT',7,30000],['ETHUSDT',19,2000],['SOLUSDT',31,40],['OLDUSDT',43,5,400*DAY],['STEPUSDT',59,3e-4,0,.03]].forEach(([s,sd,p,lui=0,rt=0])=>{const A0=nen(sd,N1,p,t1-lui,H1),tk=rt?TKS[s]=+(A0[A0.length-1].c*rt).toPrecision(1):0,q=v=>tk?+(Math.max(1,Math.round(v/tk))*tk).toPrecision(8):v;
+  const A=A0.map(b=>{const o=q(b.o),c=q(b.c);return{...b,o,c,h:Math.max(q(b.h),o,c),l:Math.min(q(b.l),o,c)}});H[s]={'1h':A,'4h':gop(A,H4),'1d':gop(A,DAY),'15m':[]}});
  const route=async r=>{const u=new URL(r.request().url()),q=u.searchParams;if(u.protocol==='file:')return r.continue();
   if(!u.host.includes('binance')||u.pathname!=='/api/v3/klines'||!H[q.get('symbol')])return r.abort();
   const A=H[q.get('symbol')][q.get('interval')]||[],ms={'15m':9e5,'1h':H1,'4h':H4,'1d':DAY}[q.get('interval')],st=+q.get('startTime')||0,n=Math.min(+q.get('limit')||500,1000);
@@ -207,7 +218,8 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
     for(const k of ['cI','dI','rO','dO'])if(!gan(R[k][i],Math.round(X[k]*1000)/1000,1e-9))sai.push(`bộ ${JSON.stringify(p)} ${k}: lưu ${R[k][i]} ≠ Lab ${X[k].toFixed(3)}`)}
    /* Số hiện trên thẻ kết quả của bộ đề xuất */
    const txt=await pg.$eval('#o_resC',e=>e.innerText),pc=v=>{const r=Math.round(v*100);return(r>0?'+':'')+(r+'').replace('-','−')+'%'};
-   for(const k of ['cI','rO'])if(!txt.replace(/-/g,'−').includes(pc(R[k][R.best]).replace(/-/g,'−')))sai.push(`thẻ kết quả không có ${k} = ${pc(R[k][R.best])}`)}
+   for(const k of ['cI','rO'])if(!txt.replace(/-/g,'−').includes(pc(R[k][R.best]).replace(/-/g,'−')))sai.push(`thẻ kết quả không có ${k} = ${pc(R[k][R.best])}`);
+   if(/Bước giá|nấc lớn/.test(txt))sai.push('ETH bị báo bước giá lớn')}
   ok(`Tối ưu Riêng ETHUSDT H4: lãi/năm, sụt giảm (trong mẫu, 12 tháng cuối) đã lưu và hiện khớp Lab chạy lại${kind=='one'?'':' (chưa chọn được cách Riêng: '+kind+')'}`,!err&&!sai.length&&kind=='one',err||sai.slice(0,4).join(' | '));
   if(R){await pg.click('#o_lab');await pg.waitForTimeout(400);
    const v=await pg.evaluate(()=>{const o={m:document.getElementById('method').value};document.querySelectorAll('[id^=p_]').forEach(e=>o[e.id.slice(2)]=e.value);o.sym=(document.getElementById('b_sym')||{}).value;o.tf=(document.getElementById('b_tf')||{}).value;return o});
@@ -229,6 +241,26 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
   await pg.click('#m_run');await pg.waitForFunction(()=>document.getElementById('m_err').textContent||!document.getElementById('m_res').hidden,null,{timeout:120000});
   const me=await pg.$eval('#m_err',e=>e.textContent);
   ok('Danh mục có OLDUSDT: dừng và nhắc bỏ mã đã ngừng giao dịch từ '+ng,me.includes(`OLDUSDT đã ngừng giao dịch từ ${ng}. Hãy bỏ khỏi danh sách.`),me||'không báo lỗi');
+  ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
+
+ console.log('— Mã bước giá lớn ở Tối ưu và Danh mục');
+ {const [pg,E]=await mo(),A=nhan('STEPUSDT','4h'),L=A.slice(-300),pc=TKS.STEPUSDT/L[L.length-1].c*100,fl=L.filter(b=>b.h<=b.l).length/L.length,f2=v=>String(+v.toFixed(2)).replace('.',',');
+  /* Tối ưu dùng bước giá lớn nhất trong các lần tải (Riêng: một mã, một khung) — ở đây chỉ một khung nên đúng bằng 300 nến H4 cuối */
+  const dung='Giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin: STEPUSDT '+f2(pc)+'%'+(fl>=.2?` (${Math.round(fl*100)}% số nến không đổi giá)`:'')+'.';
+  await pg.click('#tbLoc');await pg.click('#f_seg [data-m=opt]');
+  await pg.evaluate(()=>{const S=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change'));e.dispatchEvent(new Event('input'))};
+   S('o_m','donch');const k=document.querySelector('#o_kind [data-k=one],[data-kind=one]');if(k)k.click();S('o_sym','STEPUSDT');S('o_tf','4h')});
+  await pg.click('#o_run');await pg.waitForFunction(()=>/Xong|Độ nhạy|độ nhạy/.test(document.getElementById('o_stat').textContent)&&!document.getElementById('o_run').disabled||document.getElementById('o_err').textContent,null,{timeout:180000});
+  const oe=await pg.$eval('#o_err',e=>e.textContent),C=await pg.$eval('#o_resC',e=>({t:e.innerText,d:(e.querySelector('.rel i')||{}).textContent||''})),sai=[];
+  if(!(pc>=1||fl>=.2))sai.push(`bài thử: bước giá ${f2(pc)}%, ${Math.round(fl*100)}% nến phẳng — chưa tới mức không đáng tin`);if(oe)sai.push(oe);
+  if(!C.t.includes(dung))sai.push('thẻ kết quả thiếu: '+dung);const nd=(C.d.match(/●/g)||[]).length;if(nd>1||C.d.length!=4)sai.push('độ tin cậy '+C.d);
+  ok('Tối ưu Riêng STEPUSDT H4 (bước giá khoảng 3%): thẻ kết quả báo “không đáng tin” kèm bước giá, độ tin cậy tối đa 1 chấm',!sai.length,sai.join(' | '));
+  await pg.click('#f_seg [data-m=dm]');
+  await pg.evaluate(S=>{for(const [k,v] of Object.entries(S)){const e=document.getElementById('m_'+k);e.value=v;e.dispatchEvent(new Event('change'))}},{d:'BTCUSDT, STEPUSDT',g:'SOLUSDT',gm:'buyrb'});
+  await pg.click('#m_run');await pg.waitForFunction(()=>document.getElementById('m_err').textContent||!document.getElementById('m_res').hidden,null,{timeout:120000});
+  const me=await pg.$eval('#m_err',e=>e.textContent),V=await pg.$$eval('#m_res .verd',P=>P.map(p=>p.textContent)),s2=[];if(me)s2.push(me);
+  const v=V.filter(t=>/Bước giá|nấc lớn/.test(t));if(v.length!==1||v[0]!==dung)s2.push('lời báo: '+(v.join(' / ')||'không có')+' · đúng '+dung);
+  ok('Danh mục BTCUSDT + STEPUSDT: báo đúng một dòng “không đáng tin” cho STEPUSDT, BTC và SOL (lưới) không bị báo',!s2.length,s2.join(' | '));
   ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
  await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});

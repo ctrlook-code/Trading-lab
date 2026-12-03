@@ -8,7 +8,8 @@
 //   5. Ô “Bộ thông số”: Đề xuất chung, “Đã sửa tay”, nút “↺ Về mặc định”; PP6 khóa Bấm tay.
 //   6. “＋ Lưu để so sánh” (kèm dòng “Chỉ giữ sản phẩm”), xóa danh sách bấm hai lần.
 //   7. Không có lệnh nào thì nêu lý do (PP7 lọc EMA200 vùng H4 thiếu nến).
-//   8. Nguồn Nến Binance: tải đúng số nến (nhiều lần tải), chạy đúng nến đã tải; mã đã ngừng giao dịch (nến cũ) thì ghi ngày ngừng.
+//   8. Nguồn Nến Binance: tải đúng số nến (nhiều lần tải), chạy đúng nến đã tải; mã đã ngừng giao dịch (nến cũ) thì ghi ngày ngừng;
+//      mã bước giá lớn so với giá (kiểu BTTC) thì báo bước giá (% giá), % nến không đổi giá, “không đáng tin”; mã thường không báo.
 //   9. Giá rất nhỏ (khoảng 0,0000032): giá, thang giá đủ chữ số có nghĩa, không có “-0”.
 // Dùng: node thu_lab.js /đường/dẫn/index.html   → thoát mã 1 nếu có mục sai
 const {chromium}=require('playwright');const path=require('path');const {loadMethods,PTS}=require('./methods.js');
@@ -46,10 +47,12 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
 
 (async()=>{const br=await chromium.launch(),pg=await br.newPage({viewport:{width:390,height:800}}),E=[];pg.on('pageerror',e=>E.push(e.message));
  /* Nến Binance giả lập: BTCUSDT H4, 2.000 nến tới nến đang chạy */
- const H4=144e5,T1=Math.floor(Date.now()/H4)*H4,BN=nen(5,2000,30000,T1-1999*H4,H4),TO=T1-400*864e5,BO=nen(9,600,.5,TO-599*H4,H4);
+ const H4=144e5,T1=Math.floor(Date.now()/H4)*H4,BN=nen(5,2000,30000,T1-1999*H4,H4),TO=T1-400*864e5,BO=nen(9,600,.5,TO-599*H4,H4),
+  /* STEPUSDT: giá khoảng 0,0003, bước giá 0,00001 (khoảng 3% giá, như BTTC) */
+  TK=1e-5,BSt=nen(13,600,3e-4,T1-599*H4,H4).map(b=>{const q=v=>+(Math.max(1,Math.round(v/TK))*TK).toPrecision(8),o=q(b.o),c=q(b.c);return{...b,o,c,h:Math.max(o,c,q(b.h)),l:Math.min(o,c,q(b.l))}});
  await pg.route('**/*',r=>{const u=new URL(r.request().url()),q=u.searchParams;if(u.protocol==='file:')return r.continue();
   /* OLDUSDT: mã đã ngừng giao dịch, nến cuối cách đây 400 ngày (Binance vẫn trả nến cũ) */
-  const NB={BTCUSDT:BN,OLDUSDT:BO}[q.get('symbol')];
+  const NB={BTCUSDT:BN,OLDUSDT:BO,STEPUSDT:BSt}[q.get('symbol')];
   if(u.host.includes('binance')&&u.pathname=='/api/v3/klines'&&NB&&q.get('interval')=='4h'){const end=+q.get('endTime')||Infinity,lim=+q.get('limit')||500;
    const A=NB.filter(b=>b.ms<=end).slice(-lim).map(b=>[b.ms,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.ms+H4-1]);return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(A)})}
   return r.abort()});
@@ -138,7 +141,7 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   const U=await doc(pg),B=BN.slice(-1500),sai=[];const be=await pg.$eval('#b_err',e=>e.textContent);if(be)sai.push(be);
   if(!U.bars||U.bars.length!==1500||!U.bars.every((b,i)=>b.join()==[B[i].o,B[i].h,B[i].l,B[i].c].join()))sai.push('nến đã tải khác nến Binance ('+(U.bars||[]).length+')');
   else sai.push(...soSanh(U,lab('donch',{...thuong('donch'),cost:0.1,risk:1},B)));
-  const sd=await pg.$eval('#sumData',e=>e.textContent);if(/ngừng/.test(sd))sai.push('mã đang giao dịch bị ghi là đã ngừng: '+sd);
+  const sd=await pg.$eval('#sumData',e=>e.textContent);if(/ngừng/.test(sd))sai.push('mã đang giao dịch bị ghi là đã ngừng: '+sd);if(/bước giá/i.test(sd+await pg.$eval('#b_stat',e=>e.textContent)))sai.push('BTC bị báo bước giá lớn: '+sd);
   ok('Nguồn Nến Binance: tải đúng 1.500 nến H4 mới nhất (2 lần tải, lùi theo endTime), chạy PP6 ra đúng số',!sai.length,sai.slice(0,4).join(' | '))}
  {await moThietLap();await pg.evaluate(()=>{const e=document.getElementById('b_sym');if(![...e.options].some(o=>o.value=='OLDUSDT'))e.insertAdjacentHTML('beforeend','<option value="OLDUSDT">OLDUSDT</option>');e.value='OLDUSDT';(e.onchange||(()=>{}))();e.dispatchEvent(new Event('change'));
    const n=document.getElementById('b_n');n.value='300';n.dispatchEvent(new Event('change'));n.dispatchEvent(new Event('input'))});
@@ -146,6 +149,17 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   const U=await doc(pg),z=BO[BO.length-1].ms,d=new Date(z),q=v=>String(v).padStart(2,'0'),ng=q(d.getDate())+'/'+q(d.getMonth()+1)+'/'+d.getFullYear(),sd=await pg.$eval('#sumData',e=>e.textContent),sai=[];
   if(!sd.includes('ngừng giao dịch từ '+ng))sai.push('dòng Dữ liệu: '+sd+' · đúng ngừng giao dịch từ '+ng);if(!U.bars||U.bars.length!==300||U.bars[299][3]!==BO[599].c)sai.push('nến đã tải khác 300 nến cuối của mã');
   ok('Nến Binance của mã đã ngừng giao dịch: tải 300 nến cuối (cũ), dòng Dữ liệu ghi “ngừng giao dịch từ '+ng+'”',!sai.length,sai.join(' | '))}
+
+ {await moThietLap();await pg.evaluate(()=>{const e=document.getElementById('b_sym');if(![...e.options].some(o=>o.value=='STEPUSDT'))e.insertAdjacentHTML('beforeend','<option value="STEPUSDT">STEPUSDT</option>');e.value='STEPUSDT';(e.onchange||(()=>{}))();e.dispatchEvent(new Event('change'))});
+  await pg.click('#reset');await pg.waitForFunction(()=>/STEPUSDT/.test(document.getElementById('sumData').textContent)||document.getElementById('b_err').textContent,null,{timeout:15000});await W(300);
+  /* Đúng: bước giá = TK, % theo giá đóng nến cuối; nến không đổi giá = cao = thấp trong 300 nến cuối */
+  const A=BSt.slice(-300),pc=TK/A[A.length-1].c*100,fl=A.filter(b=>b.h<=b.l).length/A.length,f2=v=>String(+v.toFixed(2)).replace('.',','),
+   sd=await pg.$eval('#sumData',e=>e.textContent),st=await pg.$eval('#b_stat',e=>e.textContent),sai=[];
+  if(!(pc>=1))sai.push('bài thử: bước giá chỉ '+f2(pc)+'%');
+  if(!sd.includes('bước giá '+f2(pc)+'% giá'))sai.push('dòng Dữ liệu: '+sd+' · đúng bước giá '+f2(pc)+'% giá');
+  const dung='Bước giá khoảng '+f2(pc)+'% giá'+(fl>=.2?', '+Math.round(fl*100)+'% số nến không đổi giá':'')+': giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin.';
+  if(!st.includes(dung))sai.push('lời báo: '+st+' · đúng '+dung);
+  ok('Nến Binance của mã bước giá khoảng 3% giá (như BTTC): dòng Dữ liệu ghi bước giá, lời báo ghi % nến không đổi giá và “không đáng tin”',!sai.length,sai.join(' | '))}
 
  console.log('— Giá rất nhỏ');
  {const B=nen(53,300,3.2e-6,T0,H4),p={mode:'pct',step:1,qty:1,max:20,cap:0};await chay('buygrid',p,B);const U=await doc(pg),R=lab('buygrid',{...thuong('buygrid'),...p},B),sai=soSanh(U,R);

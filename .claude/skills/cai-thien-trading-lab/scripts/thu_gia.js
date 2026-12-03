@@ -5,7 +5,8 @@
 //      “–” khi thiếu nến, số đo gốc khi bấm ô, báo mã không tải được.
 //   2. Tương quan: hệ số Pearson trên tỷ suất log ghép theo thời gian mở nến (mã thiếu giờ), đổi khung và số nến;
 //      mã đã ngừng giao dịch và mã mới niêm yết chưa đủ 12 nến bị bỏ, có báo đúng lý do. Biểu đồ: mã đã ngừng giao dịch,
-//      mã giá rất nhỏ. Tìm kiếm: mã đã ngừng giao dịch không được xếp hạng.
+//      mã giá rất nhỏ. Tìm kiếm: mã đã ngừng giao dịch không được xếp hạng; mã có bước giá lớn so với giá được báo đúng
+//      bước giá (% giá), % số nến không đổi giá và đúng mức (chỉ nhắc / không đáng tin), mã thường không bị báo.
 //   3. Phân tích: 9 tiêu chí (biên độ thường gặp và lớn nhất, biên độ trong ngày, tăng trưởng, tăng đều, sóng tăng/giảm,
 //      sụt giảm, ngày giảm mạnh, tương quan TB hoặc với một mã, vị trí giá) và thứ tự xếp hạng, với hai bộ tùy chọn.
 //   4. Hàm đếm sóng (waves) trên chuỗi giá tính tay.
@@ -24,12 +25,14 @@ const waves=new Function(ham('waves')+';return waves')();
 const TFMS={'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
 const SP={BTCUSDT:{b:1,tr:.002,p:60000},ETHUSDT:{b:.9,tr:.001,p:3000},SOLUSDT:{b:1.3,tr:-.003,p:150},XRPUSDT:{b:.4,tr:0,p:2},NEWCOINUSDT:{b:-.6,tr:.004,p:1},
  /* Mã đã ngừng giao dịch: nến cuối cách đây 400 ngày (Binance vẫn trả nến cũ) · mã giá rất nhỏ */
- OLDUSDT:{b:.5,tr:0,p:.5,old:400},TINYUSDT:{b:.7,tr:0,p:3.2e-6}};
+ OLDUSDT:{b:.5,tr:0,p:.5,old:400},TINYUSDT:{b:.7,tr:0,p:3.2e-6},
+ /* Bước giá lớn so với giá: LUMP bước 0,00002 ở giá 0,01 (khoảng 0,2%: chỉ nhắc), STEP bước 0,00001 ở giá 0,0003 (khoảng 3%, như BTTC: không đáng tin) */
+ LUMPUSDT:{b:.8,tr:0,p:.01,tk:2e-5},STEPUSDT:{b:.8,tr:0,p:3e-4,tk:1e-5}};
 function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const hs=s=>[...s].reduce((a,c)=>Math.imul(a^c.charCodeAt(0),16777619)>>>0,2166136261);
 const NOW=Date.now(),CACHE={};
 function chuoi(sym,tf){const k=sym+tf;if(CACHE[k])return CACHE[k];const ms=TFMS[tf],N=1100,sp=SP[sym],end=Math.floor((NOW-(sp.old||0)*864e5)/ms)*ms,c0=rng(hs('chung'+tf)),r=rng(hs(k));
- const g=f=>Math.sqrt(-2*Math.log(f()+1e-12))*Math.cos(2*Math.PI*f()),R=x=>+x.toPrecision(8);let c=sp.p;const B=[];
+ const g=f=>Math.sqrt(-2*Math.log(f()+1e-12))*Math.cos(2*Math.PI*f()),R=x=>sp.tk?+(Math.max(1,Math.round(x/sp.tk))*sp.tk).toPrecision(8):+x.toPrecision(8);let c=sp.p;const B=[];
  for(let i=0;i<N;i++){const t=end-(N-1-i)*ms,tr=sp.tr*Math.sin(i/70+hs(k)%7),o=c;c=R(o*Math.exp(tr+0.012*(sp.b*g(c0)+0.6*g(r))));
   B.push({t,o,h:R(Math.max(o,c)*(1+Math.abs(g(r))*.004)),l:R(Math.min(o,c)*(1-Math.abs(g(r))*.004)),c})}
  /* Mã mới niêm yết: 1 tuần chỉ có 30 nến, 1 ngày chỉ có 10 nến, 4 giờ chỉ có 200 nến, nến 1 giờ thiếu giờ (mỗi 5 nến mất 1) */
@@ -167,5 +170,21 @@ function phanTich(B,o){const D=[];for(const b of B){const d=Math.floor(b.t/864e5
  await thuAn({n:20,dir:'all',wm:'sw',wx:5,dx:5,rm:'avg'},'Mặc định (20 ngày, mọi chiều, sóng 5%, giảm mạnh 5%, tương quan TB): 9 tiêu chí đúng số và đúng thứ tự');
  await thuAn({chan:1,n:11,dir:'up',wm:'cnt',wx:5,dx:3,rm:'sym',ref:'BTCUSDT'},'Tùy chọn khác (11 ngày: số khung chẵn để thử trung vị, chỉ chiều tăng, chuỗi nến, giảm mạnh 3%, tương quan với BTC): 9 tiêu chí đúng số và đúng thứ tự');
 
+ console.log('— Tìm kiếm · bước giá lớn');
+ await pg.click('#f_seg [data-m=tim]');if(await pg.$eval('#f_setup',e=>e.hidden))await pg.click('#f_setB');
+ await loc({src:'list',list:'BTCUSDT, TINYUSDT, LUMPUSDT, STEPUSDT',tf:'4h',n:500});await pg.click('#f_run');
+ await pg.waitForFunction(()=>/Đã lọc/.test(document.getElementById('f_stat').textContent)&&!/Đang/.test(document.getElementById('f_stat').textContent),null,{timeout:120000});
+ {/* Đúng: bước giá = tk của mã giả lập (biết trước), % theo giá đóng nến cuối, nến không đổi giá = cao = thấp trong 300 nến cuối */
+  const tkM=s=>{const B=lay(s,'4h',500,Infinity).slice(-300),c=B[B.length-1].c;return{pc:SP[s].tk/c*100,fl:B.filter(b=>b.h<=b.l).length/B.length}};
+  const f2=v=>String(+v.toFixed(2)).replace('.',','),L=tkM('LUMPUSDT'),S=tkM('STEPUSDT'),t=await pg.$eval('#f_tick',e=>e.textContent),sai=[];
+  if(!(L.pc>=.1&&L.pc<1&&L.fl<.2&&(S.pc>=1||S.fl>=.2)))sai.push(`bài thử: LUMP ${f2(L.pc)}% (${f2(L.fl*100)}% nến phẳng), STEP ${f2(S.pc)}% — không đúng mức cần thử`);
+  const [d1,d2]=t.split('\n');
+  if(!d1||!d1.startsWith('Bước giá lớn so với giá')||!d1.includes(`LUMPUSDT ${f2(L.pc)}%`)||/STEP|BTC|TINY/.test(d1))sai.push('dòng nhắc: '+d1+` · đúng LUMPUSDT ${f2(L.pc)}%`);
+  const sS=`STEPUSDT ${f2(S.pc)}%`+(S.fl>=.2?` (${Math.round(S.fl*100)}% số nến không đổi giá)`:'');
+  if(!d2||!d2.startsWith('Giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin')||!d2.includes(sS)||/LUMP|BTC|TINY/.test(d2))sai.push('dòng không đáng tin: '+d2+' · đúng '+sS);
+  ok('Tìm kiếm: báo đúng bước giá lớn (LUMP chỉ nhắc, STEP không đáng tin kèm % nến không đổi giá), BTC và mã giá rất nhỏ không bị báo',!sai.length,sai.join(' | '))}
+ await loc({src:'list',list:'BTCUSDT, TINYUSDT',tf:'4h',n:500});await pg.click('#f_run');
+ await pg.waitForFunction(()=>/Đã lọc/.test(document.getElementById('f_stat').textContent)&&!/Đang/.test(document.getElementById('f_stat').textContent),null,{timeout:120000});
+ {const v=await pg.$eval('#f_tick',e=>[e.textContent,getComputedStyle(e).display]);ok('Tìm kiếm không có mã bước giá lớn: dòng báo trống và ẩn',v[0]===''&&v[1]=='none',v.join(' · '))}
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});

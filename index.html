@@ -120,7 +120,7 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 /* Dòng 2: tiến độ nến, mắc lưới; một dòng, không đổi chiều cao khi số dài ra */
 .dk-s{font-size:12px;color:var(--mu);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
 .dk-b{display:flex;gap:6px}.dk-b button{flex:1;min-width:0;padding:10px 2px;min-height:44px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#labCtl .dk-b{margin-top:10px}#labCtl #ct_sub{margin-top:3px}#stat:empty{display:none}
+#labCtl .dk-b{margin-top:10px}#labCtl #ct_sub{margin-top:3px}#stat:empty,#f_tick:empty{display:none}
 body:has(#tabLab:not([hidden]) #dock:not([hidden])) main{padding-bottom:calc(84px + 112px + env(safe-area-inset-bottom,0px))}
 /* Lab: nút điều khiển chỉ hiện khi đã có mô phỏng */
 #labCtl:not(.on) .row,#labCtl:not(.on) .dk-b,#labCtl:not(.on) .ctI{display:none}
@@ -569,7 +569,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div class="pl" id="f_tb"></div>
 <p class="cap" style="margin-top:8px">Chạm vào một sản phẩm để xem kết quả từng phương pháp và đưa vào Lab mô phỏng.</p>
 <p class="cap wn">Xếp hạng chỉ cho biết khoảng nến đã tải chạy ra sao, không dự báo tương lai: chạy thử PP6 trên 12 sản phẩm, thứ hạng theo 500 nến H4 gần như không giữ được ở 500 nến kế tiếp. Muốn chọn thông số để dùng thật, hãy dùng Tối ưu (6 năm, có kiểm tra 12 tháng cuối).</p>
-<p class="cap wn" id="f_fail"></p>
+<p class="cap wn" id="f_fail"></p><p class="cap wn" id="f_tick" style="white-space:pre-line"></p>
 </section>
 
 <section class="card" id="f_detC" hidden data-lm="tim">
@@ -788,6 +788,17 @@ async function bnGet(path){let e;for(const b of BN_REST){try{const r=await fetch
    so với bây giờ thì trả ngày của nến đó (dd/mm/yyyy), không thì '' */
 const BN_MS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'2h':72e5,'4h':144e5,'6h':216e5,'8h':288e5,'12h':432e5,'1d':864e5,'3d':2592e5,'1w':6048e5,'1M':27e8};
 function bnStop(t,tf){const ms=BN_MS[tf];if(!ms||!(t+2*ms<Date.now()))return'';const d=new Date(t),q=v=>String(v).padStart(2,'0');return q(d.getDate())+'/'+q(d.getMonth()+1)+'/'+d.getFullYear()}
+/* Bước giá lớn so với giá (BTTC khoảng 3%, PEPE, SHIB khoảng 0,3%): bước giá suy từ nến = khoảng cách nhỏ nhất giữa các mức giá
+   khác nhau của 300 nến cuối (đúng bằng bước giá của sàn ở các mã cần cảnh báo; mã giá cao ra lớn hơn thật nhưng vẫn rất nhỏ).
+   Mua bán theo giá thị trường mất ít nhất khoảng một bước mỗi vòng (chênh lệch mua–bán), chạy thử không tính phần này.
+   Trả null khi bước giá < 0,1% giá (nhỏ hơn phí thường dùng); bad: bước ≥ 1% giá hoặc ≥ 20% số nến không đổi giá (cao = thấp). */
+function bnTick(B){const A=(B||[]).slice(-300);if(A.length<2)return null;const V=[...new Set(A.flatMap(b=>[b.o,b.h,b.l,b.c]))].sort((a,b)=>a-b);let t=Infinity;
+ for(let i=1;i<V.length;i++){const d=V[i]-V[i-1];if(d>V[i]*1e-9&&d<t)t=d}const p=A[A.length-1].c;if(!isFinite(t)||!(p>0))return null;
+ const pc=t/p*100,fl=A.filter(b=>b.h<=b.l).length/A.length;return pc>=0.1||fl>=0.2?{pc,fl,bad:pc>=1||fl>=0.2}:null}
+const tickS=(s,k)=>s+' '+fmt(k.pc,2)+'%'+(k.fl>=0.2?' ('+fmt(k.fl*100,0)+'% số nến không đổi giá)':'');
+/* Các dòng báo (mỗi mức một dòng) cho danh sách [[tên, bnTick], …] (Tìm kiếm, Tối ưu, Danh mục) */
+function tickLine(L){const a=L.filter(x=>!x[1].bad),b=L.filter(x=>x[1].bad),f=X=>X.map(x=>tickS(x[0],x[1])).join(' · ');
+ return[a.length&&'Bước giá lớn so với giá (mua bán theo giá thị trường mất thêm ít nhất khoảng một bước giá mỗi vòng, ngoài phí; kết quả thực tế kém hơn chạy thử): '+f(a)+'.',b.length&&'Giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin: '+f(b)+'.'].filter(Boolean)}
 /* Sản phẩm và khung nến của tab Giá trực tuyến, dùng chung cho mục tải dữ liệu của Lab */
 /* Mỗi sản phẩm: [mã Binance, tên, lĩnh vực]; lĩnh vực: [mã, tên đầy đủ, tên ngắn trên bản đồ tương quan] */
 const LIVE_GR=[['top','Vốn hóa lớn','Vốn hóa lớn'],['l1','Nền tảng (lớp 1)','Lớp 1'],['defi','Tài chính phi tập trung (DeFi)','DeFi'],['ai','Trí tuệ nhân tạo (AI)','AI'],['meme','Meme','Meme'],['gold','Token vàng','Vàng']];
@@ -1929,10 +1940,10 @@ async function load(){readB();const g=++gen;$('err').textContent='';
  D('csv').value='time,open,high,low,close,volume\n'+out.map(b=>[ts(b.t),b.o,b.h,b.l,b.c,b.v].join(',')).join('\n');
  D('mode').value='auto';D('mode').onchange();if(window.tlSetSrc&&D('src_bn').hidden)tlSetSrc('bn');
  const a=out[0].o,z=out[out.length-1],c=dp(a);let hi=-Infinity,lo=Infinity;for(const b of out){if(b.h>hi)hi=b.h;if(b.l<lo)lo=b.l}
- const ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
- msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+fmtS(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+(stop2?'\n'+sym+' đã ngừng giao dịch từ '+stop2+': chỉ có nến tới ngày đó.':'\nNến cuối có thể chưa đóng (đang chạy).'));
+ const tk=bnTick(out),ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
+ msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+fmtS(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+(stop2?'\n'+sym+' đã ngừng giao dịch từ '+stop2+': chỉ có nến tới ngày đó.':'\nNến cuối có thể chưa đóng (đang chạy).')+(tk?'\nBước giá khoảng '+fmt(tk.pc,2)+'% giá'+(tk.fl>=0.2?', '+fmt(tk.fl*100,0)+'% số nến không đổi giá':'')+': '+(tk.bad?'giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin.':'mua bán theo giá thị trường mất thêm ít nhất ngần ấy mỗi vòng (chênh lệch mua–bán); với PP6, PP7 nên cộng vào ô Chi phí.'):''));
  $('stat').style.whiteSpace='pre-line';
- reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf)+(stop2?' · ngừng giao dịch từ '+stop2:'');if(window.tlLabSum)tlLabSum();window.tlLoadedKey=keyB();window.tlSrcFrom='lab';return true}
+ reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf)+(stop2?' · ngừng giao dịch từ '+stop2:'')+(tk?' · bước giá '+fmt(tk.pc,2)+'% giá':'');if(window.tlLabSum)tlLabSum();window.tlLoadedKey=keyB();window.tlSrcFrom='lab';return true}
 $('tf').innerHTML=LIVE_TF.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
 opts();$('tf').value=B.tf;if(!$('tf').value)$('tf').value='1h';$('rg').value=B.rg=='d'?'d':'n';$('n').value=B.n||500;$('from').value=B.from;$('to').value=B.to;rg();
 $('rg').onchange=()=>{rg();readB()};
@@ -2257,7 +2268,7 @@ async function start(){readF();const g=++run;$('err').textContent='';
    const d0=B.length?bnStop(B[B.length-1].t,meta.tf):'';if(d0)throw Error('ngừng giao dịch từ '+d0);
    if(B.length<30)throw Error('chỉ có '+B.length+' nến');
    if(it.vol==null){try{const t=await getJ('/api/v3/ticker/24hr?type=MINI&symbol='+it.sym);it.vol=+t.quoteVolume}catch(e){}}
-   if(g!==run)return;const r={sym:it.sym,vol:it.vol,B};calc(r,step);R.push(r)}
+   if(g!==run)return;const r={sym:it.sym,vol:it.vol,B,tk:bnTick(B)};calc(r,step);R.push(r)}
   catch(e){if(g!==run)return;meta.fail.push(it.sym+' ('+e.message+')')}
   done++;stat('Đang tải và chạy thử '+done+'/'+L.length+' · '+it.sym+'…');render()}};
  await Promise.all([work(),work(),work()]);
@@ -2295,6 +2306,7 @@ function render(){const C=$('resC');if(!R.length){C.hidden=true;$('detC').hidden
    `<div class="mt"><span>${note(r)}</span>${hv(r)}<span>Giá ${pct(s.chg)}</span><span>Chạm mắc ${fmt(s.tc,2)}/nến</span><span>Biến động ${fmt(s.vo,2)}%</span><span>Sụt giảm ${fmt(s.dd,1)}%</span>${r.vol!=null&&isFinite(r.vol)?'<span>GD 24h '+fmt(r.vol/1e6,1)+' tr</span>':''}</div></div>`}).join('')
   :'<p class="st">Không có sản phẩm nào đạt bộ lọc. Hãy nới bộ lọc hoặc bật “Hiện cả sản phẩm không đạt bộ lọc”.</p>';
  $('fail').textContent=meta&&meta.fail.length?'Không tải được: '+meta.fail.join(' · '):'';
+ $('tick').textContent=tickLine(R.filter(r=>r.tk).map(r=>[r.sym,r.tk])).join('\n');
  detail();anRender()}
 function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=true;return}C.hidden=false;const s=r.s,B=r.B,dc=s.a>=1000?2:s.a>=10?3:s.a>=1?4:6;
  $('detT').textContent='Chi tiết · '+r.sym;
@@ -2610,14 +2622,16 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
  const g=++gen;$('run').disabled=true;$('stop').hidden=false;const t0=Date.now();
  try{
   /* 1) Tải dữ liệu: mỗi ô = một sản phẩm ở một khung */
-  const tS=Math.floor((Date.now()-TEST)/DAY)*DAY,C=[],skip=[];let j=0;
+  const tS=Math.floor((Date.now()-TEST)/DAY)*DAY,C=[],skip=[],TK={};let j=0;
   for(const sym of syms)for(const tf of tfs){j++;const lb=`Đang tải ${sym} ${TFN[tf]} (${j}/${syms.length*tfs.length})…`;msg(lb);
    let B;try{B=await candles(sym,tf,g,n=>msg(lb+' '+n+' nến'))}catch(e){if(e===STOP)throw e;
     if(e instanceof TypeError)throw Error('Không tải được dữ liệu. '+NET);skip.push(sym+' '+TFN[tf]+' (lỗi tải: '+e.message+')');continue}
    /* Cần ít nhất 1 năm trong mẫu và đủ 12 tháng kiểm tra */
    const d0=B.length?bnStop(B[B.length-1].t,tf):'';if(d0){skip.push(sym+' '+TFN[tf]+' (ngừng giao dịch từ '+d0+')');continue}
    if(!B.length||B[0].t>tS-YR||B[B.length-1].t<tS+TEST*0.9){skip.push(sym+' '+TFN[tf]+' (chưa đủ 2 năm dữ liệu)');continue}
-   C.push({sym,tf,B});MEM[sym+'|'+tf]=B}
+   C.push({sym,tf,B});MEM[sym+'|'+tf]=B;
+   /* Bước giá lớn: giữ số đo của khung nhỏ nhất (nhiều mức giá nhất, sát bước giá của sàn) */
+   const k1=bnTick(B);if(k1&&!(TK[sym]&&TK[sym].pc<=k1.pc))TK[sym]=k1}
   if(!C.length)throw Error('Không có sản phẩm nào đủ dữ liệu (cần ít nhất 2 năm).'+(skip.length?' Bỏ qua: '+skip.join(' · ')+'.':''));
   /* 2) Chạy thử mọi bộ thông số trên mọi ô */
   const{ks,L}=grid(k),N=L.length,X=L.map(()=>[]),o=m.opt,sk=o.scale;
@@ -2635,7 +2649,7 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
   const nb=neigh(k,ks,L),raw=X.map(r=>med(r.map(z=>z.sc))),sm=raw.map((v,i)=>{const n=nb[i];return(2*v+n.reduce((a,t)=>a+raw[t],0))/(2+n.length)});
   const years=[...new Set(X[0].flatMap(z=>Object.keys(z.yr)))].map(Number).sort((a,b)=>a-b);
   const R={v:2,k,kind:one?'one':'all',sym:one?U.sym:null,tf:one?U.tf:null,tfs,syms:C.length?[...new Set(C.map(c=>c.sym))]:[],at:Date.now(),tS,
-   from:Math.min(...C.map(c=>c.B[0].t)),to:Math.max(...C.map(c=>c.B[c.B.length-1].t)),cells:C.map(c=>c.sym+' '+TFN[c.tf]),skip,ks,P:L,
+   from:Math.min(...C.map(c=>c.B[0].t)),to:Math.max(...C.map(c=>c.B[c.B.length-1].t)),cells:C.map(c=>c.sym+' '+TFN[c.tf]),skip,tk:Object.entries(TK),ks,P:L,
    raw:raw.map(r3),sm:sm.map(r3),cI:X.map(r=>r3(med(r.map(z=>z.cI)))),dI:X.map(r=>r3(med(r.map(z=>z.dI)))),rO:X.map(r=>r3(med(r.map(z=>z.rO)))),dO:X.map(r=>r3(med(r.map(z=>z.dO)))),
    nI:X.map(r=>r.reduce((a,z)=>a+z.nI,0)),bI:X.map(r=>r.reduce((a,z)=>a+(z.bI||0),0)),bO:X.map(r=>r.reduce((a,z)=>a+(z.bO||0),0)),vI:X.map(r=>r.reduce((a,z)=>a+(z.vI||0),0)),vO:X.map(r=>r.reduce((a,z)=>a+(z.vO||0),0)),win:o.win||0,last:C[0].B[C[0].B.length-1].c,cO:X.map(r=>r.map(z=>r3(z.rO))),years,yr:X.map(r=>years.map(y=>r3(med(r.map(z=>z.yr[y]))))),sec:Math.round((Date.now()-t0)/1000)};
   /* Riêng có kiểm soát: nếu đã có kết quả Chung của phương pháp này, chỉ chọn trong 25% bộ tốt nhất của Chung */
@@ -2694,7 +2708,7 @@ function pick(R){NONE=false;const locked=Object.keys(LK).filter(q=>q!=='__dd'),d
  if(!c.length){NONE=true;return R.best}return c.reduce((b,i)=>R.sm[i]>R.sm[b]?i:b,c[0])}
 const parL=(k,p)=>{const o=METHODS[k].opt;return Object.keys(o.grid).map(q=>o.lbl[q]+' '+o.fv[q](p[q])).join(' · ')};
 /* Độ tin cậy: đủ lệnh; có lãi ở phần kiểm tra; ở phần kiểm tra không thua các bộ so sánh; nằm trong vùng ổn định */
-function rel(R,i,cmp){let s=0;const burn=(R.bI?R.bI[i]:0)+(R.bO?R.bO[i]:0);const nT=R.nI[i];if(nT>=(R.cells.length>1?150:60))s++;if(R.rO[i]>0)s++;if(cmp.every(([,j])=>R.rO[i]>=R.rO[j]))s++;if(R.raw[i]>0&&R.sm[i]>=0.7*R.raw[i])s++;if(burn>0)s=Math.min(s,1);const z=R.sens&&R.sens.i===i?R.sens:null;if(z&&z.lvl==2)s=Math.min(s,1);else if(z&&z.lvl==1)s=Math.max(0,s-1);
+function rel(R,i,cmp){let s=0;const burn=(R.bI?R.bI[i]:0)+(R.bO?R.bO[i]:0);const nT=R.nI[i];if(nT>=(R.cells.length>1?150:60))s++;if(R.rO[i]>0)s++;if(cmp.every(([,j])=>R.rO[i]>=R.rO[j]))s++;if(R.raw[i]>0&&R.sm[i]>=0.7*R.raw[i])s++;if(burn>0)s=Math.min(s,1);const z=R.sens&&R.sens.i===i?R.sens:null;if(z&&z.lvl==2)s=Math.min(s,1);else if(z&&z.lvl==1)s=Math.max(0,s-1);if(R.kind=='one'&&R.tk&&R.tk.some(x=>x[1].bad))s=Math.min(s,1);
  return{s,t:['Thấp','Thấp','Trung bình','Khá','Cao'][s],d:'●'.repeat(s)+'○'.repeat(4-s)}}
 function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||!METHODS[R.k].opt){C.hidden=true;return}C.hidden=false;
  const k=R.k,o=METHODS[k].opt,i=pick(R),p=R.P[i],iD=findP(R,defP(k)),one=R.kind=='one';
@@ -2725,7 +2739,7 @@ function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||
 <div><span>Kiểm tra 12 tháng</span><b class="${cls(R.rO[i])}">${pc(R.rO[i])}</b><small>mặc định ${iD>=0?pc(R.rO[iD]):'–'}${one&&iR>=0?' · bộ chung '+pc(R.rO[iR]):''}</small></div>
 ${o.win?`<div><span>Chu kỳ cháy tài khoản</span><b class="${burn?'neg':''}">${burn}</b><small>trong mẫu ${R.bI[i]} · kiểm tra ${R.bO[i]}${R.vI&&(R.vI[i]+R.vO[i])?' · hết vốn '+(R.vI[i]+R.vO[i]):''}</small></div>`:`<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div>`}</div>
 ${o.win?`<div class="grid" style="margin-top:10px"><label>Vốn của bạn (tiền mặt)<input id="o_cap" type="number" step="any" inputmode="decimal" value="${esc(U.capIn)}"></label>${o.scale?'<label>Mỗi lệnh (tiền mặt)<input id="o_ord" type="number" step="any" inputmode="decimal"></label>':''}</div><p class="cap" id="o_capC" style="margin-top:6px"></p>`:''}
-${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
+${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${R.tk&&R.tk.length?tickLine(R.tk).map(t=>`<p class="verd wn">${esc(t)}</p>`).join(''):''}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
 ${sensH(R,i)}
 <div class="row"><button id="o_lab">Áp vào Lab</button>${k=='donch'?'<button class="s" id="o_bot">Tạo nhắc ở Robot</button>':''}<button class="s" id="o_again"${again(R)?'':' hidden'}>Tính lại</button></div>
 <p class="cap" style="margin-top:10px">Tính lúc ${dtm(R.at)} · dữ liệu ${dd(R.from)} → ${dd(R.to)} · kiểm tra từ ${dd(R.tS)} · ${R.P.length} bộ × ${R.cells.length} ô${R.ctl?' · đã kiểm soát theo kết quả Chung':one?' · chưa có kết quả Chung để kiểm soát':''}${R.skip&&R.skip.length?' · bỏ qua '+R.skip.length+' ô thiếu dữ liệu':''}</p>
@@ -2829,7 +2843,7 @@ $('notes').innerHTML=['Dữ liệu: khoảng 6 năm nến đã đóng từ Binan
  'Điểm = lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%), lấy trung bình với các bộ lân cận để ưu tiên vùng ổn định.',
  'Giả định: phí 0,1% mỗi lệnh; PP6 chỉ mua, PP7 mua và bán (dùng chính nến dữ liệu), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.',
  'Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: tổng giá vào các lệnh đang mở vượt vốn đang có là hết vốn, dừng chu kỳ đó (thận trọng). “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.',
- 'Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy hoặc Rất nhạy: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.',
+ 'Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy, Rất nhạy, hoặc (cách Riêng) giá nhảy từng nấc lớn: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.',
  'Độ nhạy: chạy lại bộ đề xuất trên 6 tháng gần nhất với đường đi trong nến lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch nhiều là kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy”.',
  'Kết quả lưu trên máy (tối đa '+MAXR+'), quá 7 ngày nhắc tính lại; bộ đã tối ưu có ở ô “Bộ thông số” của Lab. Tối ưu luôn làm quá khứ đẹp hơn tương lai; hãy xem phần kiểm tra và độ tin cậy.'].map(t=>'<li>'+t+'</li>').join('');
 fillU();mode(U.mode);if(!RES[U.cur])savedOpts();show();
@@ -2939,7 +2953,7 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
    const e=1+pd+pg;Ed.push(1+pd);Eg.push(1+pg);Ep.push(e);Es.push(1+ps+pg);X.push(e>0?(xd+xg)/e:0)}
   /* Lấy mẫu mỗi ngày để tính chỉ số */
   const I=T.map((_,i)=>i).filter(i=>i%6==0||i==T.length-1),Ts=I.map(i=>T[i]),pick=A=>I.map(i=>A[i]);
-  const R={at:Date.now(),from:T[0],to:T[T.length-1],D,G:w>0?G:[],w,set:set.l+' · '+set.p.n+'/'+set.p.x+'/'+fmt(set.p.atr,2)+'/'+(set.p.rr?'1:'+fmt(set.p.rr,1):'gồng'),risk,gm:M.gm,gst:M.gst,gmx:M.gmx,gstop:M.gstop,
+  const R={at:Date.now(),from:T[0],to:T[T.length-1],D,G:w>0?G:[],w,tk:all.map(s=>[s,bnTick(B[s])]).filter(x=>x[1]),set:set.l+' · '+set.p.n+'/'+set.p.x+'/'+fmt(set.p.atr,2)+'/'+(set.p.rr?'1:'+fmt(set.p.rr,1):'gồng'),risk,gm:M.gm,gst:M.gst,gmx:M.gmx,gstop:M.gstop,
    p:stat(Ts,pick(Ep)),d:stat(Ts,pick(Ed)),g:w>0&&G.length?stat(Ts,pick(Eg)):null};
   const xs=[...X].sort((a,b)=>a-b);R.xAvg=X.reduce((a,b)=>a+b,0)/X.length;R.x99=xs[Math.floor(xs.length*0.99)];R.xMax=xs[xs.length-1];R.xDays=X.filter(x=>x>1).length*H4/DAY;
   if(SP){R.sp=stat(Ts,pick(Es));R.cut=SP.cut;R.drop=SP.drop;
@@ -2970,6 +2984,7 @@ function show(R){const C=$('res');C.hidden=false;const p=R.p,d=R.d,g=R.g,yrs=Obj
  if(R.sp){const t=[];if(R.sp.dd>p.dd*1.3)t.push(`Spot sụt giảm ${pc(-R.sp.dd)} so với ${pc(-p.dd)}: rủi ro tính trên tổng tài sản nên lệnh to dần khi tài khoản lớn lên.`);
   if(R.cut+R.drop)t.push(`Spot thiếu tiền mặt: ${R.cut} lệnh mua thiếu, ${R.drop} lần bỏ lệnh.`);if(t.length)V.push(['wn',t.join(' ')])}
  const stops=R.per.reduce((a,x)=>a+(x.st||0),0),burns=R.per.reduce((a,x)=>a+(x.bu||0),0);
+ if(R.tk&&R.tk.length)tickLine(R.tk).forEach(t=>V.push(['wn',t]));
  if(burns)V.push(['wn',`Lưới bị cháy ${burns} chu kỳ (mất hết phần vốn của chu kỳ đó). Đặt mức dừng hoặc dùng lưới thưa hơn.`]);
  if(g&&p.dd<Math.min(d.dd,g.dd))V.push(['ok',`Kết hợp giảm sụt giảm: danh mục ${pc(-p.dd)} so với chỉ PP6 ${pc(-d.dd)} và chỉ phần lưới ${pc(-g.dd)}.`]);
  const row=(l,z)=>z?`<tr><td>${l}</td><td class="${cls(z.c)}">${pc(z.c)}</td><td class="neg">${pc(-z.dd)}</td><td class="${cls(z.worst)}">${pc(z.worst)}</td></tr>`:'';
@@ -4201,7 +4216,7 @@ const TR=[
 ["Điểm = lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%), lấy trung bình với các bộ lân cận để ưu tiên vùng ổn định.","Score = yearly profit ÷ max drawdown (at least 5%), averaged with neighbouring sets to favour a stable region.","得分 = 年化收益 ÷ 最大回撤（至少 5%），并与相邻参数组取平均，以优先稳定区域。"],
 ["Giả định: phí 0,1% mỗi lệnh; PP6 chỉ mua, PP7 mua và bán (dùng chính nến dữ liệu), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.","Assumptions: 0.1% fee per trade; PP6 buy only, PP7 buy and sell (using the data candles themselves), risk 2%. “Apply to Lab” fills in exactly these assumptions.","假设：每笔手续费 0.1%；PP6 仅买入，PP7 买入和卖出（直接使用数据 K 线），风险 2%。“应用到 Lab”会准确填入这些假设。"],
 ["Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: tổng giá vào các lệnh đang mở vượt vốn đang có là hết vốn, dừng chu kỳ đó (thận trọng). “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.","Grids: run in 90-day cycles (a new grid each cycle) on H4 candles (grid results barely change vs H1, M15), limited capital, account at 0 is a blow-up; spot grids never exceed 100% of capital. Grids buy a fixed quantity, so the higher the price the more each order costs: when the total entry value of open orders exceeds the capital available it is out of capital and that cycle stops (conservative). “Capital used when fully loaded” = max orders × value per order ÷ capital. Lock “Accepted drawdown” to see only sets that don't blow up.","网格：在 H4 K 线上按 90 天周期运行（每个周期新建网格；网格结果与 H1、M15 几乎相同），资金有限，账户归零即爆仓；spot 网格不超过 100% 资金。网格买入固定数量，价格越高每单越贵：持仓单入场总值超过现有资金即资金耗尽，该周期停止（保守）。“满单时占用资金” = 最多单数 × 每单金额 ÷ 资金。锁定“可接受回撤”以只看不爆仓的参数组。"],
-["Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy hoặc Rất nhạy: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.","Confidence (4 dots): enough trades, profitable in the test part, not worse than the default set, inside a stable region. Blow-up or Very sensitive: at most 1 dot; Slightly sensitive: minus 1 dot. Low or Medium is for reference only.","可信度（4 个点）：交易足够、检验部分盈利、不差于默认参数组、处于稳定区域。爆仓或非常敏感：最多 1 个点；略敏感：减 1 个点。低或中等仅供参考。"],
+["Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy, Rất nhạy, hoặc (cách Riêng) giá nhảy từng nấc lớn: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.","Confidence (4 dots): enough trades, profitable in the test part, not worse than the default set, inside a stable region. Blow-up, Very sensitive, or (Specific mode) price moving in large steps: at most 1 dot; Slightly sensitive: minus 1 dot. Low or Medium is for reference only.","可信度（4 个点）：交易足够、检验部分盈利、不差于默认参数组、处于稳定区域。爆仓、非常敏感，或（单独方式）价格按大档位跳动：最多 1 个点；略敏感：减 1 个点。低或中等仅供参考。"],
 ["Độ nhạy: chạy lại bộ đề xuất trên 6 tháng gần nhất với đường đi trong nến lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch nhiều là kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy”.","Sensitivity: reruns the suggested set on the last 6 months with the intra-candle path taken from smaller candles (D1 → H4, H4 → H1, H1 → M15). A big gap means a less reliable result. If you lock another set, tap “Check sensitivity”.","敏感度：用更小周期 K 线的 K 线内路径（D1 → H4、H4 → H1、H1 → M15）在最近 6 个月重新运行建议参数组。差异大说明结果不太可靠。锁定其他参数组时，点击“检查敏感度”。"],
 ["Kết quả lưu trên máy (tối đa 12), quá 7 ngày nhắc tính lại; bộ đã tối ưu có ở ô “Bộ thông số” của Lab. Tối ưu luôn làm quá khứ đẹp hơn tương lai; hãy xem phần kiểm tra và độ tin cậy.","Results are stored on the device (up to 12); after 7 days you're reminded to recompute; optimized sets appear in the Lab's “Parameter set” box. Optimizing always makes the past look better than the future; check the test part and confidence.","结果保存在设备上（最多 12 个），超过 7 天会提醒重新计算；已优化的参数组会出现在 Lab 的“参数组”框中。优化总会让过去比未来好看；请查看检验部分和可信度。"],
 ["Danh mục kết hợp","Combined portfolio","组合回测"],
@@ -4694,6 +4709,15 @@ const TR=[
 ["BTCUSDT đã ngừng giao dịch trên Binance từ 20/02/2024: robot sẽ không có giá để nhắc.","BTCUSDT has not traded on Binance since 20/02/2024: the robot would get no prices to alert on.","BTCUSDT 自 20/02/2024 起已在 Binance 停止交易：机器人将没有价格可用于提醒。"],
 ["BTCUSDT đã ngừng giao dịch trên Binance từ 20/02/2024: biểu đồ chỉ có nến cũ, không có giá trực tiếp.","BTCUSDT has not traded on Binance since 20/02/2024: the chart only has old candles, no live price.","BTCUSDT 自 20/02/2024 起已在 Binance 停止交易：图表只有旧 K 线，没有实时价格。"],
 ["Đã ngừng giao dịch","Trading stopped","已停止交易"],
+["Bước giá khoảng 0.3% giá: mua bán theo giá thị trường mất thêm ít nhất ngần ấy mỗi vòng (chênh lệch mua–bán); với PP6, PP7 nên cộng vào ô Chi phí.","Price tick about 0.3% of price: market buys and sells lose at least that much more per round trip (bid–ask spread); for PP6, PP7 add it to the Cost box.","最小价格变动约为价格的 0.3%：按市价买卖每个来回至少多损失这么多（买卖价差）；PP6、PP7 应把它加到“成本”框中。"],
+["Bước giá khoảng 3.33% giá: giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin.","Price tick about 3.33% of price: the price moves in large steps, backtest results are not reliable.","最小价格变动约为价格的 3.33%：价格按大档位跳动，回测结果不可信。"],
+["Bước giá khoảng 0.55% giá, 25% số nến không đổi giá: giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin.","Price tick about 0.55% of price, 25% of candles with no price change: the price moves in large steps, backtest results are not reliable.","最小价格变动约为价格的 0.55%，25% 的 K 线价格不变：价格按大档位跳动，回测结果不可信。"],
+["bước giá 0.3% giá","tick 0.3% of price","最小价格变动为价格的 0.3%"],
+["Bước giá lớn so với giá (mua bán theo giá thị trường mất thêm ít nhất khoảng một bước giá mỗi vòng, ngoài phí; kết quả thực tế kém hơn chạy thử): {}.","Large price tick relative to price (market buys and sells lose at least about one tick more per round trip, on top of fees; real results will be worse than the backtest): {}.","最小价格变动相对价格偏大（按市价买卖每个来回至少多损失约一个最小变动，手续费另计；实际结果会比回测差）：{}。"],
+["Bước giá lớn so với giá (mua bán theo giá thị trường mất thêm ít nhất khoảng một bước giá mỗi vòng, ngoài phí; kết quả thực tế kém hơn chạy thử)","Large price tick relative to price (market buys and sells lose at least about one tick more per round trip, on top of fees; real results will be worse than the backtest)","最小价格变动相对价格偏大（按市价买卖每个来回至少多损失约一个最小变动，手续费另计；实际结果会比回测差）"],
+["Giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin: {}.","Price moves in large steps, backtest results are not reliable: {}.","价格按大档位跳动，回测结果不可信：{}。"],
+["Giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin","Price moves in large steps, backtest results are not reliable","价格按大档位跳动，回测结果不可信"],
+["BTCUSDT 0.55% (25% số nến không đổi giá)","BTCUSDT 0.55% (25% of candles with no price change)","BTCUSDT 0.55%（25% 的 K 线价格不变）"],
 ["Không tải được","Couldn't load","无法加载"],
 ["Bỏ qua","Skipped","已跳过"],
 ["ngừng giao dịch từ 20/02/2024","no trades since 20/02/2024","自 20/02/2024 起停止交易"],
