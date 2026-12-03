@@ -1981,8 +1981,10 @@ const COMMON=['Dành cho sàn gộp mọi lần mua thành một vị thế: s�
 const MNOTES={pp1:['Mỗi mắc tối đa 1 lệnh. Lúc bắt đầu tại giá khởi tạo chưa mua.','Cắt: lệnh cao nhất đang lỗ thì cắt cùng ít lệnh thấp nhất đang lãi nhất sao cho tổng dương, lặp đến khi hết cắt được. Không chốt lời riêng, không cắt lỗ.'],
  pp2:['Lúc tạo sổ, app báo mua phần sản phẩm ban đầu V ÷ giá khởi tạo.','Giá xuống chạm mắc k: mua lô k. Giá lên chạm mắc j: bán lô j−1. Hết tiền mặt (theo sổ) thì chỉ mua phần còn đủ.','Tiền mặt trong app là tiền mặt theo sổ (giá mắc), có thể lệch nhẹ với tiền thật trên sàn.'],
  pp4:['Giá đi xuống chạm mắc: không mua. Giá đi lên chạm mắc chưa có lệnh: mua 1 lệnh. Lúc bắt đầu chưa mua.','Cắt như PP1, xét ở mọi mắc kể cả khi giá đi xuống.']};
-let DB={books:{},cur:null},P=null,delArm=0,storeOK=true;
-try{const v=JSON.parse(localStorage.getItem('tlg_v1')||'null');if(v&&v.books)DB=v}catch(e){storeOK=false}
+let DB={books:{},cur:null},P=null,delArm=0,storeOK=true,hong=false;
+/* Không đọc được localStorage → trình duyệt không cho lưu. Đọc được mà không phải JSON → dữ liệu hỏng: báo đúng như vậy
+   và giữ bản gốc ở tlg_v1_hong (có trong file sao lưu) trước khi lần lưu kế tiếp ghi đè */
+try{const raw=localStorage.getItem('tlg_v1');try{const v=JSON.parse(raw||'null');if(v&&v.books)DB=v}catch(e){hong=true;try{localStorage.setItem('tlg_v1_hong',raw)}catch(x){}}}catch(e){storeOK=false}
 const save=()=>{try{localStorage.setItem('tlg_v1',JSON.stringify(DB))}catch(e){storeOK=false}};
 const B=()=>DB.books[DB.cur];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -2010,7 +2012,7 @@ function renderBooks(){const ids=Object.keys(DB.books);
  $('bk').innerHTML=ids.length?ids.map(i=>`<option value="${i}"${i==DB.cur?' selected':''}>${esc(DB.books[i].name)}</option>`).join(''):'';$('bkW').hidden=!ids.length;
  $('delB').hidden=!ids.length;delArm=0;$('newB').className=ids.length?'s':'';$('delB').textContent='Xóa sổ này';
  const b=B();$('work').hidden=!b;
- if(!b){$('bkInfo').textContent='Chưa có sổ nào.'+($('newC').hidden?' Bấm “+ Sổ mới” để bắt đầu.':'')+(storeOK?'':' Trình duyệt không cho lưu dữ liệu: sổ sẽ mất khi đóng trang, hãy sao lưu.');renderNotes(null);return}
+ if(!b){$('bkInfo').textContent='Chưa có sổ nào.'+($('newC').hidden?' Bấm “+ Sổ mới” để bắt đầu.':'')+(storeOK?'':' Trình duyệt không cho lưu dữ liệu: sổ sẽ mất khi đóng trang, hãy sao lưu.')+(hong?' Dữ liệu sổ lưu trên máy bị hỏng nên không đọc được. Hãy khôi phục từ file sao lưu (Cài đặt › Dữ liệu trên máy).':'');renderNotes(null);return}
  const p=b.p,mn=MS[b.m].name,dn=(b.prod||'Sổ')+' · '+mn.split(':')[0];/* tên mặc định đã gồm sản phẩm và PP… thì không ghi lại */
  $('bkInfo').innerHTML=(b.name==dn?`<b>${esc(b.name)}</b> · ${mn.split(': ').slice(1).join(': ')}`:`<b>${esc(b.name)}</b> · ${esc(b.prod||'sản phẩm')} · ${mn}`)+`<br>Giá khởi tạo ${fmt(b.a,8)} · lưới ${fmt(b.st,8)}${p.mode=='pct'?' ('+fmt(p.step)+'%)':''} · ${b.m=='pp2'?'vốn '+fmt(p.capital,0)+', '+fmt(p.split)+'% sản phẩm':'mỗi lệnh '+fmt(p.qty,8)}${p.max>0?' · tối đa '+p.max+' lệnh':''} · bước khối lượng ${fmt(b.lot,8)} · hàng về T+${b.tn}`+(storeOK?'':'<br><span class="neg">Trình duyệt không cho lưu dữ liệu. Hãy sao lưu trước khi đóng trang.</span>');
  renderNotes(b.m);renderAll()}
@@ -3457,7 +3459,10 @@ const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>
 
 /* ===== Dữ liệu lưu trong trình duyệt: cài đặt, các nhắc, nhật ký, nến đã xem tới đâu ===== */
 let C={on:false,snd:true,wake:true,ntf:false,rep:15,tg:{tk:'',chat:'',on:false},rules:[],log:[],seen:{},jr:[],jfee:0.1,cap:1000,rk:0.5,rmax:4};
-try{const v=JSON.parse(localStorage.getItem('tl_bot')||'null');if(v&&Array.isArray(v.rules))C={...C,...v,tg:{...C.tg,...(v.tg||{})},seen:v.seen||{},log:v.log||[],jr:Array.isArray(v.jr)?v.jr:[]}}catch(e){}
+/* Dữ liệu Robot hỏng (không phải JSON): giữ bản gốc ở tl_bot_hong và báo trong nhật ký nhắc, không im lặng ghi đè */
+try{const raw=localStorage.getItem('tl_bot');let v=null;try{v=JSON.parse(raw||'null')}catch(e){try{localStorage.setItem('tl_bot_hong',raw)}catch(x){}
+  C.log.unshift({ts:Date.now(),title:'Dữ liệu Robot trên máy bị hỏng',body:'Không đọc được nhắc và nhật ký lệnh PP6 đã lưu. Hãy khôi phục từ file sao lưu (Cài đặt › Dữ liệu trên máy).',sym:'–'})}
+ if(v&&Array.isArray(v.rules))C={...C,...v,tg:{...C.tg,...(v.tg||{})},seen:v.seen||{},log:v.log||[],jr:Array.isArray(v.jr)?v.jr:[]}}catch(e){}
 /* Nhắc nến quét CRT đã bỏ khỏi Robot (PP7 chưa có lợi thế sau phí): xóa nhắc cũ và ghi lại trong nhật ký */
 {const n=C.rules.filter(r=>r.t=='crt').length;if(n){C.rules=C.rules.filter(r=>r.t!='crt');C.log.unshift({ts:Date.now(),title:'Đã bỏ '+n+' nhắc nến quét CRT',body:'Robot không còn nhắc theo CRT vì phương pháp này chưa có lợi thế sau phí trong các lần chạy thử. CRT vẫn có trong Lab để nghiên cứu.',sym:'–'});try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}}}
 let svT=0;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}},300)};
@@ -3861,7 +3866,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.23';
+const APP_VER='2026-12-03.24';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -4541,6 +4546,9 @@ const TR=[
 ["Đang chạy","Running","运行中"],
 ["■ Tắt robot","■ Turn off robot","■ 关闭 Robot"],
 ["Mất kết nối giá, đang kết nối lại…","Price connection lost, reconnecting…","行情连接中断，正在重连…"],
+["Dữ liệu sổ lưu trên máy bị hỏng nên không đọc được. Hãy khôi phục từ file sao lưu (Cài đặt › Dữ liệu trên máy).","The books saved on this device are damaged and can't be read. Restore from a backup file (Settings › Data on device).","本机保存的账本数据已损坏，无法读取。请从备份文件恢复（设置 › 本机数据）。"],
+["Dữ liệu Robot trên máy bị hỏng","Robot data on this device is damaged","本机的 Robot 数据已损坏"],
+["Không đọc được nhắc và nhật ký lệnh PP6 đã lưu. Hãy khôi phục từ file sao lưu (Cài đặt › Dữ liệu trên máy).","Couldn't read the saved alerts and PP6 trade journal. Restore from a backup file (Settings › Data on device).","无法读取已保存的提醒和 PP6 交易日志。请从备份文件恢复（设置 › 本机数据）。"],
 ["Mất kết nối mạng. Robot tự kết nối lại khi có mạng và nhắc bù các lần giá chạm mức trong lúc mất.","Network connection lost. The Robot reconnects when the network is back and sends catch-up alerts for any levels price hit in the meantime.","网络连接中断。Robot 会在网络恢复后自动重连，并补发断线期间价格触及的提醒。"],
 ["Giá hiện tại","Current price","当前价格"],
 ["· nến H4 đang chạy đóng lúc 03/12 04:00","· running H4 candle closes at 03/12 04:00","· 当前 H4 K 线收盘于 03/12 04:00"],
