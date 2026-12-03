@@ -726,11 +726,11 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <section class="card k4" id="h_k4"></section>
 <section class="card list">
 <details id="d_all"><summary>Tất cả số liệu</summary><div class="dc"><div class="m" id="metrics"></div></div></details>
-<details id="d_lad"><summary>Thang giá và lệnh đang mở<i id="d_ladN"></i></summary><div class="dc"><p class="cap">Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)</p>
+<details id="d_lad"><summary>Thang giá và lệnh đang mở<i id="d_ladN"></i></summary><div class="dc"><p class="cap" id="ladCap">Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)</p>
 <div id="lad" style="margin-bottom:12px"></div>
-<p class="cap" style="margin-top:12px">Lệnh đang mở (Constant Value Grid: lô mua thêm đang giữ)</p>
+<p class="cap" style="margin-top:12px" id="openCap">Lệnh đang mở</p>
 <div class="sc" id="open"></div></div></details>
-<details id="d_ch"><summary>Biểu đồ giá và tổng tài sản</summary><div class="dc"><p class="cap">Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)</p>
+<details id="d_ch"><summary>Biểu đồ giá và tổng tài sản</summary><div class="dc"><p class="cap" id="c1Cap">Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)</p>
 <canvas id="c1"></canvas>
 <p class="cap" style="margin-top:12px">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá)</p>
 <canvas id="c2"></canvas></div></details>
@@ -1269,7 +1269,12 @@ function ctlTxt(p){const man=$('mode').value=='man',net=S.real+S.fl;$(p+'_px').t
  $(p+'_sub').innerHTML=(S.dead?'<b class="neg">TÀI KHOẢN CHÁY</b> · ':'')+(man?'':'Nến '+di+'/'+bars.length+' · ')+(S.noLad?'giá đầu '+fmt(S.a,5):'mắc '+fmt(Math.round((S.x-S.a)/S.st),0)+' · khởi tạo '+fmt(S.a,5))}
 if('IntersectionObserver' in window)new IntersectionObserver(E=>{ctlSeen=E[0].isIntersecting;dock()},{threshold:0}).observe($('labCtl'));
 $('dock').onclick=$('ctM').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)$(b.dataset.c).click()};
-function view(){$('labCtl').classList.add('on');setTimeout(dock,0);ctlB();
+/* Chữ giải thích thang giá, lệnh đang mở và biểu đồ giá theo loại phương pháp: PP6, PP7 (có cắt lỗ, không có mắc lưới), PP5 (lô mua thêm), lưới thường */
+const CAP={rr:['Thang giá: các mức của phương pháp quanh giá hiện tại, ghi chú bên phải cho biết khi nào vào lệnh (viền đỏ: lệnh đang mở).','Lệnh đang mở (cắt lỗ, chốt lời, lãi/lỗ thả nổi)','Giá (chấm đỏ: mua, chấm xanh: bán; đóng lệnh BUY là bán, đóng lệnh SELL là mua)'],
+ cvg:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở (lô mua thêm đang giữ)','Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)'],
+ grid:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ: lệnh đang giữ · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở','Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)']};
+function caps(){const c=CAP[S.noLad?'rr':S.sold?'cvg':'grid'];['ladCap','openCap','c1Cap'].forEach((id,i)=>{if($(id).dataset.v!==c[i]){$(id).dataset.v=c[i];$(id).textContent=c[i]}})}
+function view(){$('labCtl').classList.add('on');setTimeout(dock,0);ctlB();caps();
  const iv=!!S.sold||!!S.noLot,net=S.real+S.fl;
  /* Phương pháp không có ô “Chi phí” (lưới): ước tính phí 0,1% mỗi vòng (0,05% mỗi lần khớp) từ nhật ký giao dịch, không sửa logic phương pháp */
  let fe=null;if(!('cost' in S.p)){fe=S.V?S.V*0.0005:0;for(const e of S.log||[])fe+=(e.q||0)*e.x*0.0005}
@@ -3410,7 +3415,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.12';
+const APP_VER='2026-12-03.13';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -3777,7 +3782,6 @@ const TR=[
 ["Tất cả số liệu","All figures","所有数据"],
 ["Thang giá và lệnh đang mở","Price ladder and open orders","价格阶梯和持仓单"],
 ["Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)","Price ladder: grid levels around the current price (solid red border: extra lots held · dashed red border: level that will buy when reached · green border: level that will sell when reached · green background: initial price)","价格阶梯：当前价格附近的网格档位（红色实线框：持有的加仓批次 · 红色虚线框：到达时将买入的档位 · 绿色框：到达时将卖出的档位 · 绿色背景：初始价格）"],
-["Lệnh đang mở (Constant Value Grid: lô mua thêm đang giữ)","Open orders (Constant Value Grid: extra lots held)","持仓单（Constant Value Grid：持有的加仓批次）"],
 ["Biểu đồ giá và tổng tài sản","Price and equity chart","价格与总资产图"],
 ["Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)","Price and grid levels (red dot: buy, green dot: sell or close)","价格和网格档位（红点：买入，绿点：卖出或平仓）"],
 ["Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá)","Equity (blue) and realized profit (green)","总资产（蓝色）和已实现利润（绿色）"],
@@ -5048,6 +5052,11 @@ const TR=[
 ["Chốt lời phải lớn hơn 0 lần khoảng cắt lỗ.", "Take profit must be more than 0 times the stop distance.", "止盈必须大于止损距离的 0 倍。"],
 ["Điều kiện thân nến 1, thân nến 2 không được âm.", "Candle 1 and candle 2 body rules can't be negative.", "K 线 1、K 线 2 实体条件不能为负。"],
 ["Số nến giữ lệnh không được âm.", "Holding candles can't be negative.", "持仓 K 线数不能为负。"],
+["Thang giá: các mức của phương pháp quanh giá hiện tại, ghi chú bên phải cho biết khi nào vào lệnh (viền đỏ: lệnh đang mở).", "Price ladder: the method's levels around the current price; the note on the right says when a trade is entered (red border: open trade).", "价格阶梯：当前价格附近的方法价位，右侧注释说明何时入场（红色边框：持仓单）。"],
+["Lệnh đang mở (cắt lỗ, chốt lời, lãi/lỗ thả nổi)", "Open trades (stop loss, take profit, floating P&L)", "持仓单（止损、止盈、浮动盈亏）"],
+["Giá (chấm đỏ: mua, chấm xanh: bán; đóng lệnh BUY là bán, đóng lệnh SELL là mua)", "Price (red dot: buy, green dot: sell; closing a BUY is a sell, closing a SELL is a buy)", "价格（红点：买入，绿点：卖出；平 BUY 单为卖出，平 SELL 单为买入）"],
+["Lệnh đang mở (lô mua thêm đang giữ)", "Open orders (extra lots held)", "持仓单（持有的加仓批次）"],
+["Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ: lệnh đang giữ · nền xanh lá: mức giá khởi tạo)", "Price ladder: grid levels around the current price (red border: order held · green background: initial price)", "价格阶梯：当前价格附近的网格档位（红色边框：持有的订单 · 绿色背景：初始价格）"],
 ];
 /* Mẫu: số và mã viết hoa (BTCUSDT, PP6, BUY…) thay bằng #, điền lại theo thứ tự */
 /* Mẫu có chỗ trống {}: phần điền vào (số, mã hay chữ) được dịch tiếp; bản dịch dùng {} theo thứ tự hoặc {1}, {2}… để đổi thứ tự */
