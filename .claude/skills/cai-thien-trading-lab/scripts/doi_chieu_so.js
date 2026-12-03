@@ -273,6 +273,19 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
   else for(const i of [R.best,0,R.P.length-1]){const q=thuong('donch');Object.assign(q,M.donch.opt.fix,R.P[i],{cost:cst});const{E:Eq,N}=labTK('donch',q,A),X=chiSoTK(A,Eq,N,q.capital,R.tS);
    for(const k of ['cI','dI','rO','dO'])if(!gan(R[k][i],Math.round(X[k]*1000)/1000,1e-9))sai.push(`bộ ${JSON.stringify(R.P[i])} ${k}: lưu ${R[k][i]} ≠ Lab (chi phí ${cst}%) ${X[k].toFixed(3)}`)}
   ok('Tối ưu Riêng STEPUSDT H4 (bước giá khoảng 3%): báo “không đáng tin”, độ tin cậy tối đa 1 chấm; chi phí mỗi lệnh = 0,1% + bước giá, số lưu khớp Lab chạy lại với chi phí đó',!sai.length,sai.slice(0,4).join(' | '));
+  /* Kiểm tra độ nhạy (tự chạy sau Tối ưu) cũng phải cộng bước giá: số “thô” = Lab chạy lại trên đúng nến H4 nó dùng với chi phí 0,1% + bước giá;
+     số “chi tiết” (đường đi trong nến lấy từ H1) = sim của app với đúng phần cộng thêm */
+  {const z=R&&R.sens,PT=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
+   const s3=[];if(!z)s3.push('không có kết quả kiểm tra độ nhạy');
+   else{const c=z.cells[0],p=R.P[z.i],q=thuong('donch');Object.assign(q,M.donch.opt.fix,p,{cost:cst});
+    /* Nến H4: bộ tối ưu đã tải đủ nên kiểm tra độ nhạy dùng lại (= A); nến H1: tải từ 6 tháng trước, đường đi trong nến = các điểm giá của nến H1 nằm trong nến H4 */
+    const{E:Eq,N}=labTK('donch',q,A),rc=Math.round(chiSoTK(A,Eq,N,q.capital,z.t0).rO*1000)/1000,F=nhan('STEPUSDT','1h').filter(b=>b.t>=z.at-182*DAY&&b.t>=z.t0),Mp=new Map();
+    for(const f of F){const t=Math.floor(f.t/H4)*H4;Mp.has(t)||Mp.set(t,[]);Mp.get(t).push(...PT(f))}
+    const r3=v=>Math.round(v*1000)/1000,rf=r3(OPT.sim('donch',p,A,z.t0,b=>Mp.get(b.t),ad).rO),rf0=r3(OPT.sim('donch',p,A,z.t0,b=>Mp.get(b.t)).rO);
+    if(c.c!=='STEPUSDT H4'||c.f!=='H1')s3.push('ô kiểm tra '+c.c+' ↔ '+c.f);
+    if(!gan(c.rc,rc,1e-9))s3.push(`số thô ${c.rc} ≠ Lab (chi phí ${cst}%) ${rc}`);
+    if(!gan(c.rf,rf,1e-9))s3.push(`số chi tiết ${c.rf} ≠ cùng chi phí ${rf}${gan(c.rf,rf0,1e-9)?' (= không cộng bước giá)':''}`)}
+   ok('Kiểm tra độ nhạy STEPUSDT H4 ↔ H1: dùng chi phí 0,1% + bước giá như kết quả tối ưu (số thô khớp Lab chạy lại, số chi tiết khớp cùng chi phí)',!s3.length,s3.join(' | '))}
   await pg.click('#o_lab');await pg.waitForTimeout(400);
   {const v=await pg.evaluate(()=>[document.getElementById('p_cost').value,document.getElementById('stat').textContent]);
    ok(`“Áp vào Lab” STEPUSDT: ô Chi phí = ${f2(cst)}% (0,1% + bước giá), lời báo ghi “gồm bước giá”`,+v[0]===cst&&v[1].includes('gồm bước giá '+f2(ad)+'%'),v.join(' · '))}
