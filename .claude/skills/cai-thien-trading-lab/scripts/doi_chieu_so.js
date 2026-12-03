@@ -1,0 +1,217 @@
+// Đối chiếu số của Tối ưu và Danh mục với cách Lab chạy mô phỏng (cùng nến, cùng thông số, tính lại độc lập).
+// Đây là những con số dùng để quyết định (lãi/năm, sụt giảm, rủi ro đặt cho Robot); từng có lỗi thổi phồng lãi lưới (+34%/năm thay vì khoảng +21%).
+// Phần 1 (Node): lấy nguyên văn các hàm chạy thử trong index.html (Tối ưu: sim, simW; Danh mục: pp6, pp6Cash, grid, stat) và hằng số của chúng,
+//   chạy trên nến giả lập nhiều chế độ giá, so với:
+//   · Lab: METHODS[k].make với vốn thật (lưới: số lượng mỗi lệnh thật, không dùng mẹo co giãn theo vốn), phí 0,05% mỗi lần khớp như dòng “Phí ước tính” của Lab,
+//     kiểm tra tiền mặt tính lại từ các lệnh đang mở, báo cháy khi tài khoản về 0;
+//   · chỉ số tính lại từ đường vốn (lãi/năm, sụt giảm, từng năm, phần trong mẫu / 12 tháng cuối);
+//   · tính chất bắt buộc của dòng Spot (tiền mặt không âm; một sản phẩm, rủi ro nhỏ thì trùng PP6 thường).
+// Phần 2 (trình duyệt, nến Binance giả lập): Danh mục chạy thật trong app → số hiện trên màn hình khớp phép tính độc lập
+//   (gộp tài khoản, phần lưới, dò rủi ro cho Robot); Tối ưu Riêng PP6 → số hiện khớp sim, “Áp vào Lab” điền đúng thông số và giả định.
+// Dùng: node doi_chieu_so.js /đường/dẫn/index.html   → thoát mã 1 nếu có chỗ lệch
+const fs=require('fs'),path=require('path');const {loadMethods,feedBars}=require('./methods.js');
+const HTML=path.resolve(process.argv[2]||'index.html'),SRC=fs.readFileSync(HTML,'utf8'),M=loadMethods(HTML);
+let nOk=0,nBad=0;const ok=(ten,dk,ct)=>{if(dk)nOk++;else nBad++;console.log((dk?'✓ ':'✗ ')+ten+(dk||ct==null?'':' · lệch: '+ct))};
+const gan=(a,b,e=1e-9)=>a===b||Math.abs(a-b)<=e*Math.max(1,Math.abs(a),Math.abs(b));
+/* So hai đối tượng số theo danh sách khóa, trả về chỗ lệch đầu tiên */
+const lech=(A,B,ks,e)=>{for(const k of ks){const a=A[k],b=B[k];if(a&&typeof a=='object'){for(const y of new Set([...Object.keys(a),...Object.keys(b||{})]))if(!gan(a[y],(b||{})[y],e))return k+'['+y+'] '+a[y]+' ≠ '+(b||{})[y]}
+ else if(!gan(a,b,e))return k+' '+a+' ≠ '+b}return null};
+
+/* ===== Lấy nguyên văn hàm và hằng số của app (khối Tối ưu và khối Danh mục) ===== */
+const MOC_T=SRC.indexOf('Tab Lọc & tối ưu: chế độ hiển thị'),MOC_D=SRC.indexOf('chế độ Danh mục: PP6 Donchian');
+if(MOC_T<0||MOC_D<0)throw Error('Không tìm thấy khối Tối ưu hoặc Danh mục trong '+HTML);
+function ham(tu,ten){const a=SRC.indexOf('function '+ten+'(',tu);if(a<0)throw Error('Không tìm thấy hàm '+ten);
+ let d=0;for(let j=SRC.indexOf('{',SRC.indexOf(')',a));j<SRC.length;j++){if(SRC[j]=='{')d++;else if(SRC[j]=='}'&&!--d)return SRC.slice(a,j+1)}}
+const dong=(tu,dau)=>{const a=SRC.indexOf(dau,tu);if(a<0)throw Error('Không tìm thấy '+dau);return SRC.slice(a,SRC.indexOf('\n',a))};
+const OPT=new Function('METHODS',[dong(MOC_T,'const DAY='),dong(MOC_T,'const PTS='),ham(MOC_T,'sim'),ham(MOC_T,'simW'),'return{sim,simW}'].join('\n'))(M);
+const DM=new Function('METHODS',[dong(MOC_D,'const DAY='),dong(MOC_D,'const PTS='),...['pp6','pp6Cash','grid','stat'].map(f=>ham(MOC_D,f)),'return{pp6,pp6Cash,grid,stat}'].join('\n'))(M);
+
+/* ===== Hằng số và cách chạy của Lab, viết độc lập với code của Tối ưu / Danh mục ===== */
+const DAY=864e5,YR=365.25*DAY,H4=144e5,PHI=0.0005;/* phí 0,05% mỗi lần khớp = 0,1%/vòng (dòng “Phí ước tính” của Lab) */
+const nam=t=>new Date(t).getUTCFullYear(),thuong=k=>{const q={};M[k].params.forEach(z=>{q[z.k]=z.v});return q};
+/* Nến H4 giả lập: bước ngẫu nhiên có xu hướng đổi theo từng đoạn (tăng, giảm, đi ngang), đủ để có cháy, hết vốn, cắt lỗ, chốt lời */
+function nen(seed,n,p0,t0,ms=H4){let s=seed>>>0;const r=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ const g=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());const B=[];let c=p0,tr=0,v=0.012;
+ for(let i=0;i<n;i++){if(i%250==0){tr=[-0.0025,-0.001,0,0,0.001,0.0025][Math.floor(r()*6)];v=0.006+r()*0.016}
+  const o=c;c=o*Math.exp(tr+v*g());const h=Math.max(o,c)*(1+Math.abs(g())*v*0.5),l=Math.min(o,c)*(1-Math.abs(g())*v*0.5);B.push({t:t0+i*ms,o,h,l,c})}
+ return B}
+/* Lab chạy theo tài khoản (PP6, PP7): đường vốn sau từng nến và số lệnh đã đóng */
+function labTK(k,q,B){const s=M[k].make(q,B[0].o);s.B=B;const E=[],N=[];feedBars(s,B,s=>{E.push(q.capital+s.real+s.fl);N.push(s.cyc)});return{E,N}}
+/* Chỉ số theo tài khoản, tính lại từ đường vốn: trong mẫu (trước tS) và 12 tháng cuối */
+function chiSoTK(B,E,N,cap,tS){const iS=B.findIndex(b=>b.t>=tS),eS=iS>0?E[iS-1]:cap;let pk=cap,dI=0,pk2=eS,dO=0;
+ E.forEach((e,i)=>{if(i<iS){pk=Math.max(pk,e);dI=Math.max(dI,1-e/pk)}else{pk2=Math.max(pk2,e);dO=Math.max(dO,1-e/pk2)}});
+ const yI=(tS-B[0].t)/YR,cI=eS>0?Math.pow(eS/cap,1/yI)-1:-1,yr={};let e0=cap;
+ B.forEach((b,i)=>{if(i==B.length-1||nam(B[i+1].t)!==nam(b.t)){yr[nam(b.t)]=E[i]/e0-1;e0=E[i]}});
+ return{cI,dI,rO:eS>0?E[E.length-1]/eS-1:-1,dO,nI:iS>0?N[iS-1]:0,nT:N[N.length-1],sc:cI/Math.max(dI,0.05),yr}}
+/* Lưới: một chu kỳ chạy bằng Lab với số lượng mỗi lệnh thật (vốn C × f ÷ số lệnh tối đa ÷ giá đầu chu kỳ), phí như Lab,
+   kiểm tra tiền mặt tính lại từ các lệnh đang mở; hết vốn thì dừng ở mức hiện tại (tính cả đoạn giá vừa làm hết vốn);
+   kieu 'tw' = như Tối ưu (CFD được dùng tới mức đòn bẩy f), 'dm' = như Danh mục (có mức dừng khi lỗ) */
+function chuKy(k,p,f,Bc,kieu,dung=0,C=10000){const two=k=='bothgrid',lot=k!=='infinity',q=thuong(k),a=Bc[0].o;
+ if(lot){Object.assign(q,{mode:'pct',cap:0,step:p.step,max:p.max});q.qty=C*f/((two?2:1)*p.max*a)}else Object.assign(q,{mode:'pct',capital:C,step:p.step,split:p.split});
+ const s=M[k].make(q,a);s.B=Bc;let nl=0,fee=s.V?s.V*PHI:0,e=1,pk=1,dd=0,chay=0,het=0,dg=0,off=false;const P=[];
+ Bc.forEach((b,t)=>{s.cb=t+1;
+  if(!(kieu=='dm'&&off))for(const v of b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c]){if(Math.abs(v-s.x)>1e-12)s.feed(v);for(;nl<(s.log||[]).length;nl++)fee+=(s.log[nl].q||0)*s.log[nl].x*PHI;
+   if(off)continue;const ee=1+(s.real+s.fl-fee)/C;let von=0;for(const o of s.open.values())von+=o.e*q.qty;
+   if(ee<=0){e=0;dd=1;chay=1;off=true}
+   else if(kieu=='dm'&&dung>0&&ee<=1-dung){e=ee;dg=1;off=true}
+   else if(lot&&von>(kieu=='dm'?1:Math.max(1,f))*C*ee){het=1;off=true;e=ee;pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)}
+   else{e=ee;pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)}
+   if(off&&kieu=='dm')break}
+  if(kieu=='dm'){let x=0;if(!off)for(const o of s.open.values())x+=q.qty*b.c;P.push([e,x/C])}});
+ return{e,dd,chay,het,dg,n:s.cyc,P}}
+function luoiTW(k,p,f,B,tS){const W=90*DAY,ms=B[1].t-B[0].t,L=[];let i=0;
+ while(i<B.length){const w=Math.floor((B[i].t-tS)/W);let j=i;while(j<B.length&&Math.floor((B[j].t-tS)/W)===w)j++;
+  const z=chuKy(k,p,f,B.slice(i,j),'tw');L.push({w,y:nam(B[i].t),d:(B[j-1].t+ms-B[i].t)/YR,r:z.e-1,dd:z.dd,b:z.chay,v:z.het,n:z.n});i=j}
+ const I=L.filter(x=>x.w<0),O=L.filter(x=>x.w>=0),pr=A=>A.reduce((a,x)=>a*(1+x.r),1),yI=I.reduce((a,x)=>a+x.d,0),gI=pr(I),yr={};
+ for(const x of L)yr[x.y]=(1+(yr[x.y]??0))*(1+x.r)-1;const cI=yI>0&&gI>0?Math.pow(gI,1/yI)-1:-1,dI=Math.max(0,...I.map(x=>x.dd)),S=(A,k)=>A.reduce((a,x)=>a+x[k],0);
+ return{cI,dI,rO:pr(O)-1,dO:Math.max(0,...O.map(x=>x.dd)),nI:S(I,'n'),bI:S(I,'b'),bO:S(O,'b'),vI:S(I,'v'),vO:S(O,'v'),sc:cI/Math.max(dI,0.05),yr}}
+/* Lưới của Danh mục: chu kỳ 90 ngày tính từ nến đầu chu kỳ, vốn nhân dồn qua các chu kỳ */
+function luoiDM(k,step,max,dung,B){const W=90*DAY,P=[];let cap=1,i=0,st=0,ch=0,ov=0;
+ while(i<B.length){let j=i;while(j<B.length&&B[j].t<B[i].t+W)j++;const z=chuKy(k,{step,max},1,B.slice(i,j),'dm',dung);
+  z.P.forEach(([e,x])=>P.push([cap*e-1,cap*x]));cap*=z.e;st+=z.dg;ch+=z.chay;ov+=z.het;i=j}
+ return{P,stops:st,burns:ch,ov}}
+/* Chỉ số của một đường vốn (Danh mục), tính lại */
+function chiSo(T,E){let pk=E[0],dd=0;for(const e of E){pk=Math.max(pk,e);dd=Math.max(dd,pk>0?1-e/pk:1)}const yr={};let e0=E[0];
+ T.forEach((t,i)=>{if(i==T.length-1||nam(T[i+1])!==nam(t)){yr[nam(t)]=E[i]/e0-1;e0=E[i]}});const y=(T[T.length-1]-T[0])/YR,L=E[E.length-1];
+ return{c:L>0?Math.pow(L/E[0],1/y)-1:-1,dd,yr,worst:Math.min(...Object.values(yr))}}
+
+/* ===== Phần 1: so trong Node ===== */
+const T0=Date.UTC(2023,0,1),NB=5600;/* khoảng 2,6 năm H4 */
+const BS=[nen(11,NB,100,T0),nen(29,NB,2000,T0),nen(57,NB,0.5,T0),nen(83,NB,30,T0)];
+/* Thêm một chuỗi có giá nhảy vọt (giá mở cách giá đóng trước 50–70%) để lưới CFD cháy trong một bước giá */
+const soc=(B,G)=>{let f=1;return B.map((b,i)=>{for(const [j,x] of G)if(i==j)f*=x;return{t:b.t,o:b.o*f,h:b.h*f,l:b.l*f,c:b.c*f}})},BG=[...BS,soc(BS[0],[[1080,1.6],[2700,0.5],[4500,1.7]])];
+const tSo=B=>Math.floor((B[B.length-1].t+H4-YR)/DAY)*DAY;
+console.log('— Tối ưu theo tài khoản (PP6, PP7) so với Lab');
+{const CF=[['donch',{n:30,x:15,atr:1.5,rr:3}],['donch',{n:10,x:5,atr:3,rr:0}],['donch',{n:55,x:30,atr:2,rr:5}],['crt',M.crt.opt.ref],['crt',{pat:'both',b2w:1,rr:2,b1:0.5,ema:0}]];
+ for(const [k,p] of CF){let bad=null,n=0;
+  for(const B of BS){const tS=tSo(B),q=thuong(k);Object.assign(q,M[k].opt.fix,p);const{E,N}=labTK(k,q,B),A=OPT.sim(k,p,B,tS),X=chiSoTK(B,E,N,q.capital,tS);n+=X.nT;
+   bad=bad||lech(A,X,['cI','dI','rO','dO','nI','nT','sc','yr'])}
+  ok(`${k} ${JSON.stringify(p)}: lãi/năm, sụt giảm, 12 tháng cuối, từng năm, số lệnh khớp Lab (${n} lệnh / 4 sản phẩm)`,!bad&&n>0,bad||'không có lệnh nào')}}
+
+console.log('— Tối ưu lưới (PP1–PP5, chu kỳ 90 ngày) so với Lab dùng số lượng thật');
+{const CF=[['buygrid',{step:1,max:20},[0.25,0.5,1]],['buygrid',{step:0.5,max:80},[1]],['buyrb',{step:2,max:10},[0.5,1]],['sellgrid',{step:1,max:20},[0.5,1,3]],
+  ['bothgrid',{step:1.5,max:15},[1,2,3]],['bothgrid',{step:0.5,max:60},[3]],['infinity',{step:1,split:70},[null]],['infinity',{step:3,split:90},[null]]];
+ let tong={b:0,v:0};
+ for(const [k,p,fs] of CF){let bad=null,b=0,v=0;
+  for(const B of BG){const tS=tSo(B),R=OPT.simW(k,p,B,tS,fs);
+   fs.forEach((f,z)=>{const X=luoiTW(k,p,f,B,tS);b+=X.bI+X.bO;v+=X.vI+X.vO;const d=lech(R[z],X,['cI','dI','rO','dO','nI','bI','bO','vI','vO','sc','yr'],1e-7);if(d&&!bad)bad='f='+f+': '+d})}
+  tong.b+=b;tong.v+=v;ok(`${k} ${JSON.stringify(p)} vốn ${fs.map(f=>f==null?'–':f*100+'%').join('/')}: khớp trên 5 chuỗi giá (${b} chu kỳ cháy, ${v} chu kỳ hết vốn)`,!bad,bad)}
+ ok(`Bộ thử có cả chu kỳ cháy (${tong.b}) và chu kỳ hết tiền mặt (${tong.v}), nên hai quy tắc này được kiểm thật`,tong.b>0&&tong.v>0)}
+
+console.log('— Tìm kiếm (chấm điểm từng sản phẩm, thông số mặc định) so với Lab');
+{const MOC_K=SRC.indexOf('Tab Lọc sản phẩm: tải nến lịch sử');if(MOC_K<0)throw Error('Không tìm thấy khối Tìm kiếm');
+ const TK=new Function('METHODS',[dong(0,'const PTS='),dong(MOC_K,'const GC='),ham(MOC_K,'params'),ham(MOC_K,'test'),'return{test,GC}'].join('\n'))(M);
+ let bad=null,nb=0,nv=0,n=0;
+ for(const k of Object.keys(M))for(const step of [0.5,1,3])for(const B of BG){const A=TK.test(k,B,step);let X;n++;
+  if(M[k].opt.win){const q0=thuong(k),z=k=='infinity'?chuKy(k,{step,split:q0.split},null,B,'dm',0,q0.capital):chuKy(k,{step,max:TK.GC.max},1,B,'dm');
+   X={rc:(z.e-1)*100,dd:z.dd*100,burn:!!z.chay,over:!!z.het,cy:z.n};nb+=z.chay;nv+=z.het}
+  else{/* PP6, PP7: thông số mặc định, chi phí như khi tối ưu; tài khoản theo từng điểm giá, cháy khi về 0 */
+   const q=thuong(k);if('mode' in q)q.mode='pct';q.step=step;q.cost=M[k].opt.fix.cost;const s=M[k].make(q,B[0].o);s.B=B;let e=1,pk=1,dd=0,dead=false;
+   for(let i=0;i<B.length&&!dead;i++){s.cb=i+1;for(const v of B[i].c>=B[i].o?[B[i].o,B[i].l,B[i].h,B[i].c]:[B[i].o,B[i].h,B[i].l,B[i].c]){if(Math.abs(v-s.x)>1e-12)s.feed(v);
+    e=1+(s.real+s.fl)/q.capital;if(e<=0){dead=true;e=0;dd=1;break}pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)}}
+   X={rc:(e-1)*100,dd:dd*100,burn:dead,over:false,cy:s.cyc}}
+  if(!bad){if(A.e)bad=`${k} ${step}%: lỗi ${A.e}`;else{const d=lech(A,X,['rc','dd','cy'],1e-7);if(d||A.burn!==X.burn||A.over!==X.over)bad=`${k} ${step}%: ${d||'cháy/hết vốn '+A.burn+'/'+A.over+' ≠ '+X.burn+'/'+X.over}`}}}
+ ok(`Tìm kiếm: lãi/lỗ, sụt giảm, số lần cắt/đóng lệnh, cháy, hết vốn của 7 phương pháp khớp Lab (${n} lượt, ${nb} lần cháy, ${nv} lần hết vốn)`,!bad&&nv>0,bad||'bộ thử không có lần hết vốn')}
+console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
+{let bad=null,st=0,bu=0,ov=0;
+ for(const [k,step,max,dung] of [['buyrb',4,40,0.25],['buygrid',1,20,0],['buygrid',0.5,60,0.1],['buyrb',2,10,0]])for(const B of BS){
+  const A=DM.grid(B,k,step,max,dung),X=luoiDM(k,step,max,dung,B);st+=A.stops;bu+=A.burns;ov+=A.ov;
+  if(!bad){if(A.stops!==X.stops||A.burns!==X.burns||A.ov!==X.ov)bad=`${k} ${step}%: dừng/cháy/hết vốn ${A.stops}/${A.burns}/${A.ov} ≠ ${X.stops}/${X.burns}/${X.ov}`;
+   else B.forEach((b,i)=>{const a=A.P.get(b.t),x=X.P[i];if(!bad&&!(gan(a[0],x[0],1e-7)&&gan(a[1],x[1],1e-7)))bad=`${k} ${step}% nến ${i}: [${a}] ≠ [${x}]`})}}
+ ok(`Lưới Danh mục (chu kỳ 90 ngày, mức dừng, hết tiền mặt, phí): lãi/lỗ và giá trị đang giữ từng nến khớp Lab (${st} lần dừng, ${bu} cháy, ${ov} hết vốn)`,!bad&&st>0&&ov>0,bad||'bộ thử thiếu lần dừng hoặc hết vốn')}
+{/* So hai cách chạy lưới của app với nhau: Danh mục (không mức dừng) và Tối ưu (f = 100%), cùng mốc chu kỳ */
+ let mx=0;for(const B of BS)for(const [k,s,m] of [['buyrb',4,40],['buygrid',1,20]]){const a=DM.grid(B,k,s,m,0),b=OPT.simW(k,{step:s,max:m},B,B[0].t,[1])[0];mx=Math.max(mx,Math.abs((1+a.P.get(B[B.length-1].t)[0])/(1+b.rO)-1))}
+ ok(`Lưới Danh mục (không mức dừng) và lưới Tối ưu (vốn 100%) cùng thông số cho cùng kết quả cả giai đoạn`,mx<1e-9,(mx*100).toFixed(4)+'%')}
+{let bad=null,n=0;
+ for(const [p,risk] of [[M.donch.opt.ref,1],[{n:20,x:10,atr:2,rr:0},2.5],[{n:55,x:20,atr:3,rr:2},0.5]])for(const B of BS){
+  const A=DM.pp6(B,p,risk),q=thuong('donch');Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:10000,cost:0.1},p,{risk});
+  const s=M.donch.make(q,B[0].o);s.B=B;feedBars(s,B,(s,i)=>{if(bad)return;let x=0;for(const o of s.open.values())x+=o.q*B[i].c;const a=A.P.get(B[i].t);
+   if(!(gan(a[0],(s.real+s.fl)/1e4,1e-9)&&gan(a[1],x/1e4,1e-9)))bad=`nến ${i}: [${a}] ≠ [${(s.real+s.fl)/1e4},${x/1e4}]`});
+  n+=s.cyc;if(!bad&&A.n!==s.cyc)bad=`số lệnh ${A.n} ≠ ${s.cyc}`}
+ ok(`PP6 Danh mục (chỉ mua, lệnh chờ, phí 0,1%) khớp Lab vốn 10.000 từng nến (${n} lệnh)`,!bad&&n>0,bad)}
+{/* Spot, một sản phẩm, rủi ro nhỏ: tiền mặt không thiếu và chỉ có một lệnh mỗi lúc nên phải trùng PP6 thường */
+ let bad=null;for(const B of BS){const T=B.map(b=>b.t),A=DM.pp6Cash(['X'],{X:B},T,M.donch.opt.ref,0.5,()=>[0,0]),R=DM.pp6(B,M.donch.opt.ref,0.5);
+  if(A.cut||A.drop)bad=bad||`thiếu tiền mặt ${A.cut}/${A.drop}`;for(const t of T){const a=A.P.X.get(t),r=R.P.get(t);if(!bad&&!(gan(a[0],r[0],1e-9)&&gan(a[1],r[1],1e-9)))bad=`[${a}] ≠ [${r}]`}}
+ ok('Spot một sản phẩm, rủi ro 0,5%: trùng PP6 (rủi ro tính trên tổng tài sản = số dư khi chỉ có một lệnh)',!bad,bad)}
+{/* Spot nhiều sản phẩm, rủi ro cao, có phần lưới 30% vốn: tiền mặt của PP6 (vốn − phần lưới + lãi/lỗ − giá trị đang giữ, đã tính phí bán) không âm ở mọi mốc,
+    tiền mặt của cả tài khoản cũng vậy (phần lưới tự giữ trong phần vốn của nó), nên vốn dùng không quá 100% */
+ const D=['A','B','C','D'],B={},g=DM.grid(BS[2],'buyrb',4,40,0.25),wg=0.3;D.forEach((s,i)=>B[s]=BS[i]);const T=BS[0].map(b=>b.t);
+ const gAt=t=>{const v=g.P.get(t);return v?[wg*v[0],wg*v[1]]:[0,0]};let am=0,at=0,cut=0,drop=0,mx=0;
+ for(const r of [1,3,5]){const A=DM.pp6Cash(D,B,T,{n:20,x:10,atr:1.5,rr:0},r,gAt,wg);cut+=A.cut;drop+=A.drop;
+  for(const t of T){const[pg,xg]=gAt(t);let c=1-wg,e=1+pg,h=xg;for(const s of D){const v=A.P[s].get(t);c+=v[0]-v[1];e+=v[0];h+=v[1]}mx=Math.max(mx,h/e);am=Math.min(am,c);at=Math.min(at,(e-h)/e)}}
+ ok(`Spot nhiều sản phẩm + lưới 30%: tiền mặt không âm ở mọi mốc, phần vốn lưới để riêng (vốn dùng cao nhất ${(mx*100).toFixed(0)}%, ${cut} lệnh mua thiếu, ${drop} lần bỏ lệnh)`,am>=-1e-9&&at>=-0.002&&cut>0,am<-1e-9||at<-0.002?`tiền mặt PP6 ${am} · cả tài khoản ${at}`:'bộ thử không có lần thiếu tiền mặt')}
+{let bad=null;for(const B of BS){const T=B.map(b=>b.t).filter((_,i)=>i%6==0),E=T.map((_,i)=>1+0.3*Math.sin(i/40)+i/2000);E[50]=0.2;const a=DM.stat(T,E),x=chiSo(T,E);bad=bad||lech(a,x,['c','dd','worst','yr'])}
+ ok('Chỉ số Danh mục (lãi/năm, sụt giảm, từng năm, năm tệ nhất) khớp phép tính lại',!bad,bad)}
+
+/* ===== Phần 2: chạy trong app với nến Binance giả lập ===== */
+(async()=>{const {chromium}=require('playwright');const br=await chromium.launch();
+ const now=Date.now(),H1=36e5,N1=Math.floor(2.6*YR/H1),t1=Math.floor((now-2.6*YR)/H4)*H4;
+ /* Nến H1 giả lập cho từng mã, gộp lên H4, D1 như Binance (nến đang chạy bị bỏ vì chưa đóng) */
+ const H={},gop=(A,ms)=>{const R=[];for(const b of A){const t=Math.floor(b.t/ms)*ms,z=R[R.length-1];if(z&&z.t==t){z.h=Math.max(z.h,b.h);z.l=Math.min(z.l,b.l);z.c=b.c}else R.push({...b,t})}return R};
+ [['BTCUSDT',7,30000],['ETHUSDT',19,2000],['SOLUSDT',31,40]].forEach(([s,sd,p])=>{const A=nen(sd,N1,p,t1,H1).map(b=>({...b,h:Math.max(b.h,b.o,b.c),l:Math.min(b.l,b.o,b.c)}));H[s]={'1h':A,'4h':gop(A,H4),'1d':gop(A,DAY),'15m':[]}});
+ const route=async r=>{const u=new URL(r.request().url()),q=u.searchParams;if(u.protocol==='file:')return r.continue();
+  if(!u.host.includes('binance')||u.pathname!=='/api/v3/klines'||!H[q.get('symbol')])return r.abort();
+  const A=H[q.get('symbol')][q.get('interval')]||[],ms={'15m':9e5,'1h':H1,'4h':H4,'1d':DAY}[q.get('interval')],st=+q.get('startTime')||0,n=Math.min(+q.get('limit')||500,1000);
+  const R=A.filter(b=>b.t>=st).slice(0,n).map(b=>[b.t,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.t+ms-1]);
+  return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(R)})};
+ const mo=async()=>{const pg=await br.newPage({viewport:{width:390,height:800}});const E=[];pg.on('pageerror',e=>E.push(e.message));await pg.route('**/*',route);
+  await pg.goto('file://'+HTML);await pg.waitForTimeout(400);return[pg,E]};
+ const so=s=>{const v=String(s).replace(/[−–]/g,'-').replace(/\./g,'').replace(',','.').replace(/[^\d.+-]/g,'');return parseFloat(v)/100};
+ /* Nến app nhận được (đã đóng, giá dương) */
+ const nhan=(s,tf)=>H[s][tf].filter(b=>b.t+({'1h':H1,'4h':H4,'1d':DAY}[tf])-1<Date.now());
+
+ console.log('— Danh mục chạy trong app (nến Binance giả lập)');
+ {const [pg,E]=await mo();await pg.click('#tbLoc');await pg.click('#f_seg [data-m=dm]');
+  const S={d:'BTCUSDT, ETHUSDT',g:'SOLUSDT',gm:'buyrb',gw:30,gst:4,gmx:40,gstop:25,risk:1.5,ddT:20};
+  await pg.evaluate(S=>{for(const [k,v] of Object.entries(S)){const e=document.getElementById('m_'+k);e.value=v;e.dispatchEvent(new Event('change'))}},S);
+  const set=await pg.$eval('#m_set',e=>e.value);
+  await pg.click('#m_run');await pg.waitForFunction(()=>!document.getElementById('m_res').hidden||document.getElementById('m_err').textContent,null,{timeout:120000});
+  const err=await pg.$eval('#m_err',e=>e.textContent);
+  const man=await pg.$$eval('#m_res table tr',R=>R.map(r=>[...r.children].map(c=>c.textContent.trim())));
+  /* Tính lại độc lập: PP6 từng sản phẩm (Lab), lưới (Lab), gộp một tài khoản, Spot, dò rủi ro */
+  const p=set=='ref'?M.donch.opt.ref:null,Ds=['BTCUSDT','ETHUSDT'],B={BTCUSDT:nhan('BTCUSDT','4h'),ETHUSDT:nhan('ETHUSDT','4h'),SOLUSDT:nhan('SOLUSDT','4h')};
+  const T=[...new Set(Object.values(B).flatMap(A=>A.map(b=>b.t)))].sort((a,b)=>a-b);
+  const lab=Object.fromEntries(Ds.map(s=>{const q=thuong('donch');Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:1,cost:0.1},p,{risk:S.risk});const m=M.donch.make(q,B[s][0].o);m.B=B[s];
+   const P=new Map();feedBars(m,B[s],(m,i)=>P.set(B[s][i].t,m.real+m.fl));return[s,P]}));
+  const lg=luoiDM('buyrb',S.gst,S.gmx,S.gstop/100,B.SOLUSDT),gP=new Map(B.SOLUSDT.map((b,i)=>[b.t,lg.P[i]])),wg=S.gw/100;
+  const gAt=()=>{let z=null;return t=>{z=gP.get(t)||z;return z?[wg*z[0],wg*z[1]]:[0,0]}};
+  const duong=(F)=>{const ga=gAt(),la={};return T.map(t=>{let v=1+ga(t)[0];for(const s of Ds){const u=F[s].get(t);if(u!=null)la[s]=u;v+=la[s]??0}return v})};
+  const I=T.map((_,i)=>i).filter(i=>i%6==0||i==T.length-1),Ts=I.map(i=>T[i]),pk=A=>I.map(i=>A[i]);
+  const Ep=duong(lab),Ed=(()=>{const la={};return T.map(t=>{let v=1;for(const s of Ds){const u=lab[s].get(t);if(u!=null)la[s]=u;v+=la[s]??0}return v})})(),Eg=(()=>{const ga=gAt();return T.map(t=>1+ga(t)[0])})();
+  const spot=r=>{const A=DM.pp6Cash(Ds,B,T,p,r,gAt(),wg);return chiSo(Ts,pk(duong(Object.fromEntries(Ds.map(s=>[s,new Map([...A.P[s]].map(([t,v])=>[t,v[0]]))])))))};
+  const X={p:chiSo(Ts,pk(Ep)),sp:spot(S.risk),d:chiSo(Ts,pk(Ed)),g:chiSo(Ts,pk(Eg))};
+  const dong2=n=>man.find(r=>r[0]==n),sai=[];
+  for(const [n,k] of [['Danh mục','p'],['Spot','sp'],['Chỉ PP6','d'],['Chỉ lưới','g']]){const r=dong2(n);if(!r){sai.push('thiếu dòng '+n);continue}
+   const [c,dd,w]=r.slice(1).map(so);if(Math.abs(c-X[k].c)>0.006||Math.abs(-dd-X[k].dd)>0.006||Math.abs(w-X[k].worst)>0.006)sai.push(`${n}: app ${r.slice(1).join(' ')} · tính lại ${(X[k].c*100).toFixed(1)}% ${(-X[k].dd*100).toFixed(1)}% ${(X[k].worst*100).toFixed(1)}%`)}
+  ok(`Bảng Danh mục (Danh mục, Spot, Chỉ PP6, Chỉ lưới: lãi/năm, sụt giảm, năm tệ) khớp phép tính lại${set=='ref'?'':' (bộ '+set+')'}`,!err&&!sai.length&&p,err||sai.join(' | ')||'bộ PP6 không phải Đề xuất chung');
+  /* Dò rủi ro cho Robot: mức đã chọn đạt ngưỡng, mức kế tiếp vượt ngưỡng (hoặc đã thử tới 5%) */
+  const rd=await pg.$eval('#m_res',e=>{const b=e.querySelector('#m_rdB');return b?+b.dataset.r:null}),RK=[0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.5,0.6,0.75,1,1.25,1.5,2,2.5,3,4,5];
+  let mong=null;for(const r of RK){if(spot(r).dd<=S.ddT/100)mong=r;else break}
+  ok(`Dò rủi ro để Spot sụt giảm ≤ ${S.ddT}%: app chọn ${rd}%, tính lại ${mong}%`,rd===mong,`${rd} ≠ ${mong}`);
+  ok('Danh mục không lỗi JS',!E.length,E.join(' | '));await pg.close()}
+
+ console.log('— Tối ưu Riêng PP6 chạy trong app và “Áp vào Lab”');
+ {const [pg,E]=await mo();await pg.click('#tbLoc');await pg.click('#f_seg [data-m=opt]');
+  await pg.evaluate(()=>{const S=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change'));e.dispatchEvent(new Event('input'))};
+   S('o_m','donch');const k=document.querySelector('#o_kind [data-k=one],[data-kind=one]');if(k)k.click();S('o_sym','ETHUSDT');S('o_tf','4h')});
+  const kind=await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_optui')||'{}').kind);
+  await pg.click('#o_run');await pg.waitForFunction(()=>/Xong|Độ nhạy|độ nhạy/.test(document.getElementById('o_stat').textContent)&&!document.getElementById('o_run').disabled||document.getElementById('o_err').textContent,null,{timeout:180000});
+  const err=await pg.$eval('#o_err',e=>e.textContent);
+  const R=await pg.evaluate(()=>{const v=JSON.parse(localStorage.getItem('tl_opt')||'{}'),u=JSON.parse(localStorage.getItem('tl_optui')||'{}');return v[u.cur]});
+  let sai=[];if(!R)sai.push('không có kết quả lưu ở tl_opt');
+  else{const B=nhan('ETHUSDT','4h'),tS=R.tS;
+   /* Mỗi bộ thông số: số lưu (dùng để xếp hạng và hiện) = Lab chạy lại */
+   for(const i of [R.best,0,Math.floor(R.P.length/2),R.P.length-1]){const p=R.P[i],q=thuong('donch');Object.assign(q,M.donch.opt.fix,p);const{E:Eq,N}=labTK('donch',q,B),X=chiSoTK(B,Eq,N,q.capital,tS);
+    for(const k of ['cI','dI','rO','dO'])if(!gan(R[k][i],Math.round(X[k]*1000)/1000,1e-9))sai.push(`bộ ${JSON.stringify(p)} ${k}: lưu ${R[k][i]} ≠ Lab ${X[k].toFixed(3)}`)}
+   /* Số hiện trên thẻ kết quả của bộ đề xuất */
+   const txt=await pg.$eval('#o_resC',e=>e.innerText),pc=v=>(v>0?'+':'')+(Math.round(v*100)+'').replace('-','−')+'%';
+   for(const k of ['cI','rO'])if(!txt.replace(/-/g,'−').includes(pc(R[k][R.best]).replace(/-/g,'−')))sai.push(`thẻ kết quả không có ${k} = ${pc(R[k][R.best])}`)}
+  ok(`Tối ưu Riêng ETHUSDT H4: lãi/năm, sụt giảm (trong mẫu, 12 tháng cuối) đã lưu và hiện khớp Lab chạy lại${kind=='one'?'':' (chưa chọn được cách Riêng: '+kind+')'}`,!err&&!sai.length&&kind=='one',err||sai.slice(0,4).join(' | '));
+  if(R){await pg.click('#o_lab');await pg.waitForTimeout(400);
+   const v=await pg.evaluate(()=>{const o={m:document.getElementById('method').value};document.querySelectorAll('[id^=p_]').forEach(e=>o[e.id.slice(2)]=e.value);o.sym=(document.getElementById('b_sym')||{}).value;o.tf=(document.getElementById('b_tf')||{}).value;return o});
+   const p=R.P[R.sel??R.best],f={...M.donch.opt.fix};delete f.capital;const can={...f,...p},sai2=Object.entries(can).filter(([k,x])=>String(v[k])!==String(x)).map(([k,x])=>`${k}: Lab ${v[k]} ≠ ${x}`);
+   if(v.m!=='donch')sai2.push('phương pháp '+v.m);if(v.sym!=='ETHUSDT'||v.tf!=='4h')sai2.push('dữ liệu '+v.sym+' '+v.tf);
+   ok('“Áp vào Lab” điền đúng bộ thông số, giả định khi tối ưu (chỉ mua, lệnh chờ, rủi ro, chi phí) và sản phẩm · khung',!sai2.length,sai2.join(' | '))}
+  ok('Tối ưu không lỗi JS',!E.length,E.join(' | '));await pg.close()}
+ await br.close();
+ console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});
