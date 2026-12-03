@@ -3,7 +3,8 @@
 // 1. Video Ví dụ: chạy hàm make trên nến dựng sẵn với thông số ví dụ, nhật ký sự kiện phải đúng DEMO[k].expect,
 //    và mọi lớp {k:'tr',n} của kịch bản phải có lệnh thứ n trong nhật ký.
 // 2. Nến ẩn w (để tính chỉ báo) không được tạo mẫu nào, kể cả với thông số dễ nhất, để không sinh lệnh ẩn ảnh hưởng phần video.
-// 3. Chế độ “Thông số của tôi”: thử mặc định, bộ đề xuất và nhiều tổ hợp thông số; phải tạo được các bước, không lỗi, chú thích không rỗng.
+// 3. Chế độ “Thông số của tôi”: phương pháp có bộ tạo giá (DEMO[k].gen) phải đủ mọi tình huống thông số cho phép (hoặc báo không thể
+//    xảy ra), đủ trường hợp bị loại của từng bộ lọc, mỗi chương đã chạy lại bằng make; phương pháp chưa có thì chạy trên nến dựng sẵn.
 const {loadDemo}=require('./methods.js');
 const X=loadDemo(process.argv[2]||'index.html');let bad=0;
 const say=(ok,t)=>{console.log((ok?'✓ ':'✗ ')+t);if(!ok)bad++};
@@ -18,13 +19,33 @@ for(const k of Object.keys(X.DEMO)){const d=X.DEMO[k],m=X.METHODS[k];
  if(!X.demoAuto)continue;
  const def={};m.params.forEach(z=>def[z.k]=z.v);const sets=[{},m.opt&&m.opt.ref||{}];
  const sel=m.params.filter(z=>z.t=='sel'&&z.k!='tfz');
- // Mọi tổ hợp ô chọn (mẫu, chiều, điều kiện) × vài mức thân nến 2, chốt lời, giữ lệnh, tối đa lệnh
  const comb=sel.reduce((a,z)=>a.flatMap(o=>z.o.map(v=>({...o,[z.k]:Array.isArray(v)?v[0]:v}))),[{}]);
- for(const c of comb)for(const v of [0.3,1,3])for(const rr of [1,2,5])for(const h of [0,2])for(const mx of [0,1])for(const a of [0,0.25,0.6])sets.push({...c,b2w:v,b2p:v*50,rr,hold:h,max:mx,cost:h?0.1:0,b1:a,ema:mx?200:0});
- let ok=0,err=[],evN=0;
- for(const P of sets){try{const u={...def,...P},r=X.demoTrace(k,{...u,tfz:'data',ema:0}),s=X.demoAuto(d,r.p,r.tr);
-   if(!s.length||s.some(z=>!z.cap||/undefined|NaN/.test(z.cap)))throw Error('chú thích lỗi: '+s.map(z=>z.cap).join(' | '));
-   if(!d.pU(r.p,u)||/undefined|NaN/.test(d.pU(r.p,u)))throw Error('ghi chú lỗi');ok++;evN+=r.tr.length}catch(e){err.push(JSON.stringify(P)+': '+e.message)}}
- say(!err.length,k+' · Thông số của tôi: '+ok+'/'+sets.length+' bộ chạy được'+(err.length?'\n   '+err.slice(0,5).join('\n   '):''));}
+ if(!d.gen){
+  // Phương pháp chưa có bộ tạo giá: chạy thông số của người dùng trên nến dựng sẵn
+  for(const c of comb)for(const v of [0.3,1,3])for(const rr of [1,2,5])for(const h of [0,2])for(const mx of [0,1])for(const a of [0,0.25,0.6])sets.push({...c,b2w:v,b2p:v*50,rr,hold:h,max:mx,cost:h?0.1:0,b1:a,ema:mx?200:0});
+  let ok=0,err=[];
+  for(const P of sets){try{const u={...def,...P},r=X.demoTrace(k,{...u,tfz:'data',ema:0}),s=X.demoAuto(d,r.p,r.tr);
+    if(!s.length||s.some(z=>!z.cap||/undefined|NaN/.test(z.cap)))throw Error('chú thích lỗi: '+s.map(z=>z.cap).join(' | '));
+    if(!d.pU(r.p,u)||/undefined|NaN/.test(d.pU(r.p,u)))throw Error('ghi chú lỗi');ok++}catch(e){err.push(JSON.stringify(P)+': '+e.message)}}
+  say(!err.length,k+' · Thông số của tôi: '+ok+'/'+sets.length+' bộ chạy được'+(err.length?'\n   '+err.slice(0,5).join('\n   '):''));continue}
+ /* 3. Bộ tạo giá (PP7): mỗi tình huống thông số cho phép (mẫu × chiều × màu nến 1) phải có chương đã kiểm bằng make
+    hoặc nằm trong danh sách không thể xảy ra; mỗi bộ lọc đang bật có trường hợp bị loại (hoặc lý do không thể);
+    giữ lệnh > 0 có chương thoát theo thời gian; không chương nào dựng hỏng. */
+ for(const c of comb)for(const v of [0,0.3,1,3])for(const rr of [0.5,2,5])for(const h of [0,3])for(const a of [0,0.25,1.5])for(const e of [0,200])
+  sets.push({...c,b2w:v,b2p:v*50,rr,hold:h,b1:a,ema:e,max:h?1:0,cost:h?0.1:0});
+ let ok=0,err=[],nch=0,nimp=0;
+ for(const P of sets){try{const q={...def,...P,tfz:'data'},G=d.gen(q);
+   if(G.fail.length)throw Error('chưa dựng được: '+G.fail.join(', '));
+   const pats=q.pat=='both'?['sw','bo']:[q.pat],sides=q.side=='both'?[1,-1]:q.side=='buy'?[1]:[-1],nm=new Set(G.ch.filter(c=>c.kd=='tr').map(c=>c.name));
+   for(const t of pats)for(const dd of sides)for(const col of [1,-1]){const tag={sw:'Quét râu',bo:'Phá vỡ'}[t]+' · '+(dd>0?'mua':'bán')+' · nến 1 '+(col>0?'tăng':'giảm');
+    if(!nm.has(tag)&&!G.imp.some(z=>z.t==t&&z.d==dd&&z.col==col))throw Error('thiếu tình huống '+tag)}
+   for(const c of G.ch.filter(c=>c.kd=='tr')){const i=c.tr.find(e=>e.k=='in'),o=c.tr.find(e=>e.k=='out');if(!i||!o||c.tr.length!=2)throw Error(c.name+': nhật ký '+JSON.stringify(c.tr))}
+   if(G.nt){const need=[q.b1>0&&'b1',(q.cond!='wick'||q.b2w>0)&&'b2',q.ema>0&&'ema',(q.pat!='both'||q.side!='both')&&'pick'].filter(Boolean);
+    for(const w of need)if(!G.ch.some(c=>c.kd=='rej'&&c.tr.length==1&&c.tr[0].why==w)&&!G.imp.some(z=>z.rej==w))throw Error('thiếu trường hợp bị loại '+w);
+    if(q.hold>0&&!G.ch.some(c=>c.kd=='time'&&c.tr.some(e=>e.why=='time')))throw Error('thiếu thoát theo thời gian')}
+   else if(!G.no.length)throw Error('không có tình huống vào lệnh mà không giải thích');
+   for(const c of G.ch){const s=X.demoAuto({b:c.b},q,c.tr);if(s.some(z=>!z.cap||/undefined|NaN/.test(z.cap)))throw Error(c.name+': chú thích lỗi')}
+   if(/undefined|NaN/.test(d.pU(q)+G.no.join(' ')))throw Error('ghi chú lỗi');ok++;nch+=G.ch.length;nimp+=G.imp.length}catch(e){err.push(JSON.stringify(P)+': '+e.message)}}
+ say(!err.length,k+' · Thông số của tôi (giá tự tạo): '+ok+'/'+sets.length+' bộ đủ tình huống, '+nch+' chương đã kiểm bằng make, '+nimp+' tình huống không thể xảy ra có lý do'+(err.length?'\n   '+err.slice(0,5).join('\n   '):''))}
 console.log(bad?'\n'+bad+' lỗi: sửa video (đường giá DEMO[k].b, expect, kịch bản) cho khớp logic trước khi đăng.':'\nVideo khớp logic.');
 process.exit(bad?1:0);

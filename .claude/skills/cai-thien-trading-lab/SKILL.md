@@ -40,7 +40,7 @@ Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, ki�
 
 - `scripts/ra_soat.js <đường dẫn index.html> [thư mục ảnh]` — mở app ở 390 và 320 px, đi qua 5 tab và 4 chế độ Lọc; in tràn ngang, khung có hơn một nút chính, lỗi JS; lưu ảnh toàn trang (390 px) vào thư mục ảnh. Chặn mọi mạng trừ Binance.
 - `scripts/methods.js` — `loadMethods(html)` trả về `METHODS` của app để chạy thử trong Node; `feedBars(state, bars)` đưa nến vào theo đường O→L→H→C như app; `loadDemo(html)` trả thêm `DEMO`, `demoTrace`, `demoSig`, `demoRes`, `demoAuto` của video minh hoạ.
-- `scripts/kiem_video.js <đường dẫn index.html>` — kiểm video minh hoạ khớp logic: nhật ký sự kiện khi chạy `make` trên nến dựng sẵn phải đúng `DEMO[k].expect`, kịch bản không cần lệnh mà nhật ký không có; nến ẩn `w` không tạo mẫu nào; chế độ “Thông số của tôi” chạy được với mọi tổ hợp ô chọn và nhiều mức thông số. Thoát mã 1 nếu lệch.
+- `scripts/kiem_video.js <đường dẫn index.html>` — kiểm video minh hoạ khớp logic: nhật ký sự kiện khi chạy `make` trên nến dựng sẵn phải đúng `DEMO[k].expect`, kịch bản không cần lệnh mà nhật ký không có; nến ẩn `w` không tạo mẫu nào; chế độ “Thông số của tôi”: phương pháp có bộ tạo giá (`DEMO[k].gen`, hiện PP7) phải có đủ mọi tình huống thông số cho phép (mẫu × chiều × màu nến 1) hoặc lý do không thể xảy ra, đủ trường hợp bị loại của từng bộ lọc đang bật, thoát theo thời gian khi giữ lệnh > 0, mỗi chương đã chạy lại bằng `make` (khoảng 2.600 bộ thông số); phương pháp chưa có bộ tạo giá thì chạy trên nến dựng sẵn. Thoát mã 1 nếu lệch.
 
 ## Bài học đã rút ra (đừng lặp lại)
 
