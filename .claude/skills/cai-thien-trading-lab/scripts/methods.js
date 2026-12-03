@@ -15,6 +15,7 @@ function feedBars(s,bars,onBar){bars.forEach((b,i)=>{s.cb=i+1;for(const v of PTS
 function loadDemo(html){
  const src=fs.readFileSync(html,'utf8'),a=src.indexOf('const LG='),b=src.indexOf('const COMMON=');
  if(a<0||b<0||!src.slice(a,b).includes('const DEMO='))throw Error('Không tìm thấy khối DEMO trong khối METHODS của '+html);
- const fmt=(v,d=2)=>isFinite(v)?Number(v).toLocaleString('vi-VN',{maximumFractionDigits:d}):'–';
+ /* Giống fmt của app (giá nhỏ hơn 1 gọi với d ≥ 5 thì giữ khoảng 4 chữ số có nghĩa) */
+ const fmt=(v,d=2)=>{if(!isFinite(v))return'–';const a=Math.abs(v);if(d>=5&&a>0&&a<1)d=Math.min(12,Math.max(d,Math.ceil(-Math.log10(a))+3));return Number(v).toLocaleString('vi-VN',{maximumFractionDigits:d})};
  return new Function('fmt','cls','bars',src.slice(a,b)+';return {METHODS,DEMO,demoTrace,demoExec,demoGenCRT,demoGenGrid,demoGenDon,donAuto,demoGSig,gridAuto,demoSig,demoRes,demoAuto}')(fmt,()=>'',[])}
 module.exports={loadMethods,loadDemo,feedBars,PTS};

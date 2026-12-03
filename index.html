@@ -768,7 +768,10 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 
 <script>
 const $=id=>document.getElementById(id);
-const fmt=(v,d=2)=>isFinite(v)?Number(v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d}):'–';
+/* Số: d = số chữ số lẻ tối đa. Giá và số lượng (gọi với d ≥ 5) nhỏ hơn 1 thì thêm chữ số lẻ cho đủ khoảng 4 chữ số có nghĩa
+   (PEPE 0,00000319 không thành 0,000003; BTTC 0,0000003 không thành 0) */
+const fmt=(v,d=2)=>{if(!isFinite(v))return'–';const a=Math.abs(v);if(d>=5&&a>0&&a<1)d=Math.min(12,Math.max(d,Math.ceil(-Math.log10(a))+3));
+ return Number(v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d})};
 const cls=v=>v>0?'pos':v<0?'neg':'';
 /* Tải dữ liệu công khai của Binance (dùng chung cho mọi tab): thử lần lượt hai địa chỉ; mã không hợp lệ (HTTP 400) thì dừng ngay.
    Lỗi có e.code = mã HTTP; mất mạng thì là TypeError của fetch. */
