@@ -5,6 +5,8 @@
 //     bấm mắc trong bảng, hoàn tác, đối chiếu số lượng sàn; sổ PP5 mới báo mua phần ban đầu.
 //  3. Robot: thêm nhắc Mức giá, Mắc lưới, Theo sổ, PP6 qua form; bật robot; đẩy giá giả qua WebSocket rồi xem
 //     nhắc đúng lúc, đúng số (khối lượng PP6 tính lại độc lập), Telegram nhận tin, nhật ký lệnh PP6, nút “Mở sổ & tính lệnh”.
+//  4. Robot khi gián đoạn (đồng hồ giả của Playwright để tua thời gian): ẩn rồi mở lại app → nhắc bù giá đã chạm lúc ẩn, không nhắc trùng;
+//     mất WebSocket vài phút rồi tự kết nối lại → nhắc bù phần giá bị lỡ; Telegram báo lỗi rồi hết lỗi; nhắc lại lệnh theo sổ chưa xác nhận.
 // Dùng: node thu_chuc_nang.js /đường/dẫn/index.html   (thoát mã 1 nếu có mục sai)
 const {chromium}=require('playwright');const path=require('path');
 const HTML=path.resolve(process.argv[2]||'index.html');
@@ -14,31 +16,41 @@ const vn=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.').replace('−
 const gan=(a,b,e=1e-6)=>Math.abs(a-b)<=e*Math.max(1,Math.abs(b));
 
 /* Giá giả lập của từng mã (đổi khi đẩy giá, để lần tải lại nến 1 phút không kéo giá về chỗ cũ) */
-const PX={BTCUSDT:100,ETHUSDT:2000,SOLUSDT:100},TG=[];
+const PX={BTCUSDT:100,ETHUSDT:2000,SOLUSDT:100},TG=[],SPIKE={};let TGFAIL=false;
 const INT={'1m':6e4,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
 async function binance(r){const u=new URL(r.request().url()),q=u.searchParams,s=q.get('symbol'),J=o=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(o)});
  if(s&&!(s in PX))return r.fulfill({status:400,contentType:'application/json',body:'{"code":-1121,"msg":"Invalid symbol."}'});
  if(u.pathname=='/api/v3/ticker/price')return J({symbol:s,price:String(PX[s])});
  if(u.pathname=='/api/v3/klines'){const ms=INT[q.get('interval')]||144e5;
-  if(ms==6e4){const t=Math.floor(Date.now()/6e4)*6e4-6e4,p=String(PX[s]);return J([[t,p,p,p,p,'1',t+6e4-1]])}
+  /* Nến 1 phút: không có startTime → 1 nến trước; có → từ startTime tới phút hiện tại (theo đồng hồ của trang), SPIKE[mã] = {t,h,l} chèn nến đột biến */
+  if(ms==6e4){const now=Math.floor(NOW()/6e4)*6e4,st=+q.get('startTime'),p=String(PX[s]),B=[],z=SPIKE[s];
+   for(let t=st?Math.ceil(st/6e4)*6e4:now-6e4;t<=now&&B.length<1000;t+=6e4){const x=z&&z.t==t;B.push([t,p,String(x&&z.h||PX[s]),String(x&&z.l||PX[s]),p,'1',t+6e4-1])}return J(B)}
   /* Nến đã đóng đi ngang: đỉnh 105, đáy 95, mở = đóng = 100 → kênh 95–105, ATR 20 = 10 */
   const op=(+q.get('endTime')||Date.now())+1,n=Math.min(+q.get('limit')||500,1000),B=[];
   for(let i=n;i>=1;i--){const t=Math.floor(op/ms)*ms-i*ms;B.push([t,'100','105','95','100','1',t+ms-1])}return J(B)}
  return r.abort()}
 
+let NOW=()=>Date.now();
 (async()=>{const br=await chromium.launch(),pg=await br.newPage({viewport:{width:390,height:800}});const errs=[];
+ /* Đồng hồ giả: thời gian vẫn chạy tự nhiên, tua được bằng pg.clock.runFor */
+ await pg.clock.install();
  pg.on('pageerror',e=>errs.push(e.message));
  /* WebSocket giả: robot nhận nến 1 phút do bài thử đẩy vào */
- await pg.addInitScript(()=>{window.__ws=[];class FW{constructor(u){this.url=u;this.readyState=0;__ws.push(this);setTimeout(()=>{if(this.readyState)return;this.readyState=1;this.onopen&&this.onopen({})},5)}send(){}close(){this.readyState=3}}
+ /* __down = mạng giả bị đứt: kết nối mới báo lỗi rồi đóng. __hid = app đang ẩn (đổi rồi phát visibilitychange) */
+ await pg.addInitScript(()=>{window.__ws=[];window.__down=false;window.__hid=false;
+  Object.defineProperty(document,'hidden',{configurable:true,get:()=>__hid});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>__hid?'hidden':'visible'});
+  class FW{constructor(u){this.url=u;this.readyState=0;__ws.push(this);setTimeout(()=>{if(this.readyState)return;if(__down){this.onerror&&this.onerror({});this.close();return}this.readyState=1;this.onopen&&this.onopen({})},5)}
+   send(){}close(){if(this.readyState==3)return;this.readyState=3;setTimeout(()=>this.onclose&&this.onclose({}),0)}}
   FW.CONNECTING=0;FW.OPEN=1;FW.CLOSING=2;FW.CLOSED=3;window.WebSocket=FW;
   window.__push=(s,t,p)=>{const w=__ws.filter(x=>x.readyState==1&&x.onmessage&&x.url.includes(s.toLowerCase()+'@kline_1m')).pop();if(!w)return false;
    const v=String(p);w.onmessage({data:JSON.stringify({stream:s.toLowerCase()+'@kline_1m',data:{e:'kline',s,k:{t,o:v,h:v,l:v,c:v}}})});return true}});
  await pg.route('**/*',r=>{const u=new URL(r.request().url());
   if(u.protocol==='file:')return r.continue();
   if(u.host.includes('binance'))return binance(r);
-  if(u.host=='api.telegram.org'){TG.push(r.request().postData()||'');return r.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"result":{"message_id":1}}'})}
+  if(u.host=='api.telegram.org'){TG.push(r.request().postData()||'');return TGFAIL?r.fulfill({status:401,contentType:'application/json',body:'{"ok":false,"description":"Unauthorized"}'}):r.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"result":{"message_id":1}}'})}
   return r.abort()});
  await pg.goto('file://'+HTML);await pg.waitForTimeout(500);
+ let pgNow=0;NOW=()=>pgNow||Date.now();const dongHo=async()=>{pgNow=await pg.evaluate(()=>Date.now());return pgNow};await dongHo();
  const $=s=>pg.locator(s),txt=s=>pg.locator(s).innerText(),W=ms=>pg.waitForTimeout(ms);
 
  /* ===== 1. Đối chiếu sổ ảo của Gộp lệnh với mô phỏng của Lab ===== */
@@ -125,8 +137,8 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  await W(300);
  const nLog=()=>pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).log.length);
  const tin=()=>pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).log.map(e=>e.title+'\n'+e.body));
- let T0=Math.floor(Date.now()/6e4)*6e4+6e4;
- const day=async(s,p)=>{PX[s]=p;T0+=6e4;const r=await pg.evaluate(([s,t,p])=>__push(s,t,p),[s,T0,p]);await W(450);return r};
+ let T0=Math.floor(pgNow/6e4)*6e4+6e4;
+ const day=async(s,p)=>{PX[s]=p;T0+=6e4;await dongHo();const r=await pg.evaluate(([s,t,p])=>__push(s,t,p),[s,T0,p]);await W(450);return r};
  ok('Robot bật: kết nối giá (WebSocket giả) gồm 3 mã',await day('BTCUSDT',98),'không có WebSocket nào đang mở');
  const L0=await nLog();
  await day('BTCUSDT',98.5);await day('ETHUSDT',1990);await day('SOLUSDT',101);
@@ -160,6 +172,46 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  ok('PP6: nhật ký lệnh chuyển “đã đóng”, -1R theo tín hiệu',/đã đóng/.test(await txt('#r_j'))&&/-1R/.test(await txt('#r_j')));
  n=await nLog();await day('SOLUSDT',106.5);
  ok('PP6: vừa thoát trong cùng nến H4 thì không vào lại ngay',(await nLog())==n,(await tin())[0]);
+
+ await day('SOLUSDT',100);/* đưa SOL về giữa kênh để các phần sau không vào lệnh PP6 */
+
+ /* ===== 4. Robot khi gián đoạn ===== */
+ console.log('— Robot khi gián đoạn (tua đồng hồ)');
+ const moi=async n0=>(await tin()).slice(0,(await nLog())-n0);
+ const an=async h=>{await pg.evaluate(h=>{__hid=h;document.dispatchEvent(new Event('visibilitychange'))},h);await W(50)};
+ const tua=async ms=>{await pg.clock.runFor(ms);await dongHo()};
+ const wsMo=()=>pg.waitForFunction(()=>__ws.some(w=>w.readyState==1&&w.url.includes('ethusdt@kline_1m')),null,{timeout:5000}).then(()=>true,()=>false);
+ /* Tắt nhắc lại theo sổ trong lúc tua, để chỉ thấy nhắc của phần đang thử */
+ await pg.evaluate(()=>{const e=document.getElementById('r_rep');e.value='0';e.dispatchEvent(new Event('change'))});
+ t=await them('px',{sym:'ETHUSDT',x:'2050',dir:'0',rp:'1'});ok('Thêm nhắc ETHUSDT lên tới 2.050 (giữ lại)',/lên tới 2\.050/.test(t),t);
+ n=await nLog();await an(true);
+ ok('Ẩn app: robot tạm dừng',/tạm dừng/.test(await txt('#r_statT')),await txt('#r_statT'));
+ await tua(T0-pgNow+6*6e4);/* tua qua các nến đã đẩy, thêm 6 phút */
+ SPIKE.ETHUSDT={t:Math.floor(pgNow/6e4)*6e4-3*6e4,h:2060};
+ await an(false);await wsMo();await W(400);let G2=await moi(n);
+ ok('Mở lại app: nhắc bù giá đã lên 2.060 lúc ẩn (“Nhắc bù · ETHUSDT lên tới 2.050”)',G2.some(x=>/^Nhắc bù · ETHUSDT lên tới 2\.050/.test(x)),G2.join(' | ')||'không có nhắc nào');
+ n=await nLog();await an(true);await tua(2e4);await an(false);await wsMo();await W(400);G2=await moi(n);
+ ok('Ẩn rồi mở lại lần nữa: không nhắc trùng giá đã nhắc',!G2.some(x=>/2\.050/.test(x)),G2.join(' | '));
+ T0=Math.floor(pgNow/6e4)*6e4;
+ /* Mất WebSocket vài phút (mạng đứt nhưng máy không báo mất mạng), giá chạm mức trong lúc đó */
+ t=await them('px',{sym:'ETHUSDT',x:'1950',dir:'0',rp:'0'});ok('Thêm nhắc ETHUSDT xuống tới 1.950',/xuống tới 1\.950/.test(t),t);
+ n=await nLog();
+ await pg.evaluate(()=>{__down=true;const w=__ws.filter(x=>x.readyState==1).pop();w.close()});await W(50);
+ ok('Mất WebSocket: robot báo đang kết nối lại',/kết nối lại/.test(await txt('#r_statT')),await txt('#r_statT'));
+ await tua(3*6e4);SPIKE.ETHUSDT={t:Math.floor(pgNow/6e4)*6e4-2*6e4,l:1940};
+ await pg.evaluate(()=>{__down=false});await tua(35e3);await wsMo();await W(600);G2=await moi(n);
+ ok('Kết nối lại sau 3–4 phút: nhắc bù giá đã xuống 1.940 lúc mất kết nối',G2.some(x=>/ETHUSDT xuống tới 1\.950/.test(x)),G2.join(' | ')||'không có nhắc nào');
+ ok('Nhắc trong lúc mất kết nối ghi rõ “Nhắc bù”',G2.some(x=>/^Nhắc bù · ETHUSDT xuống tới 1\.950/.test(x)),G2.join(' | '));
+ T0=Math.floor(pgNow/6e4)*6e4;
+ /* Telegram báo lỗi rồi hết lỗi */
+ TGFAIL=true;await pg.evaluate(()=>document.getElementById('r_test').click());await W(400);
+ ok('Telegram lỗi: dòng trạng thái báo lỗi của Telegram',/Telegram: Telegram báo lỗi: Unauthorized/.test(await txt('#r_statT')),await txt('#r_statT'));
+ TGFAIL=false;await pg.evaluate(()=>document.getElementById('r_test').click());await W(400);
+ ok('Telegram hết lỗi: dòng trạng thái bỏ báo lỗi',!/Telegram báo lỗi/.test(await txt('#r_statT')),await txt('#r_statT'));
+ /* Nhắc lại lệnh theo sổ chưa xác nhận: đặt 5 phút, tua 5 phút 20 giây */
+ n=await nLog();await pg.evaluate(()=>{const e=document.getElementById('r_rep');e.value='5';e.dispatchEvent(new Event('change'))});
+ await tua(5*6e4+2e4);await W(200);G2=await moi(n);
+ ok('Nhắc lại lệnh theo sổ chưa xác nhận sau 5 phút',G2.some(x=>/^Nhắc lại · BTCUSDT · PP1/.test(x)),G2.join(' | ')||'không có nhắc nào');
 
  ok('Không có lỗi JS',!errs.length,errs.join(' | '));
  console.log(`\n${nOk} đạt, ${nBad} sai`);await br.close();process.exit(nBad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

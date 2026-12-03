@@ -3615,7 +3615,10 @@ function open(g,i){if(g!==R.gen||!C.on||document.hidden)return;const S=R.syms.sp
   P.push(b.c);R.kl[sym]={t:b.t,h:b.h,l:b.l};C.seen[sym]=b.t;const t=Date.now();feed(sym,P.map(p=>({p,t})));if(R.view)lazyStat()};
  ws.onerror=()=>{try{ws.close()}catch(e){}};
  ws.onclose=()=>{if(g!==R.gen||R.ws!==ws)return;R.ws=null;R.ok=false;status('Mất kết nối giá, đang kết nối lại…','warn');again(g,ok?i:i+1)}}
-function again(g,i){clearTimeout(R.rt);const w=Math.min(30000,1000*2**R.retry++);R.rt=setTimeout(()=>{if(g===R.gen)open(g,i)},w)}
+/* Kết nối lại sau khi mất WebSocket: xem lại nến 1 phút đã lỡ trong lúc mất kết nối (nhắc bù) rồi mới mở lại.
+   Thiếu bước này thì giá chạm mức lúc mất kết nối (đổi Wi-Fi/4G, Binance ngắt mỗi 24 giờ) bị bỏ sót. */
+function again(g,i){clearTimeout(R.rt);const w=Math.min(30000,1000*2**R.retry++);
+ R.rt=setTimeout(async()=>{if(g!==R.gen)return;R.busy=true;try{await catchup(R.syms.split(',').filter(Boolean),g)}finally{if(g===R.gen)R.busy=false}if(g===R.gen)open(g,i)},w)}
 
 /* ===== Báo nhắc: trên màn hình, âm thanh, thông báo hệ thống, Telegram ===== */
 function notify(o){const ts=Date.now(),title=(o.cu?'Nhắc bù · ':'')+o.title,body=(o.cu?`Giá đã chạm trong lúc robot tạm dừng (từ ${dt(o.cu)}).\n`:'')+o.body;
@@ -3855,7 +3858,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.21';
+const APP_VER='2026-12-03.22';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
