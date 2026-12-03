@@ -316,6 +316,19 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
   const man2=await pg.$$eval('#m_res table tr',R=>R.map(r=>[...r.children].map(c=>c.textContent.trim()))),r2=man2.find(r=>r[0]=='Chỉ PP6');
   if(!r2)s2.push('thiếu dòng Chỉ PP6');else{const [c,dd]=r2.slice(1).map(so);if(Math.abs(c-X2.c)>0.006||Math.abs(-dd-X2.dd)>0.006)s2.push(`Chỉ PP6: app ${r2.slice(1).join(' ')} · tính lại ${(X2.c*100).toFixed(1)}% ${(-X2.dd*100).toFixed(1)}%`)}
   ok('Danh mục BTCUSDT + STEPUSDT: một dòng “không đáng tin” cho STEPUSDT, dòng chi phí đã cộng bước giá; “Chỉ PP6” khớp Lab với chi phí STEP 0,1% + bước giá; BTC, SOL không bị báo',!s2.length,s2.join(' | '));
+  /* Tài khoản gộp về 0 (STEP rủi ro 5%/lệnh, chi phí 0,1% + bước giá): từ mốc đó tính là 0 — ngày cháy theo Lab từng nến H4, lãi/năm −100%, sụt giảm 100% */
+  {const S3={d:'STEPUSDT',g:'',risk:5};await pg.evaluate(S=>{for(const [k,v] of Object.entries(S)){const e=document.getElementById('m_'+k);e.value=v;e.dispatchEvent(new Event('change'))}},S3);
+   await pg.click('#m_run');await pg.waitForFunction(()=>document.getElementById('m_err').textContent||!document.getElementById('m_res').hidden&&!document.getElementById('m_run').disabled,null,{timeout:120000});
+   const q=thuong('donch');Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:1,cost:cst},p2,{risk:S3.risk});const m=M.donch.make(q,A[0].o);m.B=A;let tc=null;
+   feedBars(m,A,(m,i)=>{if(tc==null&&1+m.real+m.fl<=0)tc=A[i].t});
+   /* Spot: lớp bọc pp6Cash không thu nhỏ được lệnh vào rồi ra trong cùng một điểm giá (giá nhảy cả nấc lớn, khoảng cắt lỗ gần 0), nên với mã giả lập này Spot cũng có thể về 0: ngày theo chính pp6Cash */
+   const Zs=DM.pp6Cash(['STEPUSDT'],{STEPUSDT:A},A.map(b=>b.t),p2,S3.risk,()=>[0,0],0,{STEPUSDT:ad});let ts=null;for(const b of A){const v=Zs.P.STEPUSDT.get(b.t);if(ts==null&&v&&1+v[0]<=0)ts=b.t}
+   const V3=await pg.$$eval('#m_res .verd',P=>P.map(p=>p.textContent)),man3=await pg.$$eval('#m_res table tr',R=>R.map(r=>[...r.children].map(c=>c.textContent.trim()))),s3=[];
+   if(tc==null)s3.push('bài thử: tài khoản không về 0');else{const q2=v=>String(v).padStart(2,'0'),nf=t=>{const d=new Date(t);return q2(d.getDate())+'/'+q2(d.getMonth()+1)+'/'+d.getFullYear()},ng=nf(tc),dg=`Tài khoản cháy (về 0), từ đó tính là 0: Danh mục ngày ${ng}${ts?' · Spot ngày '+nf(ts):''} · Chỉ PP6 ngày ${ng}.`;
+    if(!V3.some(t=>t.startsWith(dg)))s3.push('lời báo: '+(V3.find(t=>/cháy/.test(t))||'không có')+' · đúng '+dg);
+    for(const n of ['Danh mục','Chỉ PP6']){const r=man3.find(r=>r[0]==n);if(!r){s3.push('thiếu dòng '+n);continue}const [c,dd]=r.slice(1).map(so);if(Math.abs(c+1)>1e-6||Math.abs(dd+1)>1e-6)s3.push(n+': '+r.slice(1).join(' '))}
+}
+   ok('Danh mục STEPUSDT rủi ro 5%: tài khoản về 0 thì báo cháy đúng ngày (theo Lab từng nến H4), từ đó tính là 0: lãi/năm −100%, sụt giảm −100%',!s3.length,s3.join(' | '))}
   ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
  await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});

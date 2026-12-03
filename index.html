@@ -2938,8 +2938,11 @@ function grid(B,k,step,max,stop){const m=METHODS[k],o=m.opt,P=new Map();let cap=
   cap*=e;i=j}
  return{P,stops,burns,ov}}
 /* Chỉ số của một đường vốn */
+/* Tài khoản gộp về 0 là cháy: từ mốc đó tài khoản = 0 (sửa tại chỗ, trả thời điểm cháy hoặc null) */
+function chay(T,E){const i=E.findIndex(e=>e<=0);if(i<0)return null;E.fill(0,i);return T[i]}
 function stat(T,E){const y=(T[T.length-1]-T[0])/YR;let pk=E[0],dd=0;for(const e of E){pk=Math.max(pk,e);dd=Math.max(dd,pk>0?1-e/pk:1)}
- const yr={};let y0=new Date(T[0]).getUTCFullYear(),e0=E[0];T.forEach((t,i)=>{const yy=new Date(t).getUTCFullYear();if(yy!==y0){yr[y0]=E[i-1]/e0-1;e0=E[i-1];y0=yy}});yr[y0]=E[E.length-1]/e0-1;
+ /* Năm sau năm cháy không còn tài khoản nên không có số */
+ const yr={};let y0=new Date(T[0]).getUTCFullYear(),e0=E[0];T.forEach((t,i)=>{const yy=new Date(t).getUTCFullYear();if(yy!==y0){if(e0>0)yr[y0]=E[i-1]/e0-1;e0=E[i-1];y0=yy}});if(e0>0)yr[y0]=E[E.length-1]/e0-1;
  const last=E[E.length-1];return{c:last>0?Math.pow(last/E[0],1/y)-1:-1,dd,yr,worst:Math.min(...Object.values(yr))}}
 /* ----- Chạy thử danh mục ----- */
 const msg=t=>{$('stat').textContent=t};
@@ -2969,16 +2972,18 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
    for(const s of D){const v=RD[s].P.get(t);if(v)last['d'+s]=v;const z=last['d'+s];if(z){pd+=z[0];xd+=z[1]}
     const u=SP.P[s].get(t);if(u)last['s'+s]=u;const y=last['s'+s];if(y)ps+=y[0]}
    const e=1+pd+pg;Ed.push(1+pd);Eg.push(1+pg);Ep.push(e);Es.push(1+ps+pg);X.push(e>0?(xd+xg)/e:0)}
+  /* Cháy xét trên mọi mốc H4 (trước khi lấy mẫu mỗi ngày) */
+  const bn={p:chay(T,Ep),sp:chay(T,Es),d:chay(T,Ed),g:chay(T,Eg)};
   /* Lấy mẫu mỗi ngày để tính chỉ số */
   const I=T.map((_,i)=>i).filter(i=>i%6==0||i==T.length-1),Ts=I.map(i=>T[i]),pick=A=>I.map(i=>A[i]);
   const R={at:Date.now(),from:T[0],to:T[T.length-1],D,G:w>0?G:[],w,tk:TK,cx:CX,set:set.l+' · '+set.p.n+'/'+set.p.x+'/'+fmt(set.p.atr,2)+'/'+(set.p.rr?'1:'+fmt(set.p.rr,1):'gồng'),risk,gm:M.gm,gst:M.gst,gmx:M.gmx,gstop:M.gstop,
-   p:stat(Ts,pick(Ep)),d:stat(Ts,pick(Ed)),g:w>0&&G.length?stat(Ts,pick(Eg)):null};
+   p:stat(Ts,pick(Ep)),d:stat(Ts,pick(Ed)),g:w>0&&G.length?stat(Ts,pick(Eg)):null,bn};
   const xs=[...X].sort((a,b)=>a-b);R.xAvg=X.reduce((a,b)=>a+b,0)/X.length;R.x99=xs[Math.floor(xs.length*0.99)];R.xMax=xs[xs.length-1];R.xDays=X.filter(x=>x>1).length*H4/DAY;
   if(SP){R.sp=stat(Ts,pick(Es));R.cut=SP.cut;R.drop=SP.drop;
    /* Dò rủi ro mỗi lệnh để Spot sụt giảm không quá ngưỡng: thử từ thấp lên, dừng ở mức đầu tiên vượt ngưỡng
       (sụt giảm không luôn tăng đều theo rủi ro vì thiếu tiền mặt, nên lấy mức cuối cùng còn đạt trước chỗ vượt) */
    const spE=r=>{const sp=pp6Cash(D,B,T,set.p,r,mkG(),wG,CX),ga=mkG(),la={},E=[];
-    T.forEach((t,i)=>{const [pg]=ga(t);let ps=0;for(const s of D){const u=sp.P[s].get(t);if(u)la[s]=u;const y=la[s];if(y)ps+=y[0]}if(i%6==0||i==T.length-1)E.push(1+ps+pg)});return stat(Ts,E)};
+    T.forEach((t,i)=>{const [pg]=ga(t);let ps=0;for(const s of D){const u=sp.P[s].get(t);if(u)la[s]=u;const y=la[s];if(y)ps+=y[0]}E.push(1+ps+pg)});chay(T,E);return stat(Ts,pick(E))};
    const RK=[0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.5,0.6,0.75,1,1.25,1.5,2,2.5,3,4,5];let ok=null,bad=null;
    for(const r of RK){msg(`Đang dò rủi ro để Spot sụt giảm ≤ ${fmt(ddT*100,0)}%: thử ${fmt(r,2)}%…`);await new Promise(z=>setTimeout(z,0));if(g!==gen)throw STOP;
     const z=r==risk?R.sp:spE(r);if(z.dd<=ddT)ok={r,c:z.c,dd:z.dd};else{bad={r,dd:z.dd};break}}
@@ -3004,6 +3009,8 @@ function show(R){const C=$('res');C.hidden=false;const p=R.p,d=R.d,g=R.g,yrs=Obj
  const stops=R.per.reduce((a,x)=>a+(x.st||0),0),burns=R.per.reduce((a,x)=>a+(x.bu||0),0);
  tickLines(R.tk,R.cx,0.1).forEach(t=>V.push(['wn',t]));
  if(burns)V.push(['wn',`Lưới bị cháy ${burns} chu kỳ (mất hết phần vốn của chu kỳ đó). Đặt mức dừng hoặc dùng lưới thưa hơn.`]);
+ {const b=R.bn||{},L=[['Danh mục','p'],['Spot','sp'],['Chỉ PP6','d'],['Chỉ lưới','g']].filter(([,k])=>b[k]).map(([n,k])=>{const d=new Date(b[k]),q=v=>String(v).padStart(2,'0');return n+' ngày '+q(d.getDate())+'/'+q(d.getMonth()+1)+'/'+d.getFullYear()});
+  if(L.length)V.unshift(['wn',`Tài khoản cháy (về 0), từ đó tính là 0: ${L.join(' · ')}. Giảm rủi ro mỗi lệnh hoặc bớt sản phẩm.`])}
  if(g&&p.dd<Math.min(d.dd,g.dd))V.push(['ok',`Kết hợp giảm sụt giảm: danh mục ${pc(-p.dd)} so với chỉ PP6 ${pc(-d.dd)} và chỉ phần lưới ${pc(-g.dd)}.`]);
  const row=(l,z)=>z?`<tr><td>${l}</td><td class="${cls(z.c)}">${pc(z.c)}</td><td class="neg">${pc(-z.dd)}</td><td class="${cls(z.worst)}">${pc(z.worst)}</td></tr>`:'';
  C.innerHTML=`<span class="lbl">Danh mục · ${R.D.length} sản phẩm PP6${R.G.length?' + '+R.G.length+' sản phẩm lưới ('+fmt(R.w*100,0)+'% vốn)':''} · H4</span>
@@ -3936,7 +3943,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.29';
+const APP_VER='2026-12-03.30';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -5302,6 +5309,7 @@ const TR=[
 ["Rủi ro để Spot sụt giảm ≤ {}","Risk for Spot drawdown ≤ {}","使 Spot 回撤 ≤ {} 的风险"],
 ["Spot sụt giảm {} so với {}: rủi ro tính trên tổng tài sản nên lệnh to dần khi tài khoản lớn lên.","Spot draws down {} vs {}: risk is based on total equity, so orders grow as the account grows.","Spot 回撤 {}，对比 {}：风险按总资产计算，因此订单会随账户增长而变大。"],
 ["Lưới bị cháy {} chu kỳ (mất hết phần vốn của chu kỳ đó). Đặt mức dừng hoặc dùng lưới thưa hơn.","The grid blew up in {} cycles (losing that cycle's whole capital). Set a stop level or use a wider grid.","网格有 {} 个周期爆仓（损失该周期的全部资金）。请设置止损水平或使用更稀疏的网格。"],
+["Tài khoản cháy (về 0), từ đó tính là 0: {}. Giảm rủi ro mỗi lệnh hoặc bớt sản phẩm.","The account blew up (hit 0) and counts as 0 from then on: {}. Lower the risk per trade or use fewer products.","账户爆仓（归零），此后按 0 计算：{}。请降低每笔风险或减少产品。"],
 ["Kết hợp giảm sụt giảm: danh mục {} so với chỉ PP6 {} và chỉ phần lưới {}.","Combining reduces drawdown: portfolio {} vs PP6 only {} and grid only {}.","组合降低了回撤：组合 {}，仅 PP6 {}，仅网格 {}。"],
 ["không","none","无"],
 ["đã dừng {} chu kỳ","stopped {} cycles","已停止 {} 个周期"],
