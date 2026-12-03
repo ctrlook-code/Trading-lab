@@ -19,8 +19,10 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--page);color:var(--tx);font:15px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 main{max-width:980px;margin:0 auto;padding:4px 12px calc(84px + env(safe-area-inset-bottom,0px))}
 /* Đầu trang: tên app nhỏ + tên tab đang mở + nhãn trạng thái */
-.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:12px 2px 14px}
-.hd small{color:var(--pmu);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.hd{display:flex;align-items:center;gap:10px;padding:12px 2px 14px}.hd #tchip{margin-left:auto}
+/* Logo góc trái: bấm để mở Tài khoản (thông tin, cài đặt) */
+.logo{flex:none;width:36px;height:36px;padding:0;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--ac);background:linear-gradient(140deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#000));box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
+.logo svg{width:24px;height:24px}
 /* Tiêu đề tab luôn một dòng; nhãn bên cạnh co lại và cắt “…” khi dài */
 .hd>div{flex:none;min-width:0}.hd h1{white-space:nowrap}.hd #tchip{flex:0 1 auto;min-width:0;max-width:none}
 h1{font-size:26px;margin:2px 0 0;color:var(--ptx);letter-spacing:-.01em;line-height:1.15}
@@ -263,11 +265,34 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-temp
 .nowb{position:absolute;right:6px;bottom:28px;z-index:2;padding:5px 7px}
 details.more>summary{list-style:none}details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:'›';display:inline-block;margin-left:6px;transition:transform .15s}details.more[open]>summary::after{transform:rotate(90deg)}details.more>summary{cursor:pointer;color:var(--ac);font-size:13px;font-weight:600}
+/* Giao diện sáng (Cài đặt → Giao diện); mặc định vẫn là tối */
+html.lt{--bg:#f2f3f6;--card:#fff;--tx:#14171c;--mu:#5d6572;--bd:#dde1e7;--up:#13994a;--dn:#d93636;--wn:#c77700;--tbar:#fff;color-scheme:light;--page:#f2f2f7;--ptx:#0d0f12;--pmu:#6b7280}
+html.lt .chip,html.lt .pill,html.lt .pc .tag{background:#e8ebf0;color:#4b5462}html.lt .tabs{border-top-color:#dfe3e8}html.lt .tab{color:#8a919c}
+html.lt .sheet{background:var(--page)}html.lt .grp{background:#fff}html.lt .grp>*+*{border-top-color:#e6e8ec}html.lt .cb,html.lt .sa{background:#e6e8ec}
+html.lt .fgh{color:#5d6572}html.lt .fgh.sep{border-top-color:#e6e8ec}html.lt .ovb,html.lt .ovr{background:rgba(255,255,255,.94)}
+html.lt .pal button.on{border-color:#14171c;box-shadow:inset 0 0 0 2px #fff}html.lt .tab.hold{box-shadow:0 6px 16px rgba(0,0,0,.15)}
+html.lt #dock{box-shadow:0 6px 20px rgba(0,0,0,.15)}
+/* Màn hình Tài khoản và Cài đặt (dùng chung khung .sheet của màn hình chỉ báo) */
+.pf{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 18px}
+.av{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 30px/1 -apple-system,system-ui,sans-serif;color:#fff;background:var(--ac);background:linear-gradient(140deg,var(--ac),color-mix(in srgb,var(--ac) 50%,#000))}
+.pf b{font-size:21px;margin-top:10px;color:var(--tx)}.pf small{color:var(--mu);font-size:13px;margin-top:3px}
+.pr b{font-weight:500;color:var(--mu);text-align:right}.pr b.n{font:600 15px/1.3 var(--num)}.pr b.pos{color:var(--up)}
+.it .ic{flex:none;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff}.it .ic svg{width:18px;height:18px}
+.pal.acp{max-width:none;flex-wrap:nowrap;gap:9px}.pal.acp button{width:26px;height:26px}
+#acSet.hid{visibility:hidden}
 </style>
+<script>
+/* Cài đặt chung (tl_set): áp giao diện, màu nhấn, ngôn ngữ ngay khi tải để không nháy màu */
+(()=>{let s={};try{s=JSON.parse(localStorage.getItem('tl_set')||'{}')||{}}catch(e){}window.TLS=s;
+const d=document.documentElement,lg=s.lang||'vi';window.NUMLOC={vi:'vi-VN',en:'en-US',zh:'zh-CN'}[lg]||'vi-VN';d.lang={vi:'vi',en:'en-US',zh:'zh-CN'}[lg]||'vi';
+window.tlTheme=()=>{const t=TLS.th||'dark',lt=t=='light'||t=='auto'&&matchMedia('(prefers-color-scheme: light)').matches;d.classList.toggle('lt',lt);
+ if(TLS.ac)d.style.setProperty('--ac',TLS.ac);else d.style.removeProperty('--ac');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=lt?'#f2f2f7':'#000000'};
+tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(TLS.th=='auto'){tlTheme();dispatchEvent(new Event('resize'))}})})();
+</script>
 </head>
 <body>
 <main>
-<header class="hd"><div><small>Trading Lab</small><h1 id="ttl">Lab mô phỏng</h1></div><span class="chip" id="tchip" hidden></span></header>
+<header class="hd"><button class="logo" id="logoB" aria-label="Tài khoản và cài đặt"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9v14M16 6v20M23 11v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><rect x="6.5" y="12" width="5" height="7" rx="1.2" fill="currentColor"/><rect x="13.5" y="9" width="5" height="12" rx="1.2" fill="currentColor"/><rect x="20.5" y="13" width="5" height="5" rx="1.2" fill="currentColor"/></svg></button><div><h1 id="ttl">Lab mô phỏng</h1></div><span class="chip" id="tchip" hidden></span></header>
 <nav class="tabs" title="Giữ một tab rồi kéo để đổi vị trí"><button class="tab on" id="tbLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg><span>Lab</span></button><button class="tab" id="tbGop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Gộp lệnh</span></button><button class="tab" id="tbLoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span>Lọc</span></button><button class="tab" id="tbLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Giá</span></button><button class="tab" id="tbBot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span>Robot</span><i class="bd" hidden></i></button></nav>
 
 <div id="tabBot" hidden>
@@ -730,10 +755,15 @@ details.more>summary::after{content:'›';display:inline-block;margin-left:6px;t
 <div class="shd"><button class="cb" id="indBack" aria-label="Quay lại"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="indT">Chỉ báo</b><button class="sa" id="indAct">Sửa</button></div>
 <div class="sbd" id="indB"></div>
 </div>
+<!-- Tài khoản (bấm logo): thông tin tài khoản, thông tin app, nút Cài đặt -->
+<div id="acS" class="sheet" hidden role="dialog" aria-label="Tài khoản">
+<div class="shd"><button class="cb" id="acBack" aria-label="Đóng"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="acT">Tài khoản</b><button class="cb" id="acSet" aria-label="Cài đặt"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+<div class="sbd" id="acB"></div>
+</div>
 
 <script>
 const $=id=>document.getElementById(id);
-const fmt=(v,d=2)=>isFinite(v)?Number(v).toLocaleString('vi-VN',{maximumFractionDigits:d}):'–';
+const fmt=(v,d=2)=>isFinite(v)?Number(v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d}):'–';
 const cls=v=>v>0?'pos':v<0?'neg':'';
 /* Tải dữ liệu công khai của Binance (dùng chung cho mọi tab): thử lần lượt hai địa chỉ; mã không hợp lệ (HTTP 400) thì dừng ngay.
    Lỗi có e.code = mã HTTP; mất mạng thì là TypeError của fetch. */
@@ -1469,7 +1499,7 @@ function plan(b,y){const s=JSON.parse(JSON.stringify(b.S)),acts=[],a=b.a,st=b.st
  s.x=y;return{s,acts}}
 
 const $=id=>document.getElementById('g_'+id);
-const fmt=(v,d=4)=>isFinite(v)?Number(v).toLocaleString('vi-VN',{maximumFractionDigits:d}):'–';
+const fmt=(v,d=4)=>isFinite(v)?Number(v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d}):'–';
 const cls=v=>v>1e-9?'pos':v<-1e-9?'neg':'';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MS={
@@ -2929,7 +2959,7 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
 addEventListener('resize',paint);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paint);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){close();L.rt=0}else if(L.started&&!$('tabLive').hidden)load()});
-ui();{let h=location.hash.slice(1);if(!h)try{h=localStorage.getItem('tl_tab')||''}catch(e){}show(h)}
+ui();{let h=location.hash.slice(1);if(!h)try{h=TLS.start&&TLS.start!='last'?TLS.start:localStorage.getItem('tl_tab')||''}catch(e){}show(h)}
 })();
 </script>
 
@@ -3295,7 +3325,8 @@ $b('tgT').onclick=async()=>{C.tg.tk=$b('tk').value.trim();C.tg.chat=$b('chat').v
 document.addEventListener('pointerdown',()=>{unlock();if(C.on)wake()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){R.gen++;close();save();status()}else if(C.on){connect();wake()}});
 addEventListener('online',()=>{if(C.on)connect()});
-addEventListener('pagehide',()=>{try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}});
+/* Không ghi đè khi Cài đặt vừa khôi phục hoặc xóa toàn bộ dữ liệu (tlNoSave) */
+addEventListener('pagehide',()=>{if(window.tlNoSave)return;try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}});
 /* Mỗi 10 giây: kết nối lại nếu lâu không có giá, nhắc lại lệnh theo sổ chưa xác nhận, lưu vị trí nến đã xem */
 setInterval(()=>{if(!C.on||document.hidden)return;const now=Date.now();
  if((R.ws&&now-R.last>45000)||(!R.ws&&!R.rt&&!R.busy&&syms().length))connect();
@@ -3353,7 +3384,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-02.34';
+const APP_VER='2026-12-03.1';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -3374,6 +3405,1113 @@ async function check(){if(busy||Date.now()-last<30000)return;busy=true;last=Date
 check();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 addEventListener('pageshow',e=>{if(e.persisted)check()});
+})();
+</script>
+<script>
+/* ===== Ngôn ngữ (Cài đặt → Ngôn ngữ): tiếng Việt là gốc, dịch sang English (US) và 简体中文 theo từ điển TR =====
+   Code các tab vẫn viết chữ tiếng Việt; bộ dịch thay chữ đã hiện trên trang (nội dung chữ, placeholder, title, aria-label)
+   và theo dõi thay đổi (MutationObserver) để dịch chữ mới. Tiếng Việt thì tắt hẳn, không tốn gì.
+   Tìm theo thứ tự: nguyên câu → mẫu có số (mọi số thay bằng #, điền lại số theo thứ tự) → bỏ ký hiệu đầu/cuối → tách theo dòng, câu, “ · ”, “: ”, “; ”.
+   Không có trong từ điển thì giữ tiếng Việt và ghi vào tlMiss (để bổ sung từ điển). Thêm chữ mới: thêm dòng [vi, en, zh] vào TR. */
+(()=>{
+const TR=[
+["Lab mô phỏng","Simulation Lab","模拟实验室"],
+["Gộp lệnh","Merge","合并"],
+["Lọc","Screen","筛选"],
+["Giá","Prices","行情"],
+["Robot đang tắt. Bấm “Bật robot” để bắt đầu theo dõi giá.","Robot is off. Tap “Turn on robot” to start watching prices.","机器人已关闭。点击“开启机器人”开始监控价格。"],
+["▶ Bật robot","▶ Turn on robot","▶ 开启机器人"],
+["Rủi ro PP6 đang mở","Open PP6 risk","PP6 持仓风险"],
+["Vốn và giới hạn rủi ro","Capital and risk limits","资金与风险上限"],
+["Vốn tài khoản (tiền mặt)","Account capital (cash)","账户资金（现金）"],
+["Rủi ro mỗi lệnh (%)","Risk per trade (%)","每笔风险 (%)"],
+["Giới hạn tổng rủi ro đang mở (% vốn)","Total open risk limit (% of capital)","持仓总风险上限（占资金 %）"],
+["Rủi ro một lệnh = số tiền mất nếu giá chạm cắt lỗ hiện tại; cắt lỗ đã dời qua giá vào thì tính 0 (đã khóa lãi). Khối lượng mỗi lệnh = vốn × rủi ro ÷ khoảng cách cắt lỗ, tối đa bằng số vốn (spot không đòn bẩy). Tính theo giá vào của tín hiệu.","Risk of one trade = the amount lost if price hits the current stop loss; once the stop has moved past the entry price it counts as 0 (profit locked). Size per trade = capital × risk ÷ stop distance, at most the capital itself (spot, no leverage). Based on the signal's entry price.","单笔风险 = 价格触及当前止损时亏损的金额；止损已移过入场价则计为 0（已锁定利润）。每笔数量 = 资金 × 风险 ÷ 止损距离，最多等于资金（现货无杠杆）。按信号入场价计算。"],
+["Vượt giới hạn thì lời nhắc mua kèm cảnh báo, robot vẫn theo dõi lệnh. Chạy thử (12 sản phẩm H4, 6 năm, phí 0,1%): bỏ lệnh khi chạm giới hạn làm lãi giảm gần tương đương hạ rủi ro mỗi lệnh, sụt giảm gần như không bớt. Cách gọn hơn: chọn rủi ro mỗi lệnh sao cho số sản phẩm × rủi ro ≤ mức bạn chịu được nếu mọi lệnh cùng cắt lỗ.","Above the limit, the buy alert comes with a warning and the robot still tracks the trade. Backtest (12 assets H4, 6 years, 0.1% fee): skipping trades at the limit cuts profit about as much as lowering risk per trade, while drawdown barely improves. Simpler: choose a risk per trade so that number of assets × risk ≤ what you can bear if every trade hits its stop.","超过上限时，买入提醒会附带警告，机器人仍会跟踪该单。回测（12 个品种 H4，6 年，手续费 0.1%）：触及上限就放弃交易，利润下降幅度与降低每笔风险相当，回撤几乎没有减少。更简单的做法：选择每笔风险，使 品种数 × 风险 ≤ 所有单同时止损时你能承受的水平。"],
+["Lệnh cần nhắc","Alerts","提醒列表"],
+["＋ Thêm nhắc","＋ Add alert","＋ 添加提醒"],
+["Mức giá","Price level","价格水平"],
+["Mắc lưới","Grid level","网格档位"],
+["Theo sổ","From book","按账本"],
+["Nhắc theo PP6 Donchian (phương pháp có lợi thế rõ nhất khi chạy thử): phá đỉnh kênh → mua; nhắc dời cắt lỗ và nhắc thoát. Nên dùng khung H4 và bộ thông số đã tối ưu.","Alerts for PP6 Donchian (the method with the clearest edge in backtests): channel-high breakout → buy; alerts to move the stop and to exit. Use H4 and an optimized parameter set.","按 PP6 唐奇安提醒（回测中优势最明显的方法）：突破通道上沿 → 买入；提醒移动止损和离场。建议使用 H4 和已优化的参数组。"],
+["Sổ","Book","账本"],
+["Sản phẩm (mã Binance)","Asset (Binance symbol)","品种（币安代码）"],
+["Giá khởi tạo (mắc 0)","Initial price (level 0)","初始价格（第 0 档）"],
+["Khoảng cách lưới (% của giá khởi tạo)","Grid spacing (% of initial price)","网格间距（初始价格的 %）"],
+["Điều kiện","Condition","条件"],
+["Tự nhận theo giá hiện tại","Auto from current price","按当前价格自动判断"],
+["Giá lên tới hoặc cao hơn","Price rises to or above","价格涨到或高于"],
+["Giá xuống tới hoặc thấp hơn","Price falls to or below","价格跌到或低于"],
+["Khung nến","Timeframe","K线周期"],
+["Bộ thông số PP6","PP6 parameter set","PP6 参数组"],
+["Mặc định","Default","默认"],
+["Đề xuất chung H4 (chạy thử 12 sản phẩm 2018–2026)","General H4 suggestion (backtest 12 assets 2018–2026)","通用 H4 建议（回测 12 个品种 2018–2026）"],
+["Sau khi nhắc","After alert","提醒之后"],
+["Tắt nhắc này","Turn this alert off","关闭此提醒"],
+["Giữ lại, nhắc lần sau khi giá quay lại chạm mức","Keep it, alert again when price returns to the level","保留，价格再次触及时再提醒"],
+["Tùy chỉnh thông số PP6","Customize PP6 parameters","自定义 PP6 参数"],
+["Chiều giao dịch","Trade direction","交易方向"],
+["Chỉ mua (phá đỉnh kênh)","Buy only (channel-high breakout)","仅买入（突破通道上沿）"],
+["Mua và bán","Buy and sell","买入和卖出"],
+["Kênh vào (nến)","Entry channel (candles)","入场通道（K线数）"],
+["Kênh ra (nến)","Exit channel (candles)","离场通道（K线数）"],
+["Cắt lỗ (× ATR)","Stop loss (× ATR)","止损（× ATR）"],
+["Chốt lời (× R; 0 = gồng)","Take profit (× R; 0 = let it run)","止盈（× R；0 = 持有不止盈）"],
+["+ Thêm nhắc","+ Add alert","+ 添加提醒"],
+["Nhật ký lệnh PP6","PP6 trade journal","PP6 交易日志"],
+["Cách dùng, phí và xuất CSV","How to use, fees and CSV export","用法、手续费和导出 CSV"],
+["Robot ghi mỗi lệnh PP6 đã nhắc. Điền giá khớp thật để so R thực tế (sau phí) với R tín hiệu. Không vào lệnh thì bấm “Không vào lệnh”.","The robot records every PP6 trade it alerted. Enter the real fill price to compare actual R (after fees) with signal R. If you didn't take the trade, tap “Not taken”.","机器人记录每笔已提醒的 PP6 交易。填写真实成交价，以比较实际 R（扣费后）与信号 R。未入场就点“未入场”。"],
+["Phí mỗi lệnh (% giá trị, cả mua và bán)","Fee per trade (% of value, both buy and sell)","每笔手续费（占金额 %，买卖都算）"],
+["Hiện nhật ký dạng CSV để sao chép","Show journal as CSV to copy","以 CSV 显示日志以便复制"],
+["Nhật ký nhắc","Alert log","提醒记录"],
+["Xóa nhật ký","Clear log","清除记录"],
+["Tùy chọn nhắc","Alert options","提醒选项"],
+["🔔 Thử nhắc (âm thanh, Telegram)","🔔 Test alert (sound, Telegram)","🔔 测试提醒（声音、Telegram）"],
+["Phát âm thanh khi nhắc","Play sound on alert","提醒时播放声音"],
+["Giữ màn hình sáng khi robot chạy","Keep screen on while robot runs","机器人运行时保持屏幕常亮"],
+["Hiện thông báo của hệ thống (nếu máy hỗ trợ)","Show system notifications (if supported)","显示系统通知（如设备支持）"],
+["Nhắc lại lệnh theo sổ nếu chưa xác nhận","Repeat book alerts if not confirmed","账本提醒未确认时重复提醒"],
+["Không nhắc lại","Don't repeat","不重复"],
+["Sau 5 phút","After 5 minutes","5 分钟后"],
+["Robot chỉ chạy khi app đang mở. Khóa màn hình hay chuyển app thì robot tạm dừng; mở lại, robot tự nhắc bù. Muốn chạy liên tục: cắm sạc, bật “Giữ màn hình sáng”. iPhone ở chế độ im lặng thì không có tiếng.","The robot only runs while the app is open. Locking the screen or switching apps pauses it; when you come back it catches up on missed alerts. To run continuously: plug in the charger and turn on “Keep screen on”. In silent mode the iPhone makes no sound.","机器人只在应用打开时运行。锁屏或切换应用会暂停；回来后会补发错过的提醒。想持续运行：接上充电器，开启“保持屏幕常亮”。iPhone 静音模式下没有声音。"],
+["Gửi nhắc qua Telegram","Send alerts via Telegram","通过 Telegram 发送提醒"],
+["tùy chọn","optional","可选"],
+["Nhắc đến Telegram kể cả khi bạn đang dùng app khác (máy chạy robot vẫn phải mở app).","Alerts reach Telegram even while you use other apps (the device running the robot must keep the app open).","即使你在使用其他应用，提醒也会发到 Telegram（运行机器人的设备仍需打开本应用）。"],
+["Trong Telegram, mở","In Telegram, open","在 Telegram 中打开"],
+[", gõ",", type","，输入"],
+[", đặt tên, rồi sao chép mã bot (token) dán vào ô dưới.",", give it a name, then copy the bot token and paste it below.","，起个名字，然后复制机器人令牌（token）粘贴到下方。"],
+["Mở bot vừa tạo, bấm","Open the new bot, tap","打开刚创建的机器人，点击"],
+["và gửi cho bot một tin bất kỳ.","and send the bot any message.","并给机器人发送任意一条消息。"],
+["Bấm “Tìm chat ID”, rồi “Gửi thử”.","Tap “Find chat ID”, then “Send test”.","点击“查找 chat ID”，然后点“发送测试”。"],
+["Mã bot (token)","Bot token","机器人令牌（token）"],
+["Gửi mọi lần nhắc qua Telegram","Send every alert via Telegram","所有提醒都通过 Telegram 发送"],
+["Tìm chat ID","Find chat ID","查找 chat ID"],
+["Gửi thử","Send test","发送测试"],
+["Mã bot chỉ lưu trên máy này. Đừng chia sẻ mã bot.","The bot token is stored only on this device. Don't share it.","机器人令牌只保存在本设备上。请勿分享。"],
+["Cách robot hoạt động","How the robot works","机器人如何工作"],
+["Robot theo dõi giá Binance (nến 1 phút, khoảng 2 giây cập nhật) và chỉ nhắc: không đặt lệnh, không sửa sổ. Giá có thể khác sàn bạn dùng.","The robot watches Binance prices (1-minute candles, updated about every 2 seconds) and only alerts: it never places orders or edits books. Prices may differ from your exchange.","机器人监控币安价格（1 分钟K线，约每 2 秒更新），只提醒：不下单，不修改账本。价格可能与你使用的交易所不同。"],
+["Theo sổ: nhắc khi giá chạm mắc mà sổ ở Trợ lý gộp lệnh có lệnh, kèm số lượng cần đặt. Đặt xong, xác nhận khớp ở tab Trợ lý gộp lệnh.","From book: alerts when price hits a level where the Order Merge Assistant book has an order, with the quantity to place. After placing it, confirm the fill in the Order Merge Assistant tab.","按账本：价格触及档位且合并下单助手的账本在该档有单时提醒，并附上需下单的数量。下单后，在合并下单助手页确认成交。"],
+["Theo sổ, mắc lưới: giá đi tiếp qua thêm mắc thì nhắc lại với số lượng mới; chạm lại cùng mắc thì không nhắc trùng (trừ khi bật nhắc lại theo thời gian).","From book, grid level: if price moves on past more levels you get a new alert with the new quantity; touching the same level again doesn't repeat (unless timed repeat is on).","按账本、网格档位：价格继续越过更多档位时会以新数量再次提醒；再次触及同一档位不会重复提醒（除非开启定时重复）。"],
+["PP6 Donchian: mỗi nến đóng tính lại kênh; giá phá đỉnh kênh → nhắc mua (chọn “Mua và bán” thì phá đáy → nhắc bán) kèm cắt lỗ, chốt lời, khối lượng; đang có lệnh thì nhắc dời cắt lỗ và nhắc thoát. Robot giả định bạn vào lệnh khi được nhắc; không vào thì bấm “Bỏ lệnh đang theo dõi”. Nên dùng khung H4.","PP6 Donchian: the channel is recomputed at each candle close; price breaks the channel high → buy alert (with “Buy and sell”, a channel-low break → sell alert) with stop loss, take profit and size; while in a trade it alerts to move the stop and to exit. The robot assumes you entered when alerted; if not, tap “Drop tracked trade”. Use H4.","PP6 唐奇安：每根K线收盘重新计算通道；价格突破通道上沿 → 买入提醒（选“买入和卖出”时跌破下沿 → 卖出提醒），附止损、止盈和数量；持仓期间提醒移动止损和离场。机器人假定你在提醒时已入场；没入场就点“放弃跟踪该单”。建议用 H4。"],
+["Rủi ro PP6 đang mở: cộng rủi ro (theo cắt lỗ hiện tại) và vốn cần dùng của mọi lệnh PP6 robot đang theo dõi; khối lượng gợi ý theo vốn và rủi ro bạn nhập. Vượt giới hạn hoặc vượt 100% vốn thì lời nhắc mua kèm cảnh báo.","Open PP6 risk: adds up the risk (at the current stop) and capital in use of every PP6 trade the robot tracks; suggested size follows the capital and risk you enter. Above the limit or above 100% of capital, the buy alert comes with a warning.","PP6 持仓风险：汇总机器人正在跟踪的所有 PP6 单的风险（按当前止损）和占用资金；建议数量按你输入的资金和风险计算。超过上限或超过 100% 资金时，买入提醒会附带警告。"],
+["Robot tạm dừng (khóa màn hình, mất mạng) thì lúc chạy lại xem tối đa 1000 nến 1 phút để nhắc bù.","When the robot pauses (screen locked, network lost), on restart it reviews up to 1000 one-minute candles to catch up on alerts.","机器人暂停（锁屏、断网）后重新运行时，会查看最多 1000 根 1 分钟K线补发提醒。"],
+["Không tính phí, thuế. Bản trong claude.ai không tải được giá, hãy mở bản trên GitHub Pages. Không phải lời khuyên tài chính.","No fees or taxes. The claude.ai copy can't load prices; open the GitHub Pages version. Not financial advice.","不计手续费和税。claude.ai 中的版本无法加载价格，请打开 GitHub Pages 上的版本。不构成投资建议。"],
+["Chưa kết nối","Not connected","未连接"],
+["Sản phẩm","Asset","品种"],
+["＋ Mã khác…","＋ Other symbol…","＋ 其他代码…"],
+["Mở","Open","打开"],
+["So sánh sản phẩm","Compare assets","品种对比"],
+["Sản phẩm (5): BTC, ETH, BNB, XRP, SOL","Assets (5): BTC, ETH, BNB, XRP, SOL","品种（5）：BTC, ETH, BNB, XRP, SOL"],
+["Chọn hết","Select all","全选"],
+["Bỏ hết","Clear all","全不选"],
+["Vốn hóa lớn","Large cap","大市值"],
+["Nền tảng (lớp 1)","Platforms (layer 1)","公链（第一层）"],
+["Tài chính phi tập trung (DeFi)","Decentralized finance (DeFi)","去中心化金融（DeFi）"],
+["Trí tuệ nhân tạo (AI)","Artificial intelligence (AI)","人工智能（AI）"],
+["Token vàng","Gold tokens","黄金代币"],
+["Cập nhật","Update","更新"],
+["Sức mạnh xu hướng","Trend strength","趋势强度"],
+["−100 giảm mạnh nhất","−100 strongest fall","−100 下跌最强"],
+["100 tăng mạnh nhất","100 strongest rise","100 上涨最强"],
+["Cách đọc bảng","How to read the table","如何阅读此表"],
+["Số đo: độ dốc xu hướng của 50 nến gần nhất, chia cho mức dao động của sản phẩm, để so được sản phẩm dao động mạnh với sản phẩm ít dao động.","Measure: trend slope of the last 50 candles divided by the asset's volatility, so volatile and calm assets can be compared.","衡量指标：最近 50 根K线的趋势斜率除以品种的波动幅度，以便比较波动大和波动小的品种。"],
+["Mỗi cột chia cho số đo lớn nhất (theo trị tuyệt đối) của cột: xu hướng mạnh nhất cột là 100 (tăng) hoặc −100 (giảm); dương là tăng, âm là giảm, gần 0 là đi ngang.","Each column is divided by its largest absolute value: the strongest trend in the column is 100 (up) or −100 (down); positive is up, negative is down, near 0 is sideways.","每列除以该列的最大绝对值：该列最强趋势为 100（上涨）或 −100（下跌）；正为涨，负为跌，接近 0 为横盘。"],
+["Cột TB: trung bình các cột khung nến. Bấm tên cột để xếp theo cột đó; bấm một ô để xem số đo gốc. Số tương đối chỉ có nghĩa trong nhóm sản phẩm đang chọn.","AVG column: mean of the timeframe columns. Tap a column name to sort by it; tap a cell to see the raw measure. The relative numbers only make sense within the selected group of assets.","均值列：各周期列的平均值。点列名按该列排序；点单元格查看原始数值。相对数值只在所选品种组内有意义。"],
+["Nến đang chạy cũng được tính, nên số đổi theo giá. Mã niêm yết chưa đủ 50 nến ở khung lớn thì để “–”.","The running candle is included, so numbers change with price. Symbols listed with fewer than 50 candles on a higher timeframe show “–”.","正在形成的K线也计入，所以数值随价格变化。上市不足 50 根大周期K线的代码显示“–”。"],
+["Bảng chỉ để nhìn tổng quan thị trường, không phải tín hiệu giao dịch.","The table is only a market overview, not a trading signal.","此表仅用于市场概览，不是交易信号。"],
+["Tương quan","Correlation","相关性"],
+["Số nến","Candles","K线数"],
+["−1 nghịch chiều","−1 opposite","−1 反向"],
+["+1 cùng chiều","+1 same direction","+1 同向"],
+["Sổ giao dịch","Trading books","交易账本"],
+["Sổ đang dùng","Current book","当前账本"],
+["Chưa có sổ nào. Bấm “+ Sổ mới” để bắt đầu.","No books yet. Tap “+ New book” to start.","还没有账本。点“+ 新账本”开始。"],
+["+ Sổ mới","+ New book","+ 新账本"],
+["Sao lưu, nhập, xóa sổ","Back up, import, delete books","备份、导入、删除账本"],
+["Ô dưới là bản sao lưu mọi sổ: sao chép toàn bộ và cất ở nơi an toàn. Muốn khôi phục thì dán bản đã cất vào rồi bấm “Nhập”. Sổ cùng mã sẽ được thay bằng bản nhập.","The box below is a backup of every book: copy it all and keep it somewhere safe. To restore, paste the saved copy in and tap “Import”. Books with the same symbol are replaced by the imported copy.","下方文本框是所有账本的备份：全部复制并保存在安全的地方。要恢复时，把保存的内容粘贴进来再点“导入”。相同代码的账本会被导入内容替换。"],
+["Nhập từ ô trên","Import from box above","从上方文本框导入"],
+["Xóa sổ này","Delete this book","删除此账本"],
+["Tạo sổ mới","Create new book","创建新账本"],
+["Phương pháp","Method","方法"],
+["PP4: Buy grid · Mua khi hồi","PP4: Buy grid · Buy on pullback","PP4: Buy grid · 回调买入"],
+["Lưới · chỉ mua · spot","Grid · buy only · spot","网格 · 仅买入 · 现货"],
+["Giá chạm mắc chưa có lệnh thì mua 1 lệnh (lên hay xuống đều mua). Lệnh cao nhất đang lỗ thì cắt cùng các lệnh thấp nhất đang lãi sao cho tổng dương.","When price hits a level with no order, buy 1 order (up or down). If the highest order is losing, close it together with the lowest profitable orders so the total is positive.","价格触及无单的档位就买入 1 单（上涨或下跌都买）。最高的单亏损时，与最低的盈利单一起平仓，使合计为正。"],
+["Giá khởi tạo","Initial price","初始价格"],
+["Khoảng cách lưới","Grid spacing","网格间距"],
+["Số lượng mỗi lệnh","Quantity per order","每单数量"],
+["Thông số khác","More parameters","更多参数"],
+["Kiểu khoảng cách lưới","Grid spacing type","网格间距类型"],
+["% của giá khởi tạo","% of initial price","初始价格的 %"],
+["Số cố định (đơn vị giá)","Fixed amount (price units)","固定数值（价格单位）"],
+["Tối đa lệnh mở (0 = không giới hạn)","Max open orders (0 = no limit)","最多持仓单数（0 = 不限）"],
+["Bước khối lượng (lô)","Lot step","数量步长（手）"],
+["Phiên chờ hàng về","Settlement sessions","到账交易日数"],
+["Ngày bắt đầu","Start date","开始日期"],
+["Tên sổ","Book name","账本名称"],
+["Bước khối lượng: chứng khoán Việt Nam thường 100, crypto có thể 0,0001. Phiên chờ hàng về: 2 cho T+2.","Lot step: Vietnamese stocks usually 100, crypto can be 0.0001. Settlement sessions: 2 for T+2.","数量步长：越南股票通常为 100，加密货币可为 0.0001。到账交易日数：T+2 填 2。"],
+["Tạo sổ","Create book","创建账本"],
+["Hủy","Cancel","取消"],
+["Việc cần làm","To do","待办"],
+["Giá hiện tại trên sàn","Current price on exchange","交易所当前价格"],
+["Tính lệnh","Calculate orders","计算下单"],
+["Lệnh nên đặt sẵn","Orders to place in advance","建议预挂的单"],
+["Giả sử giá đi thẳng tới từng mắc và mọi lệnh trước đó đã khớp. Bạn có thể đặt sẵn lệnh giới hạn ở mắc gần nhất phía trên và phía dưới. Giá tới mắc nào thì bấm mắc đó để tính lệnh.","Assumes price goes straight to each level and every earlier order filled. You can pre-place limit orders at the nearest levels above and below. When price reaches a level, tap that level to calculate the order.","假设价格直接走到各档位且之前的单都已成交。你可以在上下最近的档位预挂限价单。价格到达哪个档位，就点该档位计算下单。"],
+["Đối chiếu sổ ảo và sàn","Reconcile virtual book and exchange","核对虚拟账本与交易所"],
+["Số lượng sàn đang hiển thị","Quantity shown on exchange","交易所显示的数量"],
+["Kiểm tra","Check","核对"],
+["Sổ lệnh ảo","Virtual order book","虚拟订单簿"],
+["Các lệnh phương pháp đang giữ. Lãi/lỗ tạm tính theo giá gần nhất và giá mắc lưới.","Orders the method is holding. P&L estimated at the latest price and the grid level prices.","方法当前持有的单。盈亏按最新价格和网格档位价格估算。"],
+["Lịch sử thao tác","Action history","操作记录"],
+["↶ Hoàn tác thao tác cuối","↶ Undo last action","↶ 撤销上一步"],
+["Xuất CSV","Export CSV","导出 CSV"],
+["Giả định chung","Common assumptions","通用假设"],
+["Dành cho sàn gộp mọi lần mua thành một vị thế. App giữ sổ lệnh ảo theo phương pháp và báo bạn cần mua hay bán bao nhiêu.","For exchanges that merge every buy into one position. The app keeps a virtual order book by method and tells you how much to buy or sell.","适用于把每次买入合并为一个仓位的交易所。应用按方法维护虚拟订单簿，并告诉你需要买入或卖出多少。"],
+["Dành cho sàn gộp mọi lần mua thành một vị thế: sổ ảo ghi theo phương pháp lệnh nào đã đóng, lệnh nào còn giữ.","For exchanges that merge every buy into one position: the virtual book records, by method, which orders are closed and which are still held.","适用于把每次买入合并为一个仓位的交易所：虚拟账本按方法记录哪些单已平仓、哪些仍持有。"],
+["Phương pháp chạy theo giá mắc lưới; giá khớp thật chỉ dùng để tính lãi theo sàn.","The method runs on grid level prices; real fill prices are only used to compute profit as on the exchange.","方法按网格档位价格运行；真实成交价仅用于按交易所口径计算盈亏。"],
+["Lệnh gợi ý = số lượng sổ ảo cần có − số lượng đã khớp, làm tròn theo bước khối lượng; phần thiếu hoặc phần lẻ bù ở lần sau.","Suggested order = quantity the virtual book should hold − quantity filled, rounded to the lot step; any shortfall or remainder is made up next time.","建议下单 = 虚拟账本应持有数量 − 已成交数量，按数量步长取整；不足或零头下次补上。"],
+["Lãi theo sàn (giá vốn trung bình) và lãi theo sổ ảo (từng lệnh ở giá mắc) khác nhau là bình thường (trượt giá, làm tròn).","Profit by exchange (average cost) and by virtual book (each order at its level price) normally differ (slippage, rounding).","按交易所（平均成本）和按虚拟账本（每单按档位价）计算的盈亏不同是正常的（滑点、取整）。"],
+["App chỉ biết những giá bạn nhập; giá đi qua nhiều mắc mà không nhập thì coi như đi thẳng.","The app only knows the prices you enter; if price crosses several levels without input, it is treated as moving straight.","应用只知道你输入的价格；价格越过多个档位而未输入，则视为直线运行。"],
+["Hàng về: cộng phiên làm việc (bỏ thứ 7, chủ nhật, chưa tính ngày lễ); phương pháp bảo bán mà hàng chưa về đủ thì app báo chờ.","Settlement: counts working sessions (skips Saturday, Sunday, holidays not included); if the method says sell before the shares have arrived, the app tells you to wait.","到账：按交易日计算（跳过周六、周日，未计节假日）；方法要求卖出但货未到齐时，应用会提示等待。"],
+["Chỉ spot (PP1, PP4, PP5). Chưa tính phí, thuế. Dữ liệu lưu trên máy này, nên sao lưu thường xuyên. Không phải lời khuyên tài chính.","Spot only (PP1, PP4, PP5). No fees or taxes. Data is stored on this device; back up often. Not financial advice.","仅限现货（PP1、PP4、PP5）。不计手续费和税。数据保存在本设备上，请经常备份。不构成投资建议。"],
+["Tìm kiếm","Scan","扫描"],
+["Tối ưu","Optimize","优化"],
+["Danh mục","Portfolio","组合"],
+["Phân tích","Analysis","分析"],
+["Sản phẩm và dữ liệu","Assets and data","品种与数据"],
+["Nguồn danh sách","List source","列表来源"],
+["Giao dịch nhiều nhất 24 giờ (Binance)","Most traded 24h (Binance)","24 小时成交最多（币安）"],
+["Danh sách tự nhập","Custom list","自定义列表"],
+["Số sản phẩm","Number of assets","品种数量"],
+["Lưới (%)","Grid (%)","网格 (%)"],
+["Mã sản phẩm theo Binance, cách nhau bằng dấu phẩy hoặc xuống dòng (tối đa 100 mã)","Binance symbols, separated by commas or new lines (up to 100)","币安代码，用逗号或换行分隔（最多 100 个）"],
+["Dữ liệu","Data","数据"],
+["Top 20 giao dịch nhiều nhất · H4 · 500 nến · lưới 1%","Top 20 most traded · H4 · 500 candles · grid 1%","成交最多前 20 · H4 · 500 根K线 · 网格 1%"],
+["▶ Bắt đầu lọc","▶ Start scan","▶ 开始筛选"],
+["Dừng","Stop","停止"],
+["Ẩn thiết lập","Hide setup","隐藏设置"],
+["Bấm “▶ Bắt đầu lọc” để chạy thử","Tap “▶ Start scan” to backtest","点击“▶ 开始筛选”回测"],
+["phương pháp trên từng sản phẩm.","methods on each asset.","种方法于每个品种。"],
+["Bộ lọc","Filters","筛选条件"],
+["Tất cả phương pháp","All methods","所有方法"],
+["Sắp xếp theo","Sort by","排序方式"],
+["Kết quả chạy thử (cao → thấp)","Backtest result (high → low)","回测结果（高 → 低）"],
+["Số lần chạm mắc mỗi nến","Level touches per candle","每根K线触及档位次数"],
+["Biến động mỗi nến","Range per candle","每根K线波动"],
+["Xu hướng yếu nhất trước","Weakest trend first","趋势最弱优先"],
+["Xu hướng mạnh nhất trước","Strongest trend first","趋势最强优先"],
+["Giao dịch 24 giờ","24h volume","24 小时成交额"],
+["Về phương pháp này","About this method","关于此方法"],
+["Lọc thêm","More filters","更多筛选"],
+["Xu hướng giá","Price trend","价格趋势"],
+["Tất cả","All","全部"],
+["Đi ngang (độ mạnh < 0,7)","Sideways (strength < 0.7)","横盘（强度 < 0.7）"],
+["Đi ngang hoặc tăng","Sideways or rising","横盘或上涨"],
+["Đang tăng (độ mạnh ≥ 0,7)","Rising (strength ≥ 0.7)","上涨（强度 ≥ 0.7）"],
+["Đang giảm (độ mạnh ≥ 0,7)","Falling (strength ≥ 0.7)","下跌（强度 ≥ 0.7）"],
+["Có xu hướng rõ, lên hoặc xuống (độ mạnh ≥ 1)","Clear trend, up or down (strength ≥ 1)","趋势明显，上涨或下跌（强度 ≥ 1）"],
+["Số lần chạm mắc tối thiểu mỗi nến","Min level touches per candle","每根K线最少触及档位次数"],
+["Giao dịch 24 giờ tối thiểu (triệu tiền mặt)","Min 24h volume (million cash)","最低 24 小时成交额（百万现金）"],
+["Sụt giảm giá tối đa không quá (%, 0 = không lọc)","Max price drawdown (%, 0 = no filter)","最大价格回撤不超过（%，0 = 不筛选）"],
+["Chỉ giữ sản phẩm có lãi khi chạy thử phương pháp đang lọc","Keep only assets profitable in the backtest of the method being filtered","只保留所筛方法回测盈利的品种"],
+["Chỉ giữ sản phẩm có lãi ở cả nửa đầu và nửa sau số nến (kết quả ổn định)","Keep only assets profitable in both the first and second half of the candles (stable result)","只保留前半段和后半段K线都盈利的品种（结果稳定）"],
+["Hiện cả sản phẩm không đạt bộ lọc (chữ mờ)","Also show assets that fail the filters (faded)","也显示未通过筛选的品种（淡色）"],
+["Bộ lọc áp dụng ngay, không cần tải lại. “Tất cả”: mỗi sản phẩm xếp theo phương pháp tốt nhất của nó. Chấm điểm như chế độ Tối ưu: vốn có hạn, phí 0,1%, có báo cháy.","Filters apply instantly, no reload needed. “All”: each asset is ranked by its best method. Scored like Optimize mode: limited capital, 0.1% fee, blow-ups reported.","筛选条件即时生效，无需重新加载。“全部”：每个品种按其最佳方法排名。评分方式与优化模式相同：资金有限、手续费 0.1%、报告爆仓。"],
+["Kết quả","Results","结果"],
+["Chạm vào một sản phẩm để xem kết quả từng phương pháp và đưa vào Lab mô phỏng.","Tap an asset to see each method's result and send it to the Simulation Lab.","点一个品种查看各方法的结果并送入模拟实验室。"],
+["Xếp hạng chỉ cho biết khoảng nến đã tải chạy ra sao, không dự báo tương lai: chạy thử PP6 trên 12 sản phẩm, thứ hạng theo 500 nến H4 gần như không giữ được ở 500 nến kế tiếp. Muốn chọn thông số để dùng thật, hãy dùng Tối ưu (6 năm, có kiểm tra 12 tháng cuối).","The ranking only shows how the loaded candles played out, not a forecast: backtesting PP6 on 12 assets, the ranking over 500 H4 candles barely held over the next 500. To choose parameters for real use, use Optimize (6 years, with a check on the last 12 months).","排名只说明已加载的K线区间表现如何，不预测未来：在 12 个品种上回测 PP6，按 500 根 H4 K线的排名在接下来 500 根几乎无法保持。要选择实盘参数，请使用优化（6 年，并检验最后 12 个月）。"],
+["Chi tiết","Details","详情"],
+["Chạy thử từng phương pháp trên cùng dữ liệu (số % tính trên vốn tài khoản; vốn có hạn, chi phí 0,1%, “cháy” = tài khoản về 0)","Each method backtested on the same data (% of account capital; limited capital, 0.1% cost, “blow-up” = account hits 0)","每种方法在同一数据上回测（% 按账户资金计；资金有限、成本 0.1%、“爆仓” = 账户归零）"],
+["Dùng mức lưới tốt nhất khi thử trong Lab hoặc tạo sổ","Use the best grid size when trying in Lab or creating a book","在实验室试用或创建账本时使用最佳网格间距"],
+["Tạo sổ ở Trợ lý gộp lệnh, điền sẵn sản phẩm, giá khởi tạo (giá gần nhất) và khoảng cách lưới. Sau đó có thể bật nhắc ở tab Robot.","Create a book in the Order Merge Assistant with the asset, initial price (latest price) and grid spacing filled in. You can then turn on alerts in the Robot tab.","在合并下单助手中创建账本，自动填入品种、初始价格（最新价）和网格间距。之后可在机器人页开启提醒。"],
+["Bấm “▶ Bắt đầu lọc” ở trên để tải nến; kết quả phân tích hiện ở đây.","Tap “▶ Start scan” above to load candles; the analysis appears here.","点击上方“▶ 开始筛选”加载K线；分析结果显示在这里。"],
+["Phân tích giá","Price analysis","价格分析"],
+["Chọn một tiêu chí để xem thứ hạng của mọi sản phẩm. Chọn một sản phẩm để xem sản phẩm đó đứng hạng mấy ở từng tiêu chí. Tính trên nến đã tải, gộp thành nến ngày theo giờ UTC.","Pick a criterion to see how every asset ranks. Pick an asset to see its rank on each criterion. Computed on the loaded candles, merged into daily candles by UTC.","选择一个指标查看所有品种的排名。选择一个品种查看它在各指标上的排名。基于已加载的K线，按 UTC 合并为日K线计算。"],
+["Tiêu chí","Criterion","指标"],
+["Số ngày N (cho biên độ N ngày và vị trí giá)","N days (for N-day range and price position)","天数 N（用于 N 日振幅和价格位置）"],
+["Tùy chọn phân tích","Analysis options","分析选项"],
+["Chiều biên độ","Range direction","振幅方向"],
+["Cả hai chiều","Both directions","双向"],
+["Chỉ chiều tăng (đáy trước, đỉnh sau)","Up only (low first, high after)","仅上涨（先低后高）"],
+["Cách tính một sóng","How a swing is measured","波段计算方式"],
+["Sóng tăng/giảm (theo ngưỡng đảo chiều)","Up/down swings (by reversal threshold)","涨跌波段（按反转阈值）"],
+["Chuỗi nến tăng/giảm liên tiếp","Runs of consecutive up/down candles","连续涨跌K线"],
+["Ngưỡng đảo chiều của sóng (%)","Swing reversal threshold (%)","波段反转阈值 (%)"],
+["Ngưỡng ngày giảm mạnh (%)","Sharp-drop day threshold (%)","大跌日阈值 (%)"],
+["Tính tương quan so với","Correlation against","相关性对比对象"],
+["Các sản phẩm còn lại trong danh sách","The other assets in the list","列表中的其他品种"],
+["Một sản phẩm cụ thể","One specific asset","指定品种"],
+["Mã sản phẩm so sánh (theo Binance)","Comparison symbol (Binance)","对比代码（币安）"],
+["Chỉ xét sản phẩm đạt bộ lọc","Only assets passing the filters","只看通过筛选的品种"],
+["Cách đọc kết quả","How to read the results","如何阅读结果"],
+["Tải nến lịch sử của nhiều sản phẩm từ Binance, chạy thử các phương pháp trên đó và xếp hạng sản phẩm hợp với phương pháp bạn chọn. Chỉ đọc giá, không giao dịch.","Loads historical candles for many assets from Binance, backtests the methods on them and ranks the assets that suit the method you choose. Reads prices only, no trading.","从币安加载多个品种的历史K线，在其上回测各方法，并对适合你所选方法的品种排名。只读取价格，不交易。"],
+["Giá lấy từ Binance, chỉ đọc. Bản trong claude.ai không tải được giá, hãy mở bản trên GitHub Pages.","Prices from Binance, read-only. The claude.ai copy can't load prices; open the GitHub Pages version.","价格来自币安，只读。claude.ai 中的版本无法加载价格，请打开 GitHub Pages 上的版本。"],
+["Bấm lọc là chạy thử mọi phương pháp trên từng sản phẩm. Ô “Phương pháp” trong Bộ lọc chỉ đổi cách xếp hạng: “Tất cả” xếp theo phương pháp tốt nhất của từng sản phẩm (kèm thứ nhì); chọn một phương pháp thì xếp theo phương pháp đó.","Scanning backtests every method on each asset. The “Method” box in Filters only changes the ranking: “All” ranks by each asset's best method (with the runner-up); pick a method to rank by that method.","筛选会在每个品种上回测所有方法。筛选条件中的“方法”只改变排名方式：“全部”按每个品种的最佳方法排名（附第二名）；选一种方法则按该方法排名。"],
+["Chạy thử = đúng phương pháp của Lab, thông số mặc định, lưới theo % giá mở đầu tiên. Chấm điểm: vốn có hạn, phí 0,1% mỗi lệnh, tài khoản về 0 là cháy (−100%); lưới tối đa 20 lệnh dùng hết vốn, hết tiền mặt thì dừng (“hết vốn”); PP6, PP7 rủi ro 2% mỗi lệnh. Số % tính trên vốn tài khoản. “Thử trong Lab” điền vốn 1.000 và số lượng mỗi lệnh; Lab không tính phí lưới nên nhỉnh hơn một chút.","Backtest = exactly the Lab's method, default parameters, grid as % of the first open price. Scoring: limited capital, 0.1% fee per trade, account at 0 is a blow-up (−100%); grids up to 20 orders use all capital, stop when cash runs out (“out of capital”); PP6, PP7 risk 2% per trade. % is of account capital. “Try in Lab” fills capital 1,000 and quantity per order; Lab doesn't charge grid fees so it is slightly higher.","回测 = 与实验室完全相同的方法、默认参数、网格按首个开盘价的 %。评分：资金有限、每笔手续费 0.1%、账户归零即爆仓（−100%）；网格最多 20 单用满资金，现金用完即停止（“资金耗尽”）；PP6、PP7 每笔风险 2%。% 按账户资金计。“在实验室试用”会填入资金 1,000 和每单数量；实验室不计网格手续费，所以略高一些。"],
+["PP2, PP3, PP6, PP7 có bán khống (CFD); còn lại là spot.","PP2, PP3, PP6, PP7 can short (CFD); the rest are spot.","PP2、PP3、PP6、PP7 可做空（差价合约）；其余为现货。"],
+["Nửa đầu / nửa sau: chạy riêng từng nửa số nến. Lãi ở cả hai nửa thì kết quả ổn định hơn.","First half / second half: each half of the candles run separately. Profit in both halves means a more stable result.","前半段 / 后半段：分别对一半K线单独运行。两半都盈利说明结果更稳定。"],
+["Lưới tốt nhất: mức lưới (trong 0.5%, 1%, 1.5%, 2%, 3%, 5% và mức bạn nhập) cho kết quả cao nhất trên chính dữ liệu đã tải, nên thường đẹp hơn thực tế.","Best grid: the grid size (among 0.5%, 1%, 1.5%, 2%, 3%, 5% and your own) with the highest result on the loaded data itself, so it usually looks better than reality.","最佳网格：在已加载数据上结果最高的网格间距（0.5%、1%、1.5%、2%、3%、5% 及你输入的值），因此通常比实际好看。"],
+["Độ mạnh xu hướng: dưới 0,7 là đi ngang, 0,7–1,5 xu hướng nhẹ, từ 1,5 xu hướng mạnh (giá đi ngẫu nhiên thường cho 0–1).","Trend strength: below 0.7 is sideways, 0.7–1.5 a mild trend, from 1.5 a strong trend (a random walk usually gives 0–1).","趋势强度：低于 0.7 为横盘，0.7–1.5 为弱趋势，1.5 以上为强趋势（随机游走通常为 0–1）。"],
+["Chạm mắc mỗi nến: số lần giá đi qua một mắc lưới chia số nến (càng cao lưới càng nhiều lần mua bán). Biến động mỗi nến: trung bình (cao − thấp) ÷ giá mở. Sụt giảm giá: mức giảm lớn nhất tính từ đỉnh trước đó.","Level touches per candle: times price crosses a grid level divided by candles (higher means more grid trades). Range per candle: average (high − low) ÷ open. Price drawdown: the largest fall from a prior peak.","每根K线触及档位：价格穿过网格档位的次数除以K线数（越高网格成交越多）。每根K线波动：平均（最高 − 最低）÷ 开盘价。价格回撤：从此前高点起的最大跌幅。"],
+["“Giao dịch nhiều nhất” lấy các mã niêm yết bằng tiền mặt (USDT), bỏ các mã tiền mặt ổn định. Giao dịch 24 giờ tính bằng triệu tiền mặt.","“Most traded” takes symbols quoted in cash (USDT), excluding stablecoins. 24h volume is in millions of cash.","“成交最多”取以现金（USDT）计价的代码，排除稳定币。24 小时成交额以百万现金计。"],
+["Phân tích: gộp nến đã tải thành nến ngày theo giờ UTC; muốn biên độ N ngày chính xác thì dữ liệu phải dài hơn N ngày (500 nến H4 ≈ 83 ngày). Tương quan: gần 1 là đi cùng nhau, gần 0 không liên quan, âm là thường đi ngược; mặc định so với các sản phẩm còn lại, đổi ở “Tùy chọn phân tích”.","Analysis: loaded candles are merged into daily candles by UTC; for an accurate N-day range the data must be longer than N days (500 H4 candles ≈ 83 days). Correlation: near 1 move together, near 0 unrelated, negative usually move opposite; by default compared with the other assets, change it in “Analysis options”.","分析：已加载的K线按 UTC 合并为日K线；要准确计算 N 日振幅，数据需长于 N 天（500 根 H4 ≈ 83 天）。相关性：接近 1 同步，接近 0 无关，负数通常反向；默认与其他品种对比，可在“分析选项”中更改。"],
+["Kết quả quá khứ không bảo đảm tương lai. Nên thử thêm khung nến, số nến, lưới khác rồi xem từng bước trong Lab.","Past results don't guarantee the future. Try other timeframes, candle counts and grids, then step through it in the Lab.","过去的结果不代表未来。可再试其他周期、K线数和网格，然后在实验室中逐步查看。"],
+["Tối ưu thông số","Parameter optimization","参数优化"],
+["Thử nhiều bộ thông số trên khoảng 6 năm giá, chọn bộ tốt và ổn định, rồi kiểm tra trên 12 tháng gần nhất.","Tries many parameter sets on about 6 years of prices, picks a good and stable one, then checks it on the last 12 months.","在约 6 年的价格上测试多组参数，选出好且稳定的一组，再在最近 12 个月上检验。"],
+["Vì sao một số phương pháp chưa tối ưu được?","Why can't some methods be optimized yet?","为什么有些方法暂时无法优化？"],
+["Áp dụng cho","Apply to","应用于"],
+["Chung · nhiều sản phẩm","General · many assets","通用 · 多个品种"],
+["Riêng · 1 sản phẩm","Specific · 1 asset","单独 · 1 个品种"],
+["Danh sách sản phẩm (mã Binance, cách nhau bằng dấu phẩy, tối đa 30)","Asset list (Binance symbols, comma separated, up to 30)","品种列表（币安代码，逗号分隔，最多 30 个）"],
+["12 sản phẩm × khung H4 và D1 · 252 bộ thông số. Ước tính trên điện thoại: khoảng 5–8 phút.","12 assets × H4 and D1 · 252 parameter sets. Estimated on a phone: about 5–8 minutes.","12 个品种 × H4 和 D1 · 252 组参数。手机上预计约 5–8 分钟。"],
+["H1 (chậm hơn)","H1 (slower)","H1（较慢）"],
+["▶ Tính bộ thông số tốt nhất","▶ Find the best parameter set","▶ 计算最佳参数组"],
+["Chọn phương pháp, cách áp dụng rồi bấm “▶ Tính”. Kết quả được lưu để xem lại.","Pick a method and how to apply it, then tap “▶ Find”. Results are saved for later.","选择方法和应用方式，然后点击“▶ 计算”。结果会保存以便查看。"],
+["Kết quả đã tính (lưu trên máy này)","Saved results (stored on this device)","已计算的结果（保存在本设备）"],
+["Cách app chọn bộ thông số","How the app picks a parameter set","应用如何选择参数组"],
+["Dữ liệu: khoảng 6 năm nến đã đóng từ Binance (cần ít nhất 2 năm). 12 tháng cuối là phần kiểm tra, không dùng khi chọn.","Data: about 6 years of closed candles from Binance (at least 2 years needed). The last 12 months are the test part, not used for picking.","数据：来自币安的约 6 年已收盘K线（至少需 2 年）。最后 12 个月为检验部分，不参与挑选。"],
+["Chung: mọi sản phẩm trong danh sách × khung H4 và D1, chọn theo trung vị các ô. Đáng tin nhất.","General: every asset in the list × H4 and D1, picked by the median of the cells. Most reliable.","通用：列表中所有品种 × H4 和 D1，按各单元格中位数挑选。最可靠。"],
+["Riêng: 1 sản phẩm · 1 khung. Dễ khớp quá mức, nên nếu đã có kết quả Chung thì chỉ chọn trong 25% bộ tốt nhất của Chung, luôn so với bộ chung và khuyên dùng bộ chung nếu bộ riêng không hơn.","Specific: 1 asset · 1 timeframe. Easy to overfit, so if a General result exists it only picks within the top 25% of General sets, always compares with the general set and recommends the general set if the specific one isn't better.","单独：1 个品种 · 1 个周期。容易过拟合，所以如果已有通用结果，只在通用结果最好的 25% 参数组中挑选，始终与通用参数组比较，若单独参数组不更好则建议使用通用参数组。"],
+["Điểm = lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%), lấy trung bình với các bộ lân cận để ưu tiên vùng ổn định.","Score = yearly profit ÷ max drawdown (at least 5%), averaged with neighbouring sets to favour a stable region.","得分 = 年化收益 ÷ 最大回撤（至少 5%），并与相邻参数组取平均，以优先稳定区域。"],
+["Giả định: phí 0,1% mỗi lệnh; PP6 chỉ mua, PP7 mua và bán (nến dữ liệu làm nến vùng), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.","Assumptions: 0.1% fee per trade; PP6 buy only, PP7 buy and sell (data candles as range candles), risk 2%. “Apply to Lab” fills in exactly these assumptions.","假设：每笔手续费 0.1%；PP6 仅买入，PP7 买入和卖出（数据K线作区间K线），风险 2%。“应用到实验室”会准确填入这些假设。"],
+["Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: tổng giá vào các lệnh đang mở vượt vốn đang có là hết vốn, dừng chu kỳ đó (thận trọng). “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.","Grids: run in 90-day cycles (a new grid each cycle) on H4 candles (grid results barely change vs H1, M15), limited capital, account at 0 is a blow-up; spot grids never exceed 100% of capital. Grids buy a fixed quantity, so the higher the price the more each order costs: when the total entry value of open orders exceeds the capital available it is out of capital and that cycle stops (conservative). “Capital used when fully loaded” = max orders × value per order ÷ capital. Lock “Accepted drawdown” to see only sets that don't blow up.","网格：在 H4 K线上按 90 天周期运行（每个周期新建网格；网格结果与 H1、M15 几乎相同），资金有限，账户归零即爆仓；现货网格不超过 100% 资金。网格买入固定数量，价格越高每单越贵：持仓单入场总值超过现有资金即资金耗尽，该周期停止（保守）。“满单时占用资金” = 最多单数 × 每单金额 ÷ 资金。锁定“可接受回撤”以只看不爆仓的参数组。"],
+["Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy hoặc Rất nhạy: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.","Confidence (4 dots): enough trades, profitable in the test part, not worse than the default set, inside a stable region. Blow-up or Very sensitive: at most 1 dot; Slightly sensitive: minus 1 dot. Low or Medium is for reference only.","可信度（4 个点）：交易足够、检验部分盈利、不差于默认参数组、处于稳定区域。爆仓或非常敏感：最多 1 个点；略敏感：减 1 个点。低或中等仅供参考。"],
+["Độ nhạy: chạy lại bộ đề xuất trên 6 tháng gần nhất với đường đi trong nến lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch nhiều là kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy”.","Sensitivity: reruns the suggested set on the last 6 months with the intra-candle path taken from smaller candles (D1 → H4, H4 → H1, H1 → M15). A big gap means a less reliable result. If you lock another set, tap “Check sensitivity”.","敏感度：用更小周期K线的K线内路径（D1 → H4、H4 → H1、H1 → M15）在最近 6 个月重新运行建议参数组。差异大说明结果不太可靠。锁定其他参数组时，点击“检查敏感度”。"],
+["Kết quả lưu trên máy (tối đa 12), quá 7 ngày nhắc tính lại; bộ đã tối ưu có ở ô “Bộ thông số” của Lab. Tối ưu luôn làm quá khứ đẹp hơn tương lai; hãy xem phần kiểm tra và độ tin cậy.","Results are stored on the device (up to 12); after 7 days you're reminded to recompute; optimized sets appear in the Lab's “Parameter set” box. Optimizing always makes the past look better than the future; check the test part and confidence.","结果保存在设备上（最多 12 个），超过 7 天会提醒重新计算；已优化的参数组会出现在实验室的“参数组”框中。优化总会让过去比未来好看；请查看检验部分和可信度。"],
+["Danh mục kết hợp","Combined portfolio","组合回测"],
+["Chạy thử PP6 Donchian (phần chính) và một phương pháp lưới (phần phụ) chung một tài khoản trên khoảng 6 năm nến H4, có phí 0,1%.","Backtests PP6 Donchian (main part) and a grid method (side part) in one shared account over about 6 years of H4 candles, with a 0.1% fee.","在约 6 年 H4 K线上，用同一个账户回测 PP6 唐奇安（主体）和一种网格方法（辅助），含 0.1% 手续费。"],
+["PP6 Donchian · rủi ro tính trên toàn bộ vốn","PP6 Donchian · risk on total capital","PP6 唐奇安 · 风险按全部资金计算"],
+["Sản phẩm (mã Binance, tối đa 20)","Assets (Binance symbols, up to 20)","品种（币安代码，最多 20 个）"],
+["Bộ thông số","Parameter set","参数组"],
+["Mặc định · 20/10/2/gồng","Default · 20/10/2/let run","默认 · 20/10/2/持有"],
+["Đề xuất chung H4 (chạy thử 12 sản phẩm 2018–2026) · 30/15/1.5/1:3","General H4 suggestion (backtest 12 assets 2018–2026) · 30/15/1.5/1:3","通用 H4 建议（回测 12 个品种 2018–2026）· 30/15/1.5/1:3"],
+["Sụt giảm Spot chấp nhận (%)","Accepted Spot drawdown (%)","可接受现货回撤 (%)"],
+["Lưới · dùng một phần vốn","Grid · uses part of capital","网格 · 使用部分资金"],
+["Sản phẩm (tối đa 10; để trống = không dùng lưới)","Assets (up to 10; empty = no grid)","品种（最多 10 个；留空 = 不用网格）"],
+["PP4 Mua khi hồi","PP4 Buy on pullback","PP4 回调买入"],
+["Vốn cho lưới (%)","Capital for grid (%)","网格资金 (%)"],
+["Tối đa lệnh","Max orders","最多单数"],
+["Dừng lưới khi lỗ (% phần vốn lưới; 0 = không dừng)","Stop grid on loss (% of grid capital; 0 = never)","网格亏损止损（网格资金 %；0 = 不止损）"],
+["▶ Chạy thử danh mục","▶ Backtest portfolio","▶ 回测组合"],
+["Chọn sản phẩm, bộ thông số và phần vốn cho lưới, rồi bấm “▶ Chạy thử danh mục”.","Pick assets, a parameter set and the grid's share of capital, then tap “▶ Backtest portfolio”.","选择品种、参数组和网格资金比例，然后点击“▶ 回测组合”。"],
+["Giả định của danh mục","Portfolio assumptions","组合假设"],
+["PP6 tính rủi ro trên toàn bộ vốn (chỉ mua, lệnh chờ ở đỉnh kênh). Lưới dùng phần vốn đã chọn, chia đều cho các sản phẩm lưới; phần còn lại là tiền mặt.","PP6 computes risk on total capital (buy only, stop order at the channel high). The grid uses the chosen share of capital, split evenly among grid assets; the rest is cash.","PP6 按全部资金计算风险（仅买入，在通道上沿挂止损买单）。网格使用所选比例的资金，平均分给各网格品种；其余为现金。"],
+["Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).","Grids run in 90-day cycles, each cycle building a new grid at the cycle's opening price; when fully loaded they use all of that asset's capital (no leverage). If losses hit the stop level everything is closed until the next cycle. Grids buy a fixed quantity, so the higher the price the more each order costs: running out of cash also stops the cycle (conservative; in practice you'd stop buying).","网格按 90 天周期运行，每个周期在周期开盘价新建网格；满单时用完该品种的全部资金（无杠杆）。亏损触及止损线则全部平仓，等待下一个周期。网格买入固定数量，价格越高每单越贵：现金用完也会停止该周期（保守；实际中是停止买入）。"],
+["Dòng “Danh mục”: lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản, mỗi sản phẩm tính rủi ro trên vốn ban đầu cộng lãi/lỗ của riêng nó (không nhân dồn giữa các sản phẩm), nên tài khoản càng lớn thì lệnh càng nhỏ so với tài khoản. Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.","“Portfolio” row: each asset's P&L adds into one account, each asset computing risk on initial capital plus its own P&L (no compounding across assets), so the bigger the account the smaller each trade relative to it. Fee 0.1% per trade (grid 0.05% per fill). About 6 years of H4 candles; assets listed later start from their listing.","“组合”行：各品种盈亏计入同一账户，每个品种按初始资金加自身盈亏计算风险（品种之间不复利），所以账户越大，每单相对越小。每笔手续费 0.1%（网格每次成交 0.05%）。约 6 年 H4 K线；较晚上市的品种从上市时开始。"],
+["“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản (trung bình · cao nhất). Trên 100% nghĩa là cần đòn bẩy.","“Capital used” = total value of open trades ÷ account (average · max). Over 100% means leverage is needed.","“占用资金” = 持仓总值 ÷ 账户（平均 · 最高）。超过 100% 表示需要杠杆。"],
+["Dòng “Spot”: chạy lại chung một tài khoản, tính khối lượng như Robot. Rủi ro mỗi lệnh tính trên tổng tài sản (mọi sản phẩm và phần lưới), giá trị một lệnh tối đa bằng tổng tài sản. Lệnh tốn hơn tiền mặt còn lại (kể cả phần lưới đang giữ) thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh.","“Spot” row: reruns everything in one shared account, sizing like the Robot. Risk per trade is on total equity (all assets and the grid part), one trade's value at most total equity. If a trade costs more than the remaining cash (including grid holdings) only the remainder is bought; under 1% the trade is skipped.","“现货”行：在同一个共享账户中重新运行，数量计算与机器人相同。每笔风险按总资产（所有品种和网格部分）计算，单笔金额最多等于总资产。单笔所需超过剩余现金（含网格持仓）时只买剩余部分；不足 1% 则放弃该单。"],
+["“Rủi ro để Spot sụt giảm ≤ …”: chạy lại dòng Spot với rủi ro mỗi lệnh 0,1%, 0,15%… tới 5%, dừng ở mức đầu tiên vượt ngưỡng và lấy mức ngay trước đó. Sụt giảm không luôn tăng đều theo rủi ro (thiếu tiền mặt làm bỏ lệnh), nên đây là mức thận trọng. Hạ rủi ro mỗi lệnh giảm sụt giảm ngang hoặc tốt hơn đặt trần giá trị một lệnh (chạy thử 2 nhóm 8 sản phẩm).","“Risk for Spot drawdown ≤ …”: reruns the Spot row with risk per trade 0.1%, 0.15%… up to 5%, stops at the first level above the threshold and takes the one before it. Drawdown doesn't always grow evenly with risk (lack of cash skips trades), so this is a conservative level. Lowering risk per trade cuts drawdown as well as or better than capping one trade's value (backtested on 2 groups of 8 assets).","“使现货回撤 ≤ … 的风险”：以每笔风险 0.1%、0.15%… 直到 5% 重新运行现货行，在首次超过阈值处停止并取前一档。回撤并不总随风险均匀增加（现金不足会放弃交易），所以这是保守值。降低每笔风险减少回撤的效果与限制单笔金额相当或更好（在 2 组各 8 个品种上回测）。"],
+["Các sản phẩm lớn hôm nay đều là sản phẩm đã sống sót; lưới mua lãi nhiều trong giai đoạn giá tăng mạnh. Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.","Today's large assets are all survivors; buy grids earned a lot during strong rallies. Past results don't guarantee the future. Not financial advice.","今天的大品种都是幸存者；买入网格在大涨阶段赚得多。过去的结果不代表未来。不构成投资建议。"],
+["Lưới · chỉ BUY · spot","Grid · BUY only · spot","网格 · 仅 BUY · 现货"],
+["Mỗi mắc giá chạm tới (lên hay xuống) mua 1 lệnh, mỗi mắc tối đa 1 lệnh. Lệnh cao nhất đang lỗ thì cắt cùng các lệnh thấp nhất đang lãi sao cho tổng dương. Không chốt lời, không cắt lỗ riêng.","Each level price reaches (up or down) buys 1 order, at most 1 order per level. If the highest order is losing, close it with the lowest profitable orders so the total is positive. No take profit, no separate stop loss.","价格触及的每个档位（上涨或下跌）买入 1 单，每档最多 1 单。最高的单亏损时，与最低的盈利单一起平仓使合计为正。不止盈，也不单独止损。"],
+["↺ Về mặc định","↺ Reset to default","↺ 恢复默认"],
+["Vốn tài khoản (0 = không giới hạn)","Account capital (0 = unlimited)","账户资金（0 = 不限）"],
+["Thông số khác (1)","More parameters (1)","更多参数（1）"],
+["Tự động","Auto","自动"],
+["Bấm tay","Manual","手动"],
+["Dữ liệu giá","Price data","价格数据"],
+["Nến Binance","Binance candles","币安K线"],
+["Tự nhập","Enter data","自行输入"],
+["Khoảng dữ liệu","Data range","数据范围"],
+["Số nến gần nhất","Latest candles","最近K线数"],
+["Theo ngày","By date","按日期"],
+["Từ ngày","From","开始日期"],
+["Đến ngày","To","结束日期"],
+["Bấm “▶ Chạy mô phỏng” là app tự tải nến rồi chạy.","Tap “▶ Run simulation” and the app loads candles and runs.","点击“▶ 运行模拟”，应用会自动加载K线并运行。"],
+["Chỉ tải dữ liệu","Load data only","仅加载数据"],
+["Dãy giá hoặc CSV","Price series or CSV","价格序列或 CSV"],
+["Hoặc tải file CSV / TXT","Or load a CSV / TXT file","或加载 CSV / TXT 文件"],
+["Cách nhập","How to enter","输入方法"],
+["Dãy giá: các số cách nhau bằng dấu phẩy, khoảng trắng hoặc xuống dòng. CSV nhận diện cột theo tên open, high, low, close, volume (khối lượng, không bắt buộc); không có tiêu đề thì 6 cột = thời gian,O,H,L,C,khối lượng, 5 cột = thời gian,O,H,L,C, 4 cột = O,H,L,C, 1–2 cột = giá đóng cửa. Nến đã tải từ Binance cũng hiện ở ô này, có thể sửa để thử kịch bản khác. PP6, PP7 cần CSV có đủ giá mở, cao, thấp, đóng.","Price series: numbers separated by commas, spaces or new lines. CSV columns are recognized by the names open, high, low, close, volume (optional); without a header, 6 columns = time,O,H,L,C,volume, 5 columns = time,O,H,L,C, 4 columns = O,H,L,C, 1–2 columns = close. Candles loaded from Binance also appear in this box and can be edited to try other scenarios. PP6, PP7 need a CSV with open, high, low and close.","价格序列：数字用逗号、空格或换行分隔。CSV 按列名 open、high、low、close、volume（成交量，可选）识别；无表头时，6 列 = 时间,O,H,L,C,成交量，5 列 = 时间,O,H,L,C，4 列 = O,H,L,C，1–2 列 = 收盘价。从币安加载的K线也显示在此框中，可修改以测试其他情景。PP6、PP7 需要包含开、高、低、收的 CSV。"],
+["Mỗi lần bấm ▲ ▼ giá đi đúng một mắc lưới, hoàn tác lùi một bước. Chỉ dùng cho lưới (PP1–PP5).","Each tap of ▲ ▼ moves price exactly one grid level; undo steps back once. Grids only (PP1–PP5).","每次点 ▲ ▼ 价格正好移动一个网格档位，撤销后退一步。仅用于网格（PP1–PP5）。"],
+["Chưa có dữ liệu","No data yet","暂无数据"],
+["Buy grid · lưới 1%","Buy grid · grid 1%","Buy grid · 网格 1%"],
+["▶ Chạy mô phỏng","▶ Run simulation","▶ 运行模拟"],
+["Chọn dữ liệu và phương pháp, rồi bấm “▶ Chạy mô phỏng”.","Pick data and a method, then tap “▶ Run simulation”.","选择数据和方法，然后点击“▶ 运行模拟”。"],
+["▶ Tiếp","▶ Play","▶ 继续"],
+["⏸ Dừng","⏸ Pause","⏸ 暂停"],
+["⏭ 1 nến","⏭ 1 candle","⏭ 1 根K线"],
+["↶ Hoàn tác","↶ Undo","↶ 撤销"],
+["▲ Lên","▲ Up","▲ 上"],
+["▼ Xuống","▼ Down","▼ 下"],
+["Tốc độ","Speed","速度"],
+["Tức thì","Instant","立即"],
+["Từng nến · vừa","Per candle · medium","逐根K线 · 中速"],
+["Từng nến · nhanh","Per candle · fast","逐根K线 · 快速"],
+["Từng nến · chậm","Per candle · slow","逐根K线 · 慢速"],
+["Tổng lãi/lỗ","Total P&L","总盈亏"],
+["＋ Lưu để so sánh","＋ Save to compare","＋ 保存以比较"],
+["Tất cả số liệu","All figures","所有数据"],
+["Thang giá và lệnh đang mở","Price ladder and open orders","价格阶梯和持仓单"],
+["Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền xanh: mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)","Price ladder: grid levels around the current price (solid red border: extra lots held · dashed red border: level that will buy when reached · green border: level that will sell when reached · green background: initial price)","价格阶梯：当前价格附近的网格档位（红色实线框：持有的加仓批次 · 红色虚线框：到达时将买入的档位 · 绿色框：到达时将卖出的档位 · 绿色背景：初始价格）"],
+["Lệnh đang mở (Constant Value Grid: lô mua thêm đang giữ)","Open orders (Constant Value Grid: extra lots held)","持仓单（Constant Value Grid：持有的加仓批次）"],
+["Biểu đồ giá và tổng tài sản","Price and equity chart","价格与总资产图"],
+["Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)","Price and grid levels (red dot: buy, green dot: sell or close)","价格和网格档位（红点：买入，绿点：卖出或平仓）"],
+["Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá)","Equity (blue) and realized profit (green)","总资产（蓝色）和已实现利润（绿色）"],
+["Nhật ký giao dịch","Trade log","交易日志"],
+["Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel)","Trade log (newest on top, showing the latest 200 rows; the CSV has everything, copy and paste into Excel)","交易日志（最新在上，显示最近 200 行；CSV 包含全部，复制后粘贴到 Excel）"],
+["Số lần giá chạm mỗi mắc lưới","Touches per grid level","每个网格档位的触及次数"],
+["Số lần giá chạm mỗi mắc lưới (Lên: giá đi lên tới mắc · Xuống: giá đi xuống tới mắc · không tính lần bắt đầu tại giá khởi tạo)","Touches per grid level (Up: price rose to the level · Down: price fell to the level · the start at the initial price is not counted)","每个网格档位的触及次数（上：价格上涨到该档 · 下：价格下跌到该档 · 不计在初始价格开始的那次）"],
+["So sánh kịch bản","Compare scenarios","情景对比"],
+["Chưa có kịch bản nào. Chạy mô phỏng rồi bấm “＋ Lưu để so sánh”.","No scenarios yet. Run a simulation, then tap “＋ Save to compare”.","还没有情景。运行模拟后点击“＋ 保存以比较”。"],
+["Giải thích các số","What the numbers mean","数字说明"],
+["“% vốn” = tổng lãi/lỗ chia vốn. Constant Value Grid lấy theo nguồn vốn; các phương pháp lưới chỉ có khi nhập “Vốn tài khoản”, nếu không sẽ không hiện.","“% capital” = total P&L divided by capital. Constant Value Grid uses its capital source; grid methods only show it when “Account capital” is entered, otherwise it is hidden.","“% 资金” = 总盈亏除以资金。Constant Value Grid 按资金来源计算；网格方法只有输入“账户资金”时才显示，否则不显示。"],
+["“Lãi / vốn chiếm dụng” = tổng lãi/lỗ chia vốn chiếm dụng tối đa, dùng để so các phương pháp với nhau. Thẻ “Chỉ giữ sản phẩm” là % thay đổi giá từ đầu đến cuối, sụt giảm tính theo % giá. Danh sách được lưu trên máy này.","“Profit / capital used” = total P&L divided by max capital used, to compare methods with each other. The “Hold only” card is the % price change from start to end, drawdown as % of price. The list is stored on this device.","“盈利 / 占用资金” = 总盈亏除以最大占用资金，用于比较各方法。“仅持有”卡片是从开始到结束的价格变化 %，回撤按价格 % 计算。列表保存在本设备上。"],
+["Xóa danh sách","Clear list","清空列表"],
+["Cách hoạt động · PP1: Buy grid","How it works · PP1: Buy grid","运作方式 · PP1: Buy grid"],
+["Spot: không đòn bẩy, không bán khống.","Spot: no leverage, no short selling.","现货：无杠杆，不做空。"],
+["Trong một nến, giá giả định đi Mở → Thấp → Cao → Đóng (nến tăng) hoặc Mở → Cao → Thấp → Đóng (nến giảm). Giá nhảy qua nhiều mắc thì xử lý lần lượt từng mắc; giá nằm giữa hai mắc thì chỉ cập nhật thả nổi.","Within a candle, price is assumed to go Open → Low → High → Close (up candle) or Open → High → Low → Close (down candle). If price jumps across several levels, each level is handled in turn; between two levels only the floating P&L updates.","在一根K线内，假定价格走势为 开 → 低 → 高 → 收（阳线）或 开 → 高 → 低 → 收（阴线）。价格跳过多个档位时逐档处理；价格位于两档之间时只更新浮动盈亏。"],
+["Phương pháp có cắt lỗ: khối lượng = số dư × % rủi ro ÷ khoảng cắt lỗ; lệnh khớp đúng mức cắt lỗ, chốt lời (giá mở nhảy qua thì khớp ở giá mở).","Methods with a stop loss: size = balance × % risk ÷ stop distance; orders fill exactly at the stop loss or take profit (if the open gaps past it, fill at the open).","有止损的方法：数量 = 余额 × 风险 % ÷ 止损距离；订单正好在止损、止盈价成交（开盘价跳空越过则按开盘价成交）。"],
+["Lab không tính phí, trượt giá (trừ ô “Chi phí” của PP6, PP7, trừ một lần khi đóng lệnh); lưới có thêm dòng “Phí ước tính”. Vốn chiếm dụng = giá vào × số lượng các lệnh đang mở. “Vốn tài khoản”: tài khoản về 0 thì báo cháy và dừng.","The Lab ignores fees and slippage (except the “Cost” box of PP6, PP7, charged once on close); grids get an extra “Estimated fee” row. Capital used = entry price × quantity of open orders. “Account capital”: if the account hits 0 it reports a blow-up and stops.","实验室不计手续费和滑点（PP6、PP7 的“成本”框除外，在平仓时扣一次）；网格额外显示“预估手续费”行。占用资金 = 持仓单的入场价 × 数量。“账户资金”：账户归零时报告爆仓并停止。"],
+["Bấm tay: mỗi lần bấm giá đi đúng một mắc lưới; hoàn tác lùi một bước. Tải giá Binance chỉ chạy ở bản trên GitHub Pages.","Manual: each tap moves price exactly one grid level; undo steps back once. Loading Binance prices only works in the GitHub Pages version.","手动：每点一次价格正好移动一个网格档位；撤销后退一步。加载币安价格只在 GitHub Pages 版本中可用。"],
+["Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.","Past results don't guarantee the future. Not financial advice.","过去的结果不代表未来。不构成投资建议。"],
+["Lệnh mua và lệnh cắt khớp đúng giá mắc. Lúc bắt đầu chưa mua.","Buy and close orders fill exactly at the level price. Nothing is bought at the start.","买单和平仓单正好按档位价成交。开始时不买入。"],
+["Cắt: lệnh cao nhất đang lỗ cùng càng ít lệnh thấp nhất (lãi nhiều nhất) càng tốt sao cho tổng dương; lặp đến khi hết cắt được.","Close: the highest losing order together with as few of the lowest orders (largest profit) as possible so the total is positive; repeat until nothing more can be closed.","平仓：最高的亏损单与尽量少的最低单（盈利最多）一起平仓，使合计为正；重复直到无法再平。"],
+["“Tối đa lệnh mở”: đủ thì ngừng mua. Rủi ro: giá giảm kéo dài thì ôm nhiều lệnh lỗ.","“Max open orders”: once reached, buying stops. Risk: a long decline leaves you holding many losing orders.","“最多持仓单数”：达到后停止买入。风险：长时间下跌会积累很多亏损单。"],
+["Chưa xác nhận: giới hạn số lệnh hoặc vốn trong phương pháp gốc.","Unconfirmed: the order or capital limit in the original method.","未确认：原方法中的单数或资金上限。"],
+["Chỉ báo","Indicators","指标"],
+["Sửa","Edit","编辑"],
+["Tài khoản","Account","账户"],
+["Ví dụ BTCUSDT","e.g. BTCUSDT","例如 BTCUSDT"],
+["Trống = giá hiện tại","Empty = current price","留空 = 当前价格"],
+["Ví dụ 123456789","e.g. 123456789","例如 123456789"],
+["Mã theo Binance, ví dụ ADAUSDT","Binance symbol, e.g. ADAUSDT","币安代码，例如 ADAUSDT"],
+["Ví dụ ETHUSDT hoặc FPT","e.g. ETHUSDT or FPT","例如 ETHUSDT 或 FPT"],
+["Để trống: tên sản phẩm · phương pháp","Empty: asset name · method","留空：品种名 · 方法"],
+["Bỏ trống = giá đầu của dữ liệu đã có","Empty = first price of the loaded data","留空 = 已有数据的第一个价格"],
+["Giữ một tab rồi kéo để đổi vị trí","Hold a tab and drag to reorder","按住标签拖动可调整位置"],
+["Tài khoản và cài đặt","Account and settings","账户与设置"],
+["Mã sản phẩm khác","Other symbol","其他代码"],
+["Khung thời gian","Timeframe","周期"],
+["Về nến hiện tại","Back to current candle","回到当前K线"],
+["Quay lại","Back","返回"],
+["Đóng","Close","关闭"],
+["Cài đặt","Settings","设置"],
+["Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.","New method selected. Tap “▶ Run simulation” to start.","已选择新方法。点击“▶ 运行模拟”开始。"],
+["Bấm “▶ Chạy mô phỏng” để bắt đầu chế độ mới.","Tap “▶ Run simulation” to start the new mode.","点击“▶ 运行模拟”开始新模式。"],
+["Cách hoạt động · PP2: Sell grid","How it works · PP2: Sell grid","运作方式 · PP2: Sell grid"],
+["Cần bán khống (CFD). Chưa tính ký quỹ, đòn bẩy, phí qua đêm.","Needs short selling (CFD). Margin, leverage and overnight fees not included.","需要做空（差价合约）。未计保证金、杠杆和隔夜费。"],
+["Cắt theo quy tắc PP1 soi gương: lệnh bán thấp nhất đang lỗ cùng các lệnh bán cao nhất đang lãi.","Closes by the mirrored PP1 rule: the lowest losing sell order with the highest profitable sell orders.","按镜像的 PP1 规则平仓：最低的亏损卖单与最高的盈利卖单一起平。"],
+["Rủi ro: giá tăng kéo dài thì ôm nhiều lệnh bán lỗ, lỗ không giới hạn. Biểu đồ: chấm xanh là mở bán, chấm đỏ là cắt (mua lại).","Risk: a long rally leaves you holding many losing sells, with unlimited loss. Chart: green dot opens a sell, red dot closes (buys back).","风险：长时间上涨会积累很多亏损卖单，亏损无上限。图表：绿点为开空，红点为平仓（买回）。"],
+["Chưa xác nhận: tên phương pháp là tên tạm.","Unconfirmed: the method name is provisional.","未确认：方法名称为暂定。"],
+["Lưới · chỉ SELL · CFD (bán khống)","Grid · SELL only · CFD (short)","网格 · 仅 SELL · 差价合约（做空）"],
+["Ngược PP1: mỗi mắc giá chạm tới bán 1 lệnh. Lệnh bán thấp nhất đang lỗ thì cắt cùng các lệnh bán cao nhất đang lãi sao cho tổng dương.","Opposite of PP1: each level price reaches sells 1 order. If the lowest sell is losing, close it with the highest profitable sells so the total is positive.","与 PP1 相反：价格触及的每个档位卖出 1 单。最低的卖单亏损时，与最高的盈利卖单一起平仓使合计为正。"],
+["Sell grid · lưới 1%","Sell grid · grid 1%","Sell grid · 网格 1%"],
+["Tối đa lệnh mở mỗi chiều (0 = không giới hạn)","Max open orders per side (0 = no limit)","每个方向最多持仓单数（0 = 不限）"],
+["Cách hoạt động · PP3: Buy + Sell grid","How it works · PP3: Buy + Sell grid","运作方式 · PP3: Buy + Sell grid"],
+["Lãi đã chốt = PP1 + PP2; mua và bán cùng mắc bù trừ nhau nên thả nổi và sụt giảm nhỏ hơn.","Realized profit = PP1 + PP2; buys and sells at the same level offset each other, so floating P&L and drawdown are smaller.","已实现利润 = PP1 + PP2；同一档位的买卖相互抵消，所以浮动盈亏和回撤更小。"],
+["Vốn chiếm dụng tính cả mua lẫn bán (chưa bù trừ). “Tối đa lệnh mở” tính cho từng chiều.","Capital used counts both buys and sells (not netted). “Max open orders” applies to each side.","占用资金同时计入买单和卖单（不抵消）。“最多持仓单数”按每个方向计算。"],
+["Lưới · BUY + SELL cùng mắc · CFD","Grid · BUY + SELL at the same level · CFD","网格 · 同档 BUY + SELL · 差价合约"],
+["PP1 và PP2 trên cùng một lưới: mỗi mắc mở 1 lệnh mua và 1 lệnh bán. Mỗi chiều cắt theo quy tắc riêng, không cắt chéo.","PP1 and PP2 on the same grid: each level opens 1 buy and 1 sell. Each side closes by its own rule, no cross-closing.","PP1 和 PP2 用同一网格：每个档位开 1 个买单和 1 个卖单。各方向按自身规则平仓，不交叉平仓。"],
+["Buy + Sell grid · lưới 1%","Buy + Sell grid · grid 1%","Buy + Sell grid · 网格 1%"],
+["Cách hoạt động · PP4: Buy grid · Mua khi hồi","How it works · PP4: Buy grid · Buy on pullback","运作方式 · PP4: Buy grid · 回调买入"],
+["Ít vốn bị kẹt khi giá giảm, để dành vốn cho sản phẩm khác (ví dụ sản phẩm đi ngược chiều); đổi lại bỏ lỡ các mắc đáy.","Less capital stuck when price falls, leaving capital for other assets (e.g. one moving the other way); in exchange it misses the bottom levels.","价格下跌时被套的资金较少，可把资金留给其他品种（例如反向走势的品种）；代价是错过底部档位。"],
+["Cắt vẫn xét ở mọi mắc, kể cả khi giá đi xuống.","Closing is still checked at every level, even when price is falling.","即使价格下跌，每个档位仍检查平仓。"],
+["Chưa xác nhận: giới hạn số lệnh hoặc vốn; việc cắt khi giá đang giảm; tên phương pháp là tên tạm.","Unconfirmed: order or capital limit; closing while price is falling; the method name is provisional.","未确认：单数或资金上限；价格下跌时的平仓；方法名称为暂定。"],
+["Lưới · chỉ BUY · spot · mua khi giá tăng","Grid · BUY only · spot · buy when price rises","网格 · 仅 BUY · 现货 · 价格上涨时买入"],
+["Như PP1 nhưng chỉ mua khi giá đi lên chạm mắc chưa có lệnh; giá giảm thì không mua. Cắt như PP1.","Like PP1 but only buys when price rises to a level with no order; no buying when price falls. Closes like PP1.","与 PP1 相同，但只在价格上涨到无单的档位时买入；价格下跌不买。平仓与 PP1 相同。"],
+["Buy grid · Mua khi hồi · lưới 1%","Buy grid · Buy on pullback · grid 1%","Buy grid · 回调买入 · 网格 1%"],
+["PP4 · Buy grid · Mua khi hồi","PP4 · Buy grid · Buy on pullback","PP4 · Buy grid · 回调买入"],
+["Nguồn vốn","Capital source","资金来源"],
+["Tỷ lệ chia cho sản phẩm (%)","Share allocated to the asset (%)","分配给品种的比例 (%)"],
+["Cách hoạt động · PP5: Constant Value Grid","How it works · PP5: Constant Value Grid","运作方式 · PP5: Constant Value Grid"],
+["Lúc đầu mua sản phẩm bằng “tỷ lệ chia” × nguồn vốn, còn lại là tiền mặt. Giá lên trên giá khởi tạo thì bán dần phần ban đầu.","At the start it buys the asset with “share” × capital source, the rest is cash. When price rises above the initial price it gradually sells the initial part.","开始时用“分配比例” × 资金来源买入品种，其余为现金。价格高于初始价格时逐步卖出初始部分。"],
+["Hết tiền mặt thì chỉ mua phần còn đủ, rồi ngừng mua đến khi bán được. Không đòn bẩy nên không cháy.","When cash runs out it only buys what it can afford, then stops buying until something sells. No leverage, so no blow-up.","现金用完时只买得起的部分，然后停止买入直到有卖出。无杠杆，所以不会爆仓。"],
+["“Lãi đã chốt” là lãi các lô đã bán; còn lại là thả nổi. Vốn chiếm dụng tối đa = nguồn vốn − tiền mặt thấp nhất.","“Realized profit” is the profit on lots sold; the rest is floating. Max capital used = capital source − lowest cash.","“已实现利润”是已卖出批次的利润；其余为浮动。最大占用资金 = 资金来源 − 最低现金。"],
+["Chưa xác nhận: không có giá trần.","Unconfirmed: no price ceiling.","未确认：没有价格上限。"],
+["Cân bằng giá trị · spot","Value balancing · spot","价值平衡 · 现货"],
+["Giữ giá trị sản phẩm cố định: giá lên một mắc thì bán phần dư, giá xuống một mắc thì mua một lô; lô đó bán khi giá hồi lên một mắc.","Keeps the asset's value constant: price up one level sells the excess, price down one level buys a lot; that lot sells when price recovers one level.","保持品种价值固定：价格上涨一档卖出多余部分，下跌一档买入一批；该批在价格回升一档时卖出。"],
+["Constant Value Grid · lưới 1%","Constant Value Grid · grid 1%","Constant Value Grid · 网格 1%"],
+["Kênh vào (số nến)","Entry channel (candles)","入场通道（K线数）"],
+["Kênh thoát (số nến)","Exit channel (candles)","离场通道（K线数）"],
+["Cắt lỗ ban đầu (× ATR 20; 0 = đáy kênh thoát)","Initial stop loss (× ATR 20; 0 = exit channel low)","初始止损（× ATR 20；0 = 离场通道下沿）"],
+["Chốt lời (× khoảng cắt lỗ; 0 = gồng theo kênh)","Take profit (× stop distance; 0 = ride the channel)","止盈（× 止损距离；0 = 沿通道持有）"],
+["Chỉ bán (phá đáy kênh)","Sell only (channel-low breakdown)","仅卖出（跌破通道下沿）"],
+["Cách vào lệnh","Entry type","入场方式"],
+["Giá chạm đỉnh kênh thì vào ngay (lệnh chờ)","Enter as soon as price touches the channel high (stop order)","价格触及通道上沿立即入场（止损挂单）"],
+["Giá đóng vượt đỉnh kênh thì vào ở nến sau","Close above the channel high, enter on the next candle","收盘突破通道上沿，下一根K线入场"],
+["Thoát sau số nến (0 = tắt)","Exit after N candles (0 = off)","N 根K线后离场（0 = 关闭）"],
+["Vốn tài khoản ban đầu","Initial account capital","初始账户资金"],
+["Rủi ro mỗi lệnh (% số dư)","Risk per trade (% of balance)","每笔风险（余额 %）"],
+["Chi phí mỗi lệnh (% giá vào)","Cost per trade (% of entry price)","每笔成本（入场价 %）"],
+["Cách hoạt động · PP6: Donchian Breakout","How it works · PP6: Donchian Breakout","运作方式 · PP6: Donchian Breakout"],
+["Chạy thử 12 sản phẩm, 2018–2026, phí 0,1%: có lợi thế rõ nhưng chỉ thắng 30–40%, lãi dồn vào ít lệnh lớn, có năm gần như không lãi. Nên dùng khung H4 và bộ “Đề xuất chung H4” (30 · 15 · 1,5 ATR · chốt 1:3).","Backtest on 12 assets, 2018–2026, 0.1% fee: a clear edge but only 30–40% winners, profit concentrated in a few big trades, some years nearly flat. Use H4 and the “General H4 suggestion” set (30 · 15 · 1.5 ATR · take profit 1:3).","在 12 个品种上回测，2018–2026，手续费 0.1%：有明显优势，但胜率仅 30–40%，利润集中在少数大单，有些年份几乎不盈利。建议用 H4 和“通用 H4 建议”参数组（30 · 15 · 1.5 ATR · 止盈 1:3）。"],
+["Kênh = đỉnh, đáy của N nến trước (không tính nến đang chạy); cần ít nhất N nến mới có tín hiệu.","Channel = high and low of the previous N candles (excluding the running candle); at least N candles are needed for a signal.","通道 = 前 N 根K线的最高、最低价（不含正在形成的K线）；至少需要 N 根K线才有信号。"],
+["Lệnh chờ: mua ngay khi giá chạm đỉnh kênh (giá mở đã vượt thì mua ở giá mở). Theo giá đóng: chờ nến đóng vượt đỉnh rồi mua ở nến sau, ít phá vỡ giả hơn nhưng giá vào xa hơn.","Stop order: buy as soon as price touches the channel high (if the open is already above, buy at the open). By close: wait for a candle to close above the high, then buy on the next candle; fewer false breakouts but a worse entry price.","止损挂单：价格触及通道上沿立即买入（开盘已高于上沿则按开盘价买）。按收盘：等K线收盘突破上沿后在下一根买入，假突破更少，但入场价更远。"],
+["Cắt lỗ chỉ dời theo hướng có lợi; hệ số ATR = 0 thì cắt lỗ ban đầu là đáy kênh thoát. Chốt lời = 0 thì gồng đến khi thủng kênh thoát.","The stop only moves in the favourable direction; ATR factor = 0 makes the initial stop the exit-channel low. Take profit = 0 rides until the exit channel breaks.","止损只朝有利方向移动；ATR 系数 = 0 时初始止损为离场通道下沿。止盈 = 0 则持有到跌破离场通道。"],
+["Mỗi chiều tối đa 1 lệnh. Chiều bán làm ngược lại (chạm đáy kênh thì bán) và cần bán khống.","At most 1 trade per side. The sell side mirrors it (touching the channel low sells) and needs short selling.","每个方向最多 1 单。卖出方向相反（触及通道下沿卖出），需要做空。"],
+["Phá kênh giá kiểu Turtle · theo xu hướng · cần dữ liệu nến","Turtle-style channel breakout · trend following · needs candle data","海龟式通道突破 · 趋势跟随 · 需要K线数据"],
+["Giá vượt đỉnh N nến trước thì mua. Cắt lỗ ban đầu cách giá vào k × ATR, sau đó dời lên theo đáy X nến gần nhất. Khối lượng sao cho chạm cắt lỗ mất 2% số dư.","Buy when price breaks above the high of the previous N candles. Initial stop k × ATR from entry, then trailed up along the low of the last X candles. Size so that hitting the stop loses 2% of the balance.","价格突破前 N 根K线最高价时买入。初始止损距入场价 k × ATR，之后沿最近 X 根K线的最低价上移。数量使触及止损时亏损余额的 2%。"],
+["PP6 cần nến (giá mở, cao, thấp, đóng): không dùng được bấm tay.","PP6 needs candles (open, high, low, close): manual mode can't be used.","PP6 需要K线（开、高、低、收）：不能使用手动模式。"],
+["Donchian Breakout · vào 20 · ra 10 nến · cắt lỗ 2×ATR · gồng theo kênh · rủi ro 2%","Donchian Breakout · entry 20 · exit 10 candles · stop 2×ATR · ride the channel · risk 2%","Donchian Breakout · 入场 20 · 离场 10 根K线 · 止损 2×ATR · 沿通道持有 · 风险 2%"],
+["Chỉ mua (nến 1 giảm, nến 2 quét đáy)","Buy only (candle 1 down, candle 2 sweeps the low)","仅买入（K线1下跌，K线2扫低点）"],
+["Chỉ bán (nến 1 tăng, nến 2 quét đỉnh)","Sell only (candle 1 up, candle 2 sweeps the high)","仅卖出（K线1上涨，K线2扫高点）"],
+["Chốt lời ở","Take profit at","止盈位置"],
+["Đầu bên kia của vùng nến 1","Other end of the candle-1 range","K线1区间的另一端"],
+["Mức 50% của vùng nến 1","50% of the candle-1 range","K线1区间的 50%"],
+["Lời/lỗ tối thiểu (0 = không lọc)","Min reward/risk (0 = no filter)","最小盈亏比（0 = 不筛选）"],
+["Lọc xu hướng EMA (số nến vùng; 0 = tắt)","EMA trend filter (range candles; 0 = off)","EMA 趋势过滤（区间K线数；0 = 关闭）"],
+["Khung nến vùng","Range timeframe","区间K线周期"],
+["Dùng chính nến dữ liệu","Use the data candles themselves","直接使用数据K线"],
+["Thoát sau số nến vùng (0 = tắt)","Exit after N range candles (0 = off)","N 根区间K线后离场（0 = 关闭）"],
+["Cách hoạt động · PP7: Candle Range Theory","How it works · PP7: Candle Range Theory","运作方式 · PP7: Candle Range Theory"],
+["⚠ Chưa có lợi thế sau phí: mọi cách thử (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ khi tính phí 0,1%. Chỉ để nghiên cứu.","⚠ No edge after fees: every variant tried (default, FVG entry, optimized set) breaks even or loses with a 0.1% fee. Research only.","⚠ 扣费后没有优势：所有尝试（默认、FVG 入场、优化参数组）在 0.1% 手续费下都持平或亏损。仅供研究。"],
+["Nến vùng mặc định H4 gộp từ dữ liệu H1 theo giờ UTC (dữ liệu đã từ H4 trở lên thì dùng chính nến dữ liệu); nên tải 2000–6000 nến H1 cho đủ EMA 200.","Range candles default to H4 built from H1 data by UTC hour (data already H4 or higher uses the data candles themselves); load 2000–6000 H1 candles for enough EMA 200.","区间K线默认为由 H1 数据按 UTC 小时合成的 H4（数据已是 H4 或更大周期则直接使用数据K线）；建议加载 2000–6000 根 H1 K线以满足 EMA 200。"],
+["Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy, đóng ra ngoài vùng, giá mở nến 3 đã qua cắt lỗ, hoặc lời/lỗ tại giá vào dưới mức tối thiểu.","Skipped when candle 2 sweeps both high and low, closes outside the range, candle 3 opens past the stop, or reward/risk at entry is below the minimum.","K线2同时扫高低点、收盘在区间外、K线3开盘已越过止损，或入场盈亏比低于最小值时跳过。"],
+["Thoát theo thời gian = 1: đóng lệnh ở cuối nến 3 nếu chưa chạm cắt lỗ hay chốt lời. Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.","Time exit = 1: close at the end of candle 3 if neither stop nor target was hit. The sell side needs short selling; for spot only choose “Buy only”.","时间离场 = 1：若未触及止损或止盈，在K线3结束时平仓。卖出方向需要做空；只做现货请选“仅买入”。"],
+["Chưa có: xác nhận ở khung nhỏ, mẫu 2 nến, lọc theo giờ trong ngày.","Not yet: lower-timeframe confirmation, 2-candle pattern, time-of-day filter.","尚未包含：小周期确认、2根K线形态、按时段过滤。"],
+["Mẫu 3 nến · quét đỉnh/đáy rồi quay lại vùng · cần dữ liệu nến","3-candle pattern · sweep high/low then back into the range · needs candle data","3根K线形态 · 扫高/低点后回到区间 · 需要K线数据"],
+["Nến 1 tăng, nến 2 quét qua đỉnh nến 1 rồi đóng lại trong vùng → bán ở giá mở nến 3 (ngược lại: nến 1 giảm, quét đáy → mua). Cắt lỗ ở râu nến 2, chốt lời ở đầu kia nến 1. Lọc: thân nến 1 ≥ 0,25 ATR, theo xu hướng EMA 200.","Candle 1 up, candle 2 sweeps above candle 1's high then closes back inside the range → sell at candle 3's open (mirror: candle 1 down, sweeps the low → buy). Stop at candle 2's wick, target at the other end of candle 1. Filters: candle 1 body ≥ 0.25 ATR, with the EMA 200 trend.","K线1上涨，K线2扫过K线1高点后收回区间内 → 在K线3开盘卖出（反之：K线1下跌、扫低点 → 买入）。止损在K线2影线，止盈在K线1另一端。过滤：K线1实体 ≥ 0.25 ATR，顺 EMA 200 趋势。"],
+["⚠ Chạy thử nhiều cách trên 12 sản phẩm: chưa có lợi thế sau phí 0,1%. Chỉ để nghiên cứu.","⚠ Backtested many ways on 12 assets: no edge after a 0.1% fee. Research only.","⚠ 在 12 个品种上多种方式回测：扣 0.1% 手续费后没有优势。仅供研究。"],
+["Candle Range Theory · vùng H4 · vào nến 3 · chốt đầu kia · lời/lỗ ≥ 1 · EMA200 · rủi ro 2%","Candle Range Theory · range H4 · enter candle 3 · target other end · R/R ≥ 1 · EMA200 · risk 2%","Candle Range Theory · 区间 H4 · K线3入场 · 止盈另一端 · 盈亏比 ≥ 1 · EMA200 · 风险 2%"],
+["Đang tải dữ liệu…","Loading data…","正在加载数据…"],
+["Đang tải BTCUSDT khung H1…","Loading BTCUSDT H1…","正在加载 BTCUSDT H1…"],
+["Đã tải BTCUSDT · 500 nến H1 · 12/11/2026 07:00 → 03/12/2026 02:00\nGiá đầu 73,528.76 → giá mới nhất 59,319.32 (-19.33%) · cao nhất 73,696.86 · thấp nhất 55,130\nNến cuối có thể chưa đóng (đang chạy).","Loaded BTCUSDT · 500 H1 candles · 12/11/2026 07:00 → 03/12/2026 02:00\nFirst price 73,528.76 → latest 59,319.32 (-19.33%) · high 73,696.86 · low 55,130\nThe last candle may not be closed yet (running).","已加载 BTCUSDT · 500 根 H1 K线 · 12/11/2026 07:00 → 03/12/2026 02:00\n首价 73,528.76 → 最新 59,319.32 (-19.33%) · 最高 73,696.86 · 最低 55,130\n最后一根K线可能尚未收盘（进行中）。"],
+["Lợi nhuận đã chốt","Realized profit","已实现利润"],
+["Thả nổi hiện tại","Current floating","当前浮动盈亏"],
+["Phí ước tính (0,1%/vòng)","Estimated fee (0.1%/round trip)","预估手续费（0.1%/来回）"],
+["Lãi/lỗ sau phí ước tính","P&L after estimated fees","扣除预估手续费后盈亏"],
+["Sụt giảm tối đa","Max drawdown","最大回撤"],
+["Lỗ thả nổi tệ nhất","Worst floating loss","最差浮亏"],
+["Lệnh mở tối đa","Max open orders","最多持仓单数"],
+["Vốn chiếm dụng tối đa","Max capital used","最大占用资金"],
+["Số lần cắt lệnh","Number of closes","平仓次数"],
+["Lãi TB mỗi lần cắt","Avg profit per close","每次平仓平均盈利"],
+["Lệnh đang mở","Open orders","持仓单"],
+["Giá 73,528.76","Price 73,528.76","价格 73,528.76"],
+["Tổng 0","Total 0","合计 0"],
+["Nến 0/500 · mắc 0 · khởi tạo 73,528.76","Candle 0/500 · level 0 · initial 73,528.76","K线 0/500 · 档位 0 · 初始 73,528.76"],
+["Chưa có lệnh nào đang mở.","No open orders.","没有持仓单。"],
+["Giá chưa chạm mắc lưới nào.","Price hasn't touched any grid level yet.","价格尚未触及任何网格档位。"],
+["Chưa có giao dịch nào.","No trades yet.","还没有交易。"],
+["đã chốt 0 · thả nổi 0","realized 0 · floating 0","已实现 0 · 浮动 0"],
+["Mắc 8","Level 8","档位 8"],
+["chưa có lệnh","no order","无单"],
+["▶ Mắc 0","▶ Level 0","▶ 档位 0"],
+["chờ mua","waiting to buy","等待买入"],
+["Đã nạp BTCUSDT · 500 nến H1 · 12/11/2026 07:00 → 03/12/2026 02:00 từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.","Loaded BTCUSDT · 500 H1 candles · 12/11/2026 07:00 → 03/12/2026 02:00 from Binance. Tap “▶ Run simulation” to run.","已从币安加载 BTCUSDT · 500 根 H1 K线 · 12/11/2026 07:00 → 03/12/2026 02:00。点击“▶ 运行模拟”开始。"],
+["BTCUSDT · H1 · 500 nến","BTCUSDT · H1 · 500 candles","BTCUSDT · H1 · 500 根K线"],
+["Sửa thiết lập","Edit setup","修改设置"],
+["Mắc","Level","档位"],
+["Giá vào","Entry price","入场价"],
+["Thả nổi","Floating","浮动"],
+["26 mắc đã chạm · tổng 569 lần chạm · nhiều nhất: mắc -19 (giá 59,558.2956) 87 lần","26 levels touched · 569 touches in total · most: level -19 (price 59,558.2956) 87 times","已触及 26 个档位 · 共 569 次触及 · 最多：档位 -19（价格 59,558.2956）87 次"],
+["Chạm","Touches","触及"],
+["Lên","Up","上"],
+["Xuống","Down","下"],
+["Bước","Step","步"],
+["Nến","Candle","K线"],
+["Hành động","Action","操作"],
+["Số lượng","Quantity","数量"],
+["Lãi chốt","Realized","已实现"],
+["Ghi chú","Note","备注"],
+["mắc -21","level -21","档位 -21"],
+["Cắt","Close","平仓"],
+["-5.42% / vốn chiếm dụng","-5.42% / capital used","-5.42% / 占用资金"],
+["18 lệnh","18 orders","18 单"],
+["43 dòng","43 rows","43 行"],
+["BUY đang giữ ·","BUY held ·","持有 BUY ·"],
+["▶ Giá hiện tại","▶ Current price","▶ 当前价格"],
+["chạm sẽ SELL","touch will SELL","触及将 SELL"],
+["SELL · mắc -18","SELL · level -18","SELL · 档位 -18"],
+["Đang mở","Open","持仓中"],
+["Cắt SELL","Close SELL","平 SELL"],
+["Lệnh BUY đang mở","Open BUY orders","BUY 持仓单"],
+["Lệnh SELL đang mở","Open SELL orders","SELL 持仓单"],
+["Vị thế ròng (số lượng)","Net position (quantity)","净头寸（数量）"],
+["chạm sẽ BUY + SELL","touch will BUY + SELL","触及将 BUY + SELL"],
+["BUY · mắc -4","BUY · level -4","BUY · 档位 -4"],
+["Cắt BUY","Close BUY","平 BUY"],
+["Lô mua thêm đang giữ tối đa","Max extra lots held","最多持有加仓批次"],
+["Số lần bán","Number of sells","卖出次数"],
+["Lãi TB mỗi lần bán","Avg profit per sell","每次卖出平均盈利"],
+["Lô mua thêm đang giữ","Extra lots held","持有的加仓批次"],
+["Số lượng ban đầu (mua ở giá khởi tạo)","Initial quantity (bought at initial price)","初始数量（按初始价格买入）"],
+["Số lượng đang giữ","Quantity held","持有数量"],
+["· Phần ban đầu còn giữ","· Initial part still held","· 仍持有的初始部分"],
+["· Phần mua thêm đang giữ","· Extra lots held","· 持有的加仓部分"],
+["Tiền mặt","Cash","现金"],
+["Giá trị sản phẩm","Asset value","品种价值"],
+["Tổng nguồn vốn","Total capital","总资金"],
+["chạm đây sẽ bán 8.24 SL (lô mua ở 73,528.76) · lãi +","touching here sells 8.24 qty (lot bought at 73,528.76) · profit +","触及此处将卖出 8.24 数量（在 73,528.76 买入的批次）· 盈利 +"],
+["mua 952.01 SL ở giá này","buy 952.01 qty at this price","在此价格买入 952.01 数量"],
+["chạm đây sẽ mua 9.62 SL · chi 700,000","touching here buys 9.62 qty · spend 700,000","触及此处将买入 9.62 数量 · 花费 700,000"],
+["Bán","Sell","卖出"],
+["lô mắc -20","lot at level -20","档位 -20 批次"],
+["-14.32% vốn","-14.32% capital","-14.32% 资金"],
+["đã mua ở đây · 9.62 SL · lãi/lỗ","bought here · 9.62 qty · P&L","在此买入 · 9.62 数量 · 盈亏"],
+["Số dư tài khoản","Account balance","账户余额"],
+["Tín hiệu","Signal","信号"],
+["Bỏ qua tín hiệu","Signal skipped","跳过信号"],
+["Đóng do hết thời gian","Closed on time limit","到时平仓"],
+["tắt","off","关闭"],
+["Lệnh đã đóng (thắng / thua)","Closed trades (win / loss)","已平仓交易（盈 / 亏）"],
+["Tỷ lệ thắng","Win rate","胜率"],
+["Lãi TB lệnh thắng / lỗ TB lệnh thua","Avg win / avg loss","平均盈利 / 平均亏损"],
+["Lệnh lãi lớn nhất (bội số rủi ro)","Largest win (risk multiple)","最大盈利（风险倍数）"],
+["Hệ số lợi nhuận (lãi ÷ lỗ)","Profit factor (profit ÷ loss)","盈利因子（盈利 ÷ 亏损）"],
+["Lãi/lỗ theo % vốn ban đầu","P&L as % of initial capital","盈亏占初始资金 %"],
+["Kênh vào hiện tại (đáy – đỉnh 20 nến)","Current entry channel (low – high of 20 candles)","当前入场通道（20 根K线 低 – 高）"],
+["Kênh thoát hiện tại (đáy – đỉnh 10 nến)","Current exit channel (low – high of 10 candles)","当前离场通道（10 根K线 低 – 高）"],
+["0 lệnh đang mở","0 open trades","0 个持仓"],
+["0.22 lần","0.22 times","0.22 次"],
+["Nến 500/500 · giá đầu 73,528.76","Candle 500/500 · first price 73,528.76","K线 500/500 · 首价 73,528.76"],
+["Thoát theo kênh BUY","Exit by channel BUY","按通道离场 BUY"],
+["Cắt lỗ BUY","Stop loss BUY","止损 BUY"],
+["Đỉnh kênh","Channel high","通道上沿"],
+["giá chạm mức này thì mua","price touching this level buys","价格触及此水平即买入"],
+["Đáy kênh","Channel low","通道下沿"],
+["Nến vùng","Range candles","区间K线"],
+["H4 gộp từ nến dữ liệu theo giờ UTC · 126 nến","H4 built from data candles by UTC hour · 126 candles","由数据K线按 UTC 小时合成 H4 · 126 根K线"],
+["Lọc EMA 200","EMA 200 filter","EMA 200 过滤"],
+["chưa đủ 200 nến vùng để tính EMA nên chưa có tín hiệu. Hãy tải thêm dữ liệu.","not enough range candles (200) for the EMA yet, so no signal. Load more data.","区间K线不足 200 根，无法计算 EMA，暂无信号。请加载更多数据。"],
+["Mẫu CRT (mua / bán)","CRT patterns (buy / sell)","CRT 形态（买 / 卖）"],
+["Bị loại vì thân nến 1 nhỏ (< 0.25 × ATR)","Rejected: small candle-1 body (< 0.25 × ATR)","被排除：K线1实体过小（< 0.25 × ATR）"],
+["Bị lọc xu hướng EMA","Filtered by EMA trend","被 EMA 趋势过滤"],
+["Bị loại vì màu nến 1 ngược chiều cú quét","Rejected: candle 1 colour against the sweep","被排除：K线1颜色与扫单方向相反"],
+["Nến quét cả đỉnh lẫn đáy (bỏ qua)","Candle swept both high and low (skipped)","K线同时扫高点和低点（跳过）"],
+["Bỏ qua khi vào lệnh","Skipped at entry","入场时跳过"],
+["Chưa có lệnh nào: lọc EMA200 vùng H4 cần hơn 800 nến dữ liệu mới bắt đầu (đang có 500). Tăng số nến hoặc đặt EMA = 0 để tắt.","No trades: the H4-range EMA200 filter needs more than 800 data candles to start (have 500). Increase candles or set EMA = 0 to turn it off.","没有交易：H4 区间的 EMA200 过滤需要超过 800 根数据K线才开始（当前 500）。增加K线数量或将 EMA 设为 0 关闭。"],
+["Đỉnh vùng","Range high","区间高点"],
+["50% vùng","50% of range","区间 50%"],
+["Đáy vùng","Range low","区间低点"],
+["nến giảm: quét xuống rồi đóng trên mức này → mua","down candle: sweeps below then closes above this level → buy","阴线：向下扫后收于此水平之上 → 买入"],
+["Hồ sơ trên máy này · không cần đăng nhập","Profile on this device · no sign-in needed","本设备上的资料 · 无需登录"],
+["Tài khoản giao dịch","Trading account","交易账户"],
+["Vốn tài khoản","Account capital","账户资金"],
+["Rủi ro mỗi lệnh","Risk per trade","每笔风险"],
+["Giới hạn rủi ro đang mở","Open risk limit","持仓风险上限"],
+["Lệnh PP6 đang theo dõi","PP6 trades tracked","跟踪中的 PP6 交易"],
+["Nhắc ở Robot","Robot alerts","机器人提醒"],
+["Sổ gộp lệnh","Order books","合并下单账本"],
+["Kết quả tối ưu đã lưu","Saved optimizations","已保存的优化结果"],
+["Sửa vốn và rủi ro (Robot)","Edit capital and risk (Robot)","修改资金和风险（机器人）"],
+["Ứng dụng","App","应用"],
+["Phiên bản","Version","版本"],
+["Nguồn giá","Price source","价格来源"],
+["Binance · chỉ đọc","Binance · read-only","币安 · 只读"],
+["Dữ liệu trên máy","Data on device","本机数据"],
+["Trading Lab chỉ mô phỏng, phân tích và nhắc lệnh; không đặt lệnh, không giữ tiền. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Không phải lời khuyên tài chính.","Trading Lab only simulates, analyzes and sends alerts; it never places orders or holds money. Data is stored only in the browser on this device. Not financial advice.","Trading Lab 只做模拟、分析和提醒；不下单，也不保管资金。数据只保存在本设备的浏览器中。不构成投资建议。"],
+["Giao diện","Appearance","外观"],
+["Chủ đề","Theme","主题"],
+["Tối","Dark","深色"],
+["Sáng","Light","浅色"],
+["Theo máy","System","跟随系统"],
+["Màu nhấn","Accent color","强调色"],
+["Màu 1","Color 1","颜色 1"],
+["Ngôn ngữ","Language","语言"],
+["Đổi ngôn ngữ đổi cả cách viết số (1.234,5 hoặc 1,234.5). Lời nhắc gửi qua Telegram, tên sản phẩm và mã giữ nguyên.","Changing the language also changes number format (1.234,5 or 1,234.5). Telegram alerts, asset names and symbols stay unchanged.","切换语言也会改变数字格式（1.234,5 或 1,234.5）。通过 Telegram 发送的提醒、品种名称和代码保持不变。"],
+["Tên hiển thị","Display name","显示名称"],
+["Tab khi mở app","Tab on launch","启动时的页面"],
+["Tab dùng gần nhất","Last used tab","上次使用的页面"],
+["Trợ lý gộp lệnh","Order Merge Assistant","合并下单助手"],
+["Lọc & tối ưu","Screen & Optimize","筛选与优化"],
+["Giá trực tuyến","Live Prices","实时行情"],
+["Robot nhắc lệnh","Alert Robot","提醒机器人"],
+["Chưa đặt","Not set","未设置"],
+["Dung lượng","Storage used","占用空间"],
+["Sao lưu toàn bộ (tải file)","Back up everything (download file)","全部备份（下载文件）"],
+["Khôi phục từ file sao lưu","Restore from backup file","从备份文件恢复"],
+["Xóa toàn bộ dữ liệu","Delete all data","删除全部数据"],
+["Sao lưu gồm mọi sổ, nhắc, nhật ký, kết quả tối ưu và cài đặt. Khôi phục sẽ thay dữ liệu hiện có rồi tải lại app.","The backup includes every book, alert, log, optimization result and setting. Restoring replaces current data and reloads the app.","备份包含所有账本、提醒、日志、优化结果和设置。恢复会替换现有数据并重新加载应用。"],
+["Giới thiệu","About","关于"],
+["Kiểm tra cập nhật","Check for updates","检查更新"],
+["Chưa có sổ nào.","No books yet.","还没有账本。"],
+["Giá hiện tại 59,343.67","Current price 59,343.67","当前价格 59,343.67"],
+["Mỗi mắc tối đa 1 lệnh. Lúc bắt đầu tại giá khởi tạo chưa mua.","At most 1 order per level. Nothing is bought at the start at the initial price.","每档最多 1 单。在初始价格开始时不买入。"],
+["Cắt: lệnh cao nhất đang lỗ thì cắt cùng ít lệnh thấp nhất đang lãi nhất sao cho tổng dương, lặp đến khi hết cắt được. Không chốt lời riêng, không cắt lỗ.","Close: if the highest order is losing, close it with as few of the most profitable lowest orders as possible so the total is positive, repeating until nothing more can be closed. No separate take profit, no stop loss.","平仓：最高的单亏损时，与尽量少的、盈利最多的最低单一起平仓，使合计为正，重复直到无法再平。不单独止盈，也不止损。"],
+["Sổ ảo khớp với thực tế. Chờ giá chạm mắc kế tiếp, rồi nhập giá và bấm “Tính lệnh” (hoặc bấm mắc đó ở phần Lệnh nên đặt sẵn).","The virtual book matches reality. Wait for price to hit the next level, then enter the price and tap “Calculate orders” (or tap that level under Orders to place in advance).","虚拟账本与实际一致。等价格触及下一个档位，再输入价格并点“计算下单”（或在“建议预挂的单”中点该档位）。"],
+["▶ Giá gần nhất","▶ Latest price","▶ 最新价格"],
+["Giá gần nhất","Latest price","最新价格"],
+["59,343.67 · mắc 0","59,343.67 · level 0","59,343.67 · 档位 0"],
+["Số lượng theo sổ ảo","Quantity per virtual book","虚拟账本数量"],
+["Số lượng thực tế (đã khớp)","Actual quantity (filled)","实际数量（已成交）"],
+["Chênh lệch (sổ − thực tế)","Difference (book − actual)","差额（账本 − 实际）"],
+["Bán được ngay","Sellable now","可立即卖出"],
+["Đang chờ về","Awaiting settlement","等待到账"],
+["Giá vốn TB (như sàn)","Avg cost (as exchange)","平均成本（按交易所）"],
+["Lãi đã chốt theo sàn","Realized profit (exchange)","已实现利润（按交易所）"],
+["Thả nổi theo sàn","Floating (exchange)","浮动盈亏（按交易所）"],
+["Lãi đã chốt theo sổ ảo","Realized profit (virtual book)","已实现利润（按虚拟账本）"],
+["Thả nổi theo sổ ảo","Floating (virtual book)","浮动盈亏（按虚拟账本）"],
+["Số lần cắt","Number of closes","平仓次数"],
+["Chưa có lệnh nào đang giữ.","No orders held yet.","还没有持仓单。"],
+["Chưa có thao tác nào.","No actions yet.","还没有操作。"],
+["Giá khởi tạo 59,343.67 · lưới 593.4367 (1%) · mỗi lệnh 100 · bước khối lượng 1 · hàng về T+0","Initial price 59,343.67 · grid 593.4367 (1%) · per order 100 · lot step 1 · settlement T+0","初始价格 59,343.67 · 网格 593.4367 (1%) · 每单 100 · 数量步长 1 · 到账 T+0"],
+["Giả định · PP1: Buy grid","Assumptions · PP1: Buy grid","假设 · PP1: Buy grid"],
+["Giá 57,563 · theo phương pháp, sổ ảo sẽ:","Price 57,563 · following the method, the virtual book will:","价格 57,563 · 按方法，虚拟账本将："],
+["Mắc -1 · giá 58,750.2333:","Level -1 · price 58,750.2333:","档位 -1 · 价格 58,750.2333："],
+["100 · mua lệnh mắc -1","100 · buy order at level -1","100 · 在档位 -1 买入"],
+["MUA 300 · giá tham khảo 57,563.3599","BUY 300 · reference price 57,563.3599","买入 300 · 参考价 57,563.3599"],
+["Sàn gộp lệnh nên chỉ cần đặt một lệnh với số lượng ròng ở trên. Khớp xong nhập số lượng và giá khớp thật.","The exchange merges orders, so you only need to place one order with the net quantity above. Once filled, enter the actual quantity and fill price.","交易所会合并订单，所以只需按上面的净数量下一单。成交后输入实际数量和成交价。"],
+["Số lượng đã khớp (mua)","Quantity filled (buy)","已成交数量（买入）"],
+["Giá khớp trung bình","Average fill price","平均成交价"],
+["Ngày khớp","Fill date","成交日期"],
+["Xác nhận đã khớp","Confirm filled","确认已成交"],
+["Để sau","Later","稍后"],
+["Đã ghi mua 300 giá 57,563.3599.","Recorded buy 300 at 57,563.3599.","已记录买入 300，价格 57,563.3599。"],
+["Giá mắc","Level price","档位价格"],
+["Giá khớp","Fill price","成交价"],
+["Ngày mua","Buy date","买入日期"],
+["Hàng về","Settles","到账"],
+["Lãi/lỗ","P&L","盈亏"],
+["đã về","settled","已到账"],
+["Ngày","Date","日期"],
+["Sổ ảo","Virtual book","虚拟账本"],
+["Lệnh trên sàn","Exchange order","交易所下单"],
+["Mua mắc -1; Mua mắc -2; Mua mắc -3","Buy level -1; Buy level -2; Buy level -3","买入档位 -1；买入档位 -2；买入档位 -3"],
+["Chưa có nhắc nào. Thêm nhắc ở bên dưới.","No alerts yet. Add one below.","还没有提醒。在下方添加。"],
+["Chưa có lần nhắc nào.","No alerts sent yet.","还没有发出过提醒。"],
+["Đang tắt","Off","已关闭"],
+["Nhắc khi giá lên tới hoặc xuống tới mức bạn chọn.","Alerts when price rises to or falls to the level you choose.","价格涨到或跌到你选择的水平时提醒。"],
+["Nhắc mỗi khi giá chạm một mắc lưới mới, không cần sổ.","Alerts each time price touches a new grid level, no book needed.","每次价格触及新的网格档位时提醒，无需账本。"],
+["Nhắc khi phương pháp của sổ cần mua, bán hoặc cắt, kèm số lượng đặt trên sàn.","Alerts when the book's method needs to buy, sell or close, with the quantity to place on the exchange.","账本的方法需要买入、卖出或平仓时提醒，并附上在交易所下单的数量。"],
+["Tổng rủi ro","Total risk","总风险"],
+["Số tiền có thể mất","Amount at risk","可能亏损的金额"],
+["Vốn cần dùng","Capital needed","所需资金"],
+["Chưa có lệnh PP6 nào đang theo dõi.","No PP6 trades being tracked.","没有正在跟踪的 PP6 交易。"],
+["Kênh vào 30 · ra 15 nến · cắt lỗ 1.5 × ATR · chốt 1:3 · chỉ mua","Entry channel 30 · exit 15 candles · stop 1.5 × ATR · target 1:3 · buy only","入场通道 30 · 离场 15 根K线 · 止损 1.5 × ATR · 止盈 1:3 · 仅买入"],
+["Chưa có giá · nến H4 đang chạy đóng lúc 03/12 04:00","No price yet · running H4 candle closes at 03/12 04:00","暂无价格 · 当前 H4 K线收盘于 03/12 04:00"],
+["Đang chờ tính kênh…","Waiting to compute the channel…","正在等待计算通道…"],
+["Chưa có lệnh: giá chạm đỉnh kênh sẽ nhắc mua.","No trade: touching the channel high triggers a buy alert.","暂无交易：价格触及通道上沿将提醒买入。"],
+["Tạm tắt","Pause","暂停"],
+["Xóa","Delete","删除"],
+["Lệnh đã đóng","Closed trades","已平仓交易"],
+["Thắng (thực tế)","Wins (actual)","盈利（实际）"],
+["R TB theo tín hiệu","Avg signal R","信号平均 R"],
+["R TB thực tế sau phí","Avg actual R after fees","扣费后实际平均 R"],
+["Tổng R thực tế","Total actual R","实际总 R"],
+["Trượt giá + phí TB","Avg slippage + fees","平均滑点 + 手续费"],
+["Mới có 0/20 lệnh có giá khớp: chưa đủ để kết luận. Chạy thử PP6 (H4, 12 sản phẩm, 2018–2026, sau phí 0,1%): khoảng +0,3R mỗi lệnh, thắng khoảng 35%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.","Only 0/20 trades have fill prices: not enough to conclude. PP6 backtest (H4, 12 assets, 2018–2026, after 0.1% fee): about +0.3R per trade, about 35% winners, profit concentrated in a few big trades, so many trades are needed to compare.","仅 0/20 笔交易有成交价：不足以下结论。PP6 回测（H4，12 个品种，2018–2026，扣 0.1% 手续费后）：每笔约 +0.3R，胜率约 35%，利润集中在少数大单，因此需要较多交易才能比较。"],
+["Chưa có lệnh nào. Robot tạo dòng ở đây mỗi lần nhắc vào lệnh PP6.","No trades yet. The robot adds a row here each time it alerts a PP6 entry.","还没有交易。机器人每次提醒 PP6 入场时会在这里添加一行。"],
+["Đã thêm nhắc. Bấm “▶ Bật robot” ở đầu tab để bắt đầu theo dõi.","Alert added. Tap “▶ Turn on robot” at the top of the tab to start watching.","已添加提醒。点击本页顶部的“▶ 开启机器人”开始监控。"],
+["Đang kết nối giá…","Connecting to prices…","正在连接行情…"],
+["Đang chạy","Running","运行中"],
+["■ Tắt robot","■ Turn off robot","■ 关闭机器人"],
+["Mất kết nối giá, đang kết nối lại…","Price connection lost, reconnecting…","行情连接中断，正在重连…"],
+["Giá hiện tại","Current price","当前价格"],
+["· nến H4 đang chạy đóng lúc 03/12 04:00","· running H4 candle closes at 03/12 04:00","· 当前 H4 K线收盘于 03/12 04:00"],
+["Đỉnh kênh 61,500 (+3.63%)","Channel high 61,500 (+3.63%)","通道上沿 61,500 (+3.63%)"],
+["🔔 Thử nhắc","🔔 Test alert","🔔 测试提醒"],
+["Robot nhắc lệnh đang hoạt động. Nếu bạn nghe tiếng chuông thì robot đã sẵn sàng.","The alert robot is working. If you heard the chime, the robot is ready.","提醒机器人正在运行。如果你听到提示音，说明机器人已就绪。"],
+["Đã xem","Seen","已读"],
+["Thử nhắc","Test alert","测试提醒"],
+["Đang tải 500 nến H1 của 5 sản phẩm…","Loading 500 H1 candles for 5 assets…","正在加载 5 个品种的 500 根 H1 K线…"],
+["Đang tải nến của 5 sản phẩm × 4 khung…","Loading candles for 5 assets × 4 timeframes…","正在加载 5 个品种 × 4 个周期的K线…"],
+["trong 24 giờ","in 24 hours","24 小时内"],
+["24 giờ · cao 60,751.05 · thấp 58,800","24h · high 60,751.05 · low 58,800","24 小时 · 最高 60,751.05 · 最低 58,800"],
+["Mất kết nối, đang kết nối lại…","Connection lost, reconnecting…","连接中断，正在重连…"],
+["Tất cả PP · H4","All methods · H4","全部方法 · H4"],
+["Tối ưu · PP6 · Chung","Optimize · PP6 · General","优化 · PP6 · 通用"],
+["Phân tích · H4","Analysis · H4","分析 · H4"],
+["Tự nhập 13 mã · H4 · 500 nến · lưới 1%","Custom 13 symbols · H4 · 500 candles · grid 1%","自定义 13 个代码 · H4 · 500 根K线 · 网格 1%"],
+["Đang lấy danh sách sản phẩm…","Fetching the asset list…","正在获取品种列表…"],
+["Đang tải và chạy thử 1/3 · ETHUSDT…","Loading and backtesting 1/3 · ETHUSDT…","正在加载并回测 1/3 · ETHUSDT…"],
+["đã tải","loaded","已加载"],
+["đạt bộ lọc","pass filters","通过筛选"],
+["có phương pháp lãi","with a profitable method","有盈利方法"],
+["Giảm mạnh","Strong fall","大幅下跌"],
+["Thứ nhì: PP2 -6.7%","Runner-up: PP2 -6.7%","第二：PP2 -6.7%"],
+["Nửa đầu","First half","前半段"],
+["· nửa sau","· second half","· 后半段"],
+["Lưới tốt nhất 5% (-2.2%)","Best grid 5% (-2.2%)","最佳网格 5% (-2.2%)"],
+["Giá -32.56%","Price -32.56%","价格 -32.56%"],
+["Chạm mắc 2.24/nến","Touches 2.24/candle","触及 2.24/根K线"],
+["Biến động 1.67%","Range 1.67%","波动 1.67%"],
+["Sụt giảm 45.2%","Drawdown 45.2%","回撤 45.2%"],
+["Biên độ 20 ngày thường gặp","Typical 20-day range","常见 20 日振幅"],
+["Biên độ trong ngày trung bình","Average intraday range","平均日内振幅"],
+["Tăng trưởng giá trung bình mỗi ngày","Average daily price growth","平均每日价格增长"],
+["Tăng đều nhất","Most steady rise","上涨最平稳"],
+["Sóng tăng mạnh hơn sóng giảm","Up swings stronger than down swings","上涨波段强于下跌波段"],
+["Sụt giảm tối đa thấp nhất","Lowest max drawdown","最大回撤最低"],
+["Ít ngày giảm mạnh nhất","Fewest sharp-drop days","大跌日最少"],
+["Ít đi cùng các sản phẩm khác nhất","Least correlated with other assets","与其他品种相关性最低"],
+["Giá đang gần đáy 20 ngày nhất","Price closest to its 20-day low","价格最接近 20 日低点"],
+["Chưa chọn","None selected","未选择"],
+["Phân tích 1 sản phẩm · 85 ngày dữ liệu (10/09/2026 → 03/12/2026) từ nến H4.","Analysis of 1 asset · 85 days of data (10/09/2026 → 03/12/2026) from H4 candles.","分析 1 个品种 · 85 天数据（10/09/2026 → 03/12/2026），来自 H4 K线。"],
+["Dao động","Volatility","波动"],
+["Trung vị của biên độ (giá cao nhất − giá thấp nhất) ÷ giá thấp nhất, tính trên mọi khung 20 ngày liên tiếp. Kèm biên độ lớn nhất từng gặp.","Median of the range (highest − lowest price) ÷ lowest price over every 20-day window. With the largest range seen.","每个连续 20 天窗口的振幅（最高价 − 最低价）÷ 最低价的中位数。附历史最大振幅。"],
+["lớn nhất 59.3% trong 18 ngày (đỉnh trước, đáy sau) · đỉnh 04/11/2026 → đáy 21/11/2026","largest 59.3% in 18 days (high first, low after) · high 04/11/2026 → low 21/11/2026","最大 59.3%，历时 18 天（先高后低）· 高点 04/11/2026 → 低点 21/11/2026"],
+["Đang tải và chạy thử 2/3 · SOLUSDT…","Loading and backtesting 2/3 · SOLUSDT…","正在加载并回测 2/3 · SOLUSDT…"],
+["Giảm nhẹ","Mild fall","小幅下跌"],
+["Đang tải và chạy thử 3/3 · BTCUSDT…","Loading and backtesting 3/3 · BTCUSDT…","正在加载并回测 3/3 · BTCUSDT…"],
+["Đã lọc 3/3 sản phẩm · khung H4 · 500 nến · lưới 1%.","Scanned 3/3 assets · H4 timeframe · 500 candles · grid 1%.","已筛选 3/3 个品种 · H4 周期 · 500 根K线 · 网格 1%。"],
+["Sản phẩm hợp:","Suitable assets:","适合的品种："],
+["Sản phẩm đi ngang, dao động nhiều quanh một vùng. Kém khi giá giảm kéo dài.","Sideways assets that swing a lot around one zone. Poor in long declines.","横盘、在某一区域内大幅波动的品种。长时间下跌时表现差。"],
+["PP1 tốt nhất","PP1 best","PP1 最佳"],
+["Không có sản phẩm nào đạt bộ lọc. Hãy nới bộ lọc hoặc bật “Hiện cả sản phẩm không đạt bộ lọc”.","No assets pass the filters. Loosen them or turn on “Also show assets that fail the filters”.","没有品种通过筛选。请放宽条件或开启“也显示未通过筛选的品种”。"],
+["Sản phẩm đi ngang hoặc đang giảm. Kém khi giá tăng kéo dài.","Sideways or falling assets. Poor in long rallies.","横盘或下跌的品种。长时间上涨时表现差。"],
+["Sản phẩm đi ngang, chạm mắc nhiều theo cả hai chiều.","Sideways assets that touch levels often in both directions.","横盘、双向频繁触及档位的品种。"],
+["Sản phẩm đi ngang hoặc đang tăng. Đỡ hơn PP1 khi giá giảm nhưng bỏ lỡ các mắc đáy.","Sideways or rising assets. Better than PP1 in declines but misses the bottom levels.","横盘或上涨的品种。下跌时优于 PP1，但会错过底部档位。"],
+["Sản phẩm đi ngang, giá cuối gần giá đầu. Kém khi giảm sâu kéo dài hoặc tăng một chiều mạnh.","Sideways assets whose last price is near the first. Poor in long deep declines or strong one-way rallies.","横盘、最终价格接近初始价格的品种。长时间深跌或单边大涨时表现差。"],
+["Sản phẩm có xu hướng rõ, chạy một chiều dài. Kém khi đi ngang giật qua lại.","Assets with a clear trend, running one way for a long time. Poor in choppy sideways markets.","趋势明显、长时间单边运行的品种。来回震荡横盘时表现差。"],
+["Tự nhập 3 mã · H4 · 500 nến","Custom 3 symbols · H4 · 500 candles","自定义 3 个代码 · H4 · 500 根K线"],
+["Tốt hơn: PP4 +1.8%","Better: PP4 +1.8%","更好：PP4 +1.8%"],
+["Sản phẩm đi ngang, hay quét đỉnh/đáy cũ rồi quay đầu. ⚠ Chưa có lợi thế sau phí.","Sideways assets that often sweep old highs/lows then reverse. ⚠ No edge after fees yet.","横盘、经常扫过前高/前低后反转的品种。⚠ 扣费后暂无优势。"],
+["Trung bình (cao − thấp) ÷ thấp của từng ngày. Cao thì giá dao động mạnh trong ngày.","Average (high − low) ÷ low of each day. High means strong intraday swings.","每天（最高 − 最低）÷ 最低 的平均值。越高表示日内波动越大。"],
+["ngày dao động mạnh nhất 14.43% (ngày 14/11/2026)","most volatile day 14.43% (on 14/11/2026)","波动最大的一天 14.43%（14/11/2026）"],
+["Xu hướng","Trend","趋势"],
+["Tăng trưởng kép mỗi ngày theo giá đóng ngày: (giá cuối ÷ giá đầu)^(1 ÷ số ngày) − 1.","Compound growth per day on daily closes: (last price ÷ first price)^(1 ÷ days) − 1.","按日收盘价计算的每日复合增长：(最终价 ÷ 初始价)^(1 ÷ 天数) − 1。"],
+["cả kỳ -22.5% · 49% số ngày tăng · ngày tăng mạnh nhất +6.7%","whole period -22.5% · 49% of days up · best day +6.7%","全期 -22.5% · 49% 的日子上涨 · 最大单日涨幅 +6.7%"],
+["Mức tăng cả kỳ ÷ sụt giảm tối đa. Cao nghĩa là tăng nhiều mà ít bị rơi sâu giữa chừng. Âm nghĩa là cả kỳ giảm.","Gain over the period ÷ max drawdown. High means it rose a lot without deep falls along the way. Negative means the period fell overall.","全期涨幅 ÷ 最大回撤。越高表示涨得多且中途少有深跌。负数表示全期下跌。"],
+["cả kỳ -27.98% · sụt giảm tối đa 48.1%","whole period -27.98% · max drawdown 48.1%","全期 -27.98% · 最大回撤 48.1%"],
+["Sóng tăng: từ đáy lên đỉnh; sóng giảm: từ đỉnh xuống đáy; đổi sóng khi giá đóng đi ngược ≥ 5%. Xếp theo mức tăng trung bình mỗi sóng tăng ÷ mức giảm trung bình mỗi sóng giảm. Đếm theo nến H4 đã tải.","Up swing: from low to high; down swing: from high to low; the swing changes when the close reverses by ≥ 5%. Ranked by average gain per up swing ÷ average fall per down swing. Counted on the loaded H4 candles.","上涨波段：从低点到高点；下跌波段：从高点到低点；收盘价反向 ≥ 5% 时换波段。按每个上涨波段平均涨幅 ÷ 每个下跌波段平均跌幅排名。按已加载的 H4 K线统计。"],
+["tăng TB +11% trong 20.6 nến (7 sóng) · giảm TB −13.7% trong 45.7 nến (7 sóng)","avg rise +11% over 20.6 candles (7 swings) · avg fall −13.7% over 45.7 candles (7 swings)","平均上涨 +11%，历时 20.6 根K线（7 个波段）· 平均下跌 −13.7%，历时 45.7 根K线（7 个波段）"],
+["Rủi ro","Risk","风险"],
+["Mức giảm lớn nhất tính từ đỉnh trước đó (giống “Sụt giảm” trên thẻ kết quả), kèm số ngày từ đỉnh đến khi giá hồi lại đỉnh. Xếp từ thấp lên cao.","Largest fall from a prior peak (like “Drawdown” on the result card), with the days from the peak until price recovered it. Ranked low to high.","从前一高点起的最大跌幅（同结果卡上的“回撤”），附从高点到价格收复高点的天数。从低到高排名。"],
+["đỉnh 21/09/2026 → đáy 21/11/2026 · chưa hồi lại đỉnh (đã 72 ngày)","high 21/09/2026 → low 21/11/2026 · not yet back to the high (72 days so far)","高点 21/09/2026 → 低点 21/11/2026 · 尚未收复高点（已 72 天）"],
+["Số ngày giá đóng giảm từ 5% trở lên so với ngày trước. Xếp từ ít đến nhiều; bằng nhau thì sản phẩm có ngày giảm mạnh nhất nhẹ hơn đứng trước.","Days whose close fell 5% or more from the day before. Ranked fewest first; ties go to the asset whose worst day was milder.","收盘价较前一日下跌 5% 及以上的天数。从少到多排名；相同时最大单日跌幅较小的品种排前。"],
+["ngày giảm mạnh nhất -6.1% (14/11/2026)","worst day -6.1% (14/11/2026)","最大单日跌幅 -6.1%（14/11/2026）"],
+["2/84 ngày","2/84 days","2/84 天"],
+["Trung bình hệ số tương quan của sản phẩm với từng sản phẩm còn lại trong danh sách đang phân tích, tính trên thay đổi giá mỗi nến H4. 1 = luôn đi cùng nhau, 0 = không liên quan, âm = thường đi ngược. Xếp từ thấp lên cao. Chạy nhiều sản phẩm cùng lúc thì nên chọn sản phẩm ít đi cùng nhau để phân tán rủi ro. Đổi cách so sánh ở “Tùy chọn phân tích”.","Average correlation of the asset with each other asset in the list being analyzed, on per-candle H4 price changes. 1 = always move together, 0 = unrelated, negative = usually opposite. Ranked low to high. When running many assets at once, pick ones that move together less to spread risk. Change the comparison in “Analysis options”.","该品种与分析列表中其他每个品种的平均相关系数，按每根 H4 K线的价格变化计算。1 = 总是同步，0 = 无关，负数 = 通常反向。从低到高排名。同时运行多个品种时，应选择彼此相关性低的品种以分散风险。可在“分析选项”中更改对比方式。"],
+["đi theo các sản phẩm khác rất sát","follows the other assets very closely","与其他品种走势非常接近"],
+["Thời điểm","Timing","时机"],
+["Vị trí giá hiện tại trong biên độ 20 ngày gần nhất: 0% = đang ở đáy, 100% = đang ở đỉnh. Xếp từ thấp lên cao. Giá gần đáy mà đang giảm mạnh thì cẩn thận bắt dao rơi.","Current price position within the last 20-day range: 0% = at the low, 100% = at the high. Ranked low to high. Near the low while falling hard: beware of catching a falling knife.","当前价格在最近 20 日振幅中的位置：0% = 在低点，100% = 在高点。从低到高排名。接近低点且正在大跌时，小心接飞刀。"],
+["Giảm mạnh · cao hơn đáy +7.99% · thấp hơn đỉnh -14.24%","Strong fall · above low +7.99% · below high -14.24%","大幅下跌 · 高于低点 +7.99% · 低于高点 -14.24%"],
+["vào 60,206.01","entry 60,206.01","入场 60,206.01"],
+["cắt lỗ 59,141.421922","stop 59,141.421922","止损 59,141.421922"],
+["không chốt lời cố định","no fixed take profit","无固定止盈"],
+["rủi ro 188.39","risk 188.39","风险 188.39"],
+["cao hơn đáy +7.99%","above low +7.99%","高于低点 +7.99%"],
+["thấp hơn đỉnh -14.24%","below high -14.24%","低于高点 -14.24%"],
+["Tăng mạnh","Strong rise","大幅上涨"],
+["Tăng nhẹ","Mild rise","小幅上涨"],
+["Đi ngang","Sideways","横盘"],
+["Mua","Buy","买入"],
+["Chưa có","None yet","暂无"],
+["lệnh vào ở 1","entries at 1","入场价 1"],
+["lệnh SELL vào ở 1","SELL entries at 1","SELL 入场价 1"],
+["lệnh BUY vào ở 1","BUY entries at 1","BUY 入场价 1"],
+["Khối lượng","Volume","成交量"],
+["Khối lượng 3.64","Volume 3.64","成交量 3.64"],
+["giá tham khảo 1","reference price 1","参考价 1"],
+["Chung","General","通用"],
+["Riêng","Specific","单独"],
+["Mua 100","Buy 100","买入 100"],
+["Bán 100","Sell 100","卖出 100"],
+["GD 24h 1,113.7 tr","Vol 24h 1,113.7 M","24h 成交 1,113.7 百万"],
+["TB ▾","AVG ▾","均值 ▾"],
+["TB ▴","AVG ▴","均值 ▴"],
+["TB","AVG","均值"],
+["Robot","Robot","机器人"],
+["Lab","Lab","实验室"],
+["Đang tải BTCUSDT H4 (1/8)…","Loading BTCUSDT H4 (1/8)…","正在加载 BTCUSDT H4 (1/8)…"],
+["Đang tải BTCUSDT H4 (1/8)… 1000 nến","Loading BTCUSDT H4 (1/8)… 1000 candles","正在加载 BTCUSDT H4 (1/8)… 1000 根K线"],
+["Đang chạy thử…","Backtesting…","正在回测…"],
+["Đang dò rủi ro để Spot sụt giảm ≤ 25%: thử 0.1%…","Searching the risk for Spot drawdown ≤ 25%: trying 0.1%…","正在寻找使现货回撤 ≤ 25% 的风险：尝试 0.1%…"],
+["Lãi/năm","Profit/year","年化收益"],
+["Sụt giảm lớn nhất","Max drawdown","最大回撤"],
+["Năm tệ nhất","Worst year","最差年份"],
+["Vốn dùng TB","Avg capital used","平均占用资金"],
+["cao nhất 236%","max 236%","最高 236%"],
+["Rủi ro để Spot sụt giảm ≤ 25%","Risk for Spot drawdown ≤ 25%","使现货回撤 ≤ 25% 的风险"],
+["0.35%/lệnh","0.35%/trade","0.35%/笔"],
+["· lãi +63%/năm · sụt giảm -25% (0.4% đã vượt: -26%)","· profit +63%/year · drawdown -25% (0.4% already exceeds: -26%)","· 收益 +63%/年 · 回撤 -25%（0.4% 已超出：-26%）"],
+["Dùng 0.35% cho Robot","Use 0.35% for the Robot","为机器人使用 0.35%"],
+["Tính trên quá khứ của đúng các sản phẩm và lưới đang chọn; sụt giảm sau này có thể lớn hơn, nên để dư.","Computed on the past of exactly the selected assets and grid; future drawdown may be larger, so leave a margin.","基于所选品种和网格的历史计算；未来回撤可能更大，请留有余地。"],
+["Sụt giảm","Drawdown","回撤"],
+["Năm tệ","Worst year","最差年份"],
+["Chỉ PP6","PP6 only","仅 PP6"],
+["Chỉ lưới","Grid only","仅网格"],
+["Từng năm","By year","按年份"],
+["Năm","Year","年份"],
+["Lưới","Grid","网格"],
+["2026 (đến nay)","2026 (to date)","2026（至今）"],
+["Từng sản phẩm","By asset","按品种"],
+["Phần","Part","部分"],
+["Xong: 8 sản phẩm PP6 · 2 sản phẩm lưới · 2/12/2020 → 2/12/2026.","Done: 8 PP6 assets · 2 grid assets · 2/12/2020 → 2/12/2026.","完成：8 个 PP6 品种 · 2 个网格品种 · 2/12/2020 → 2/12/2026。"],
+["Đang tải BTCUSDT D1 (1/1)…","Loading BTCUSDT D1 (1/1)…","正在加载 BTCUSDT D1 (1/1)…"],
+["Đang tải BTCUSDT D1 (1/1)… 1000 nến","Loading BTCUSDT D1 (1/1)… 1000 candles","正在加载 BTCUSDT D1 (1/1)… 1000 根K线"],
+["Đang chạy thử 252 bộ thông số (3/252 lượt) trên 1 ô… còn khoảng 4 giây","Backtesting 252 parameter sets (3/252 passes) on 1 cell… about 4 seconds left","正在回测 252 组参数（3/252 轮），1 个单元… 约剩 4 秒"],
+["Riêng · BTCUSDT D1 · 03/12/2026 03:18","Specific · BTCUSDT D1 · 03/12/2026 03:18","单独 · BTCUSDT D1 · 03/12/2026 03:18"],
+["Bộ đề xuất · PP6 · Riêng · BTCUSDT · D1","Suggested set · PP6 · Specific · BTCUSDT · D1","建议参数组 · PP6 · 单独 · BTCUSDT · D1"],
+["Khá","Fair","尚可"],
+["Kênh vào 55 nến · Kênh ra 20 nến · Cắt lỗ 1.5 × ATR · Chốt lời 1:5","Entry channel 55 candles · Exit channel 20 candles · Stop 1.5 × ATR · Take profit 1:5","入场通道 55 根K线 · 离场通道 20 根K线 · 止损 1.5 × ATR · 止盈 1:5"],
+["Lãi/năm · trong mẫu","Profit/year · in-sample","年化收益 · 样本内"],
+["trung vị 1 ô · 5 năm","median of 1 cell · 5 years","1 个单元的中位数 · 5 年"],
+["trong mẫu · rủi ro 2%/lệnh","in-sample · risk 2%/trade","样本内 · 风险 2%/笔"],
+["Kiểm tra 12 tháng","12-month test","12 个月检验"],
+["mặc định +7% · bộ chung +6%","default +7% · general set +6%","默认 +7% · 通用参数组 +6%"],
+["Số lệnh trong mẫu","Trades in-sample","样本内交易数"],
+["cộng tất cả các ô","sum of all cells","所有单元合计"],
+["Ở phần kiểm tra 12 tháng, bộ này (+9%) không thua bộ mặc định (+7%) và bộ chung (+6%). Vẫn nên thận trọng vì một sản phẩm có ít lệnh.","In the 12-month test, this set (+9%) is not worse than the default set (+7%) and the general set (+6%). Still be careful: one asset has few trades.","在 12 个月检验中，此参数组（+9%）不差于默认参数组（+7%）和通用参数组（+6%）。仍需谨慎：单个品种交易较少。"],
+["Độ nhạy với đường đi của giá trong nến: chưa kiểm tra cho bộ này.","Sensitivity to the intra-candle price path: not checked for this set.","对K线内价格路径的敏感度：此参数组尚未检查。"],
+["Kiểm tra độ nhạy","Check sensitivity","检查敏感度"],
+["Áp vào Lab","Apply to Lab","应用到实验室"],
+["Tạo nhắc ở Robot","Create Robot alert","在机器人创建提醒"],
+["Tính lại","Recompute","重新计算"],
+["Tính lúc 03/12/2026 03:18 · dữ liệu 03/12/2020 → 02/12/2026 · kiểm tra từ 02/12/2025 · 252 bộ × 1 ô · chưa có kết quả Chung để kiểm soát","Computed at 03/12/2026 03:18 · data 03/12/2020 → 02/12/2026 · test from 02/12/2025 · 252 sets × 1 cell · no General result to check against","计算于 03/12/2026 03:18 · 数据 03/12/2020 → 02/12/2026 · 检验自 02/12/2025 · 252 组 × 1 个单元 · 尚无通用结果可供对照"],
+["Chỉnh thông số (khóa / tự động)","Tune parameters (lock / auto)","调整参数（锁定 / 自动）"],
+["Kênh vào","Entry channel","入场通道"],
+["10 nến","10 candles","10 根K线"],
+["Kênh ra","Exit channel","离场通道"],
+["Cắt lỗ","Stop loss","止损"],
+["Chốt lời","Take profit","止盈"],
+["gồng theo kênh","ride the channel","沿通道持有"],
+["Khóa một thông số thì các thông số “Tự động” nhảy theo bộ tốt nhất (đã tính sẵn). Khóa càng nhiều càng ít bị khớp quá mức.","Locking one parameter makes the “Auto” ones jump to the best set (precomputed). The more you lock, the less overfitting.","锁定一个参数后，“自动”参数会跳到最佳参数组（已预先计算）。锁定越多，过拟合越少。"],
+["Từng năm (trung vị các ô)","By year (median of cells)","按年份（各单元中位数）"],
+["Bộ này","This set","此参数组"],
+["Bộ chung","General set","通用参数组"],
+["Năm tô xanh có phần kiểm tra. Năm đầu, năm cuối có thể chưa đủ 12 tháng.","Years in green include the test part. The first and last year may be shorter than 12 months.","绿色年份包含检验部分。第一年和最后一年可能不足 12 个月。"],
+["10 bộ có điểm cao nhất","Top 10 sets by score","得分最高的 10 组"],
+["55 nến · 20 nến · 1.5 × ATR · 1:5","55 candles · 20 candles · 1.5 × ATR · 1:5","55 根K线 · 20 根K线 · 1.5 × ATR · 1:5"],
+["Xếp theo điểm trong mẫu. Chạm một dòng để khóa bộ đó.","Sorted by in-sample score. Tap a row to lock that set.","按样本内得分排序。点一行锁定该参数组。"],
+["Đang kiểm tra độ nhạy BTCUSDT D1 ↔ H4 (1/1)…","Checking sensitivity BTCUSDT D1 ↔ H4 (1/1)…","正在检查敏感度 BTCUSDT D1 ↔ H4 (1/1)…"],
+["Xong: 252 bộ thông số × 1 ô trong 3 giây. Độ nhạy với đường đi trong nến: Rất nhạy.","Done: 252 parameter sets × 1 cell in 3 seconds. Sensitivity to the intra-candle path: Very sensitive.","完成：252 组参数 × 1 个单元，用时 3 秒。对K线内路径的敏感度：非常敏感。"],
+["Thấp","Low","低"],
+["Kết quả phụ thuộc mạnh vào đường đi của giá bên trong nến (khi dùng nến chi tiết hơn, kết quả 6 tháng gần nhất lệch trung vị 6.5 điểm %). Số liệu của bộ này kém tin cậy.","The result depends heavily on the price path inside candles (with more detailed candles, the last 6 months differ by a median of 6.5 % points). This set's figures are less reliable.","结果严重依赖K线内的价格路径（使用更细的K线时，最近 6 个月的结果中位数相差 6.5 个百分点）。此参数组的数据可信度较低。"],
+["Độ nhạy với đường đi trong nến:","Sensitivity to the intra-candle path:","对K线内路径的敏感度："],
+["Rất nhạy","Very sensitive","非常敏感"],
+["· lệch trung vị 6.5 điểm %","· median gap 6.5 % points","· 中位数相差 6.5 个百分点"],
+["6 tháng gần nhất (từ 04/06/2026): cùng bộ thông số, cùng các nến, chỉ thay đường đi giả định trong nến bằng đường đi từ nến nhỏ hơn.","Last 6 months (from 04/06/2026): same parameter set, same candles, only the assumed intra-candle path is replaced by the path from smaller candles.","最近 6 个月（自 04/06/2026）：相同参数组、相同K线，只把假定的K线内路径换成更小周期K线的路径。"],
+["Ô","Cell","单元"],
+["Nến thô","Raw candles","原始K线"],
+["Số lệnh","Trades","交易数"],
+["Mức","Level","等级"],
+["Đang dò rủi ro để Spot sụt giảm ≤ 25%","Searching the risk for Spot drawdown ≤ 25%","正在寻找使现货回撤 ≤ 25% 的风险"],
+["thử 0.1%…","trying 0.1%…","尝试 0.1%…"],
+["8 sản phẩm PP6 + 2 sản phẩm lưới (40% vốn)","8 PP6 assets + 2 grid assets (40% of capital)","8 个 PP6 品种 + 2 个网格品种（40% 资金）"],
+["Có 14 ngày cần hơn 100% vốn (cao nhất 236%).","On 14 days more than 100% of capital was needed (max 236%).","有 14 天需要超过 100% 的资金（最高 236%）。"],
+["Muốn đủ tiền: giảm rủi ro PP6, vốn cho lưới hoặc số sản phẩm.","To have enough cash: lower PP6 risk, grid capital or the number of assets.","要资金充足：降低 PP6 风险、网格资金或品种数量。"],
+["Spot sụt giảm -28% so với -15%: rủi ro tính trên tổng tài sản nên lệnh to dần khi tài khoản lớn lên.","Spot drawdown -28% vs -15%: risk is on total equity, so trades grow as the account grows.","现货回撤 -28%，对比 -15%：风险按总资产计算，所以账户变大后每单也变大。"],
+["Spot thiếu tiền mặt: 791 lệnh mua thiếu, 705 lần bỏ lệnh.","Spot short of cash: 791 buys short, 705 trades skipped.","现货现金不足：791 次买入不足额，705 次放弃交易。"],
+["· lãi +63%/năm","· profit +63%/year","· 收益 +63%/年"],
+["sụt giảm -25% (0.4% đã vượt: -26%)","drawdown -25% (0.4% already exceeds: -26%)","回撤 -25%（0.4% 已超出：-26%）"],
+["rủi ro 1%/lệnh","risk 1%/trade","风险 1%/笔"],
+["lưới PP4 4%","grid PP4 4%","网格 PP4 4%"],
+["tối đa 40 lệnh","max 40 orders","最多 40 单"],
+["dừng khi lỗ 25%","stop at 25% loss","亏损 25% 时停止"],
+["phí 0,1%","fee 0.1%","手续费 0.1%"],
+["PP6: lãi/lỗ cả giai đoạn tính theo % tổng vốn.","PP6: whole-period P&L as % of total capital.","PP6：全期盈亏按总资金 % 计算。"],
+["Lưới: tính theo % phần vốn của sản phẩm đó.","Grid: as % of that asset's share of capital.","网格：按该品种分得资金的 % 计算。"],
+["8 sản phẩm PP6","8 PP6 assets","8 个 PP6 品种"],
+["Xong: 8 sản phẩm PP6","Done: 8 PP6 assets","完成：8 个 PP6 品种"],
+["2 sản phẩm lưới","2 grid assets","2 个网格品种"],
+["Bộ đề xuất","Suggested set","建议参数组"],
+["Kênh vào 55 nến","Entry channel 55 candles","入场通道 55 根K线"],
+["Kênh ra 20 nến","Exit channel 20 candles","离场通道 20 根K线"],
+["Cắt lỗ 1.5 × ATR","Stop 1.5 × ATR","止损 1.5 × ATR"],
+["Chốt lời 1:5","Take profit 1:5","止盈 1:5"],
+["trong mẫu","in-sample","样本内"],
+["trung vị 1 ô","median of 1 cell","1 个单元的中位数"],
+["5 năm","5 years","5 年"],
+["mặc định +7%","default +7%","默认 +7%"],
+["bộ chung +6%","general set +6%","通用参数组 +6%"],
+["Vẫn nên thận trọng vì một sản phẩm có ít lệnh.","Still be careful: one asset has few trades.","仍需谨慎：单个品种交易较少。"],
+["chưa kiểm tra cho bộ này.","not checked for this set.","此参数组尚未检查。"],
+["Tính lúc 03/12/2026 03:18","Computed at 03/12/2026 03:18","计算于 03/12/2026 03:18"],
+["dữ liệu 03/12/2020 → 02/12/2026","data 03/12/2020 → 02/12/2026","数据 03/12/2020 → 02/12/2026"],
+["kiểm tra từ 02/12/2025","test from 02/12/2025","检验自 02/12/2025"],
+["252 bộ × 1 ô","252 sets × 1 cell","252 组 × 1 个单元"],
+["chưa có kết quả Chung để kiểm soát","no General result to check against","尚无通用结果可供对照"],
+["Khóa một thông số thì các thông số “Tự động” nhảy theo bộ tốt nhất (đã tính sẵn).","Locking one parameter makes the “Auto” ones jump to the best set (precomputed).","锁定一个参数后，“自动”参数会跳到最佳参数组（已预先计算）。"],
+["Khóa càng nhiều càng ít bị khớp quá mức.","The more you lock, the less overfitting.","锁定越多，过拟合越少。"],
+["Năm tô xanh có phần kiểm tra.","Years in green include the test part.","绿色年份包含检验部分。"],
+["Xếp theo điểm trong mẫu.","Sorted by in-sample score.","按样本内得分排序。"],
+["Chạm một dòng để khóa bộ đó.","Tap a row to lock that set.","点一行锁定该参数组。"],
+["Xong: 252 bộ thông số × 1 ô trong 3 giây.","Done: 252 parameter sets × 1 cell in 3 seconds.","完成：252 组参数 × 1 个单元，用时 3 秒。"],
+["Rất nhạy.","Very sensitive.","非常敏感。"],
+["Kết quả phụ thuộc mạnh vào đường đi của giá bên trong nến (khi dùng nến chi tiết hơn, kết quả 6 tháng gần nhất lệch trung vị 6.5 điểm %).","The result depends heavily on the price path inside candles (with more detailed candles, the last 6 months differ by a median of 6.5 % points).","结果严重依赖K线内的价格路径（使用更细的K线时，最近 6 个月的结果中位数相差 6.5 个百分点）。"],
+["Số liệu của bộ này kém tin cậy.","This set's figures are less reliable.","此参数组的数据可信度较低。"],
+["Ổn định","Stable","稳定"],
+["Hơi nhạy","Slightly sensitive","略敏感"],
+["Cao","High","高"],
+["Trung bình","Medium","中等"],
+["Tốt","Good","好"],
+["Kém","Poor","差"],
+["Cháy","Blow-up","爆仓"],
+["hết vốn","out of capital","资金耗尽"],
+["Spot","Spot","现货"],
+["Khóa","Lock","锁定"],
+["Hãy bấm “▶ Chạy mô phỏng” trước.","Tap “▶ Run simulation” first.","请先点击“▶ 运行模拟”。"],
+["Đã hết dữ liệu giá.","Out of price data.","价格数据已用完。"],
+["Không còn thao tác nào để hoàn tác.","Nothing left to undo.","没有可撤销的操作。"],
+["Hãy nhập dãy giá, dán CSV hoặc chọn file.","Enter a price series, paste a CSV or choose a file.","请输入价格序列、粘贴 CSV 或选择文件。"],
+["Chưa có giao dịch để xuất.","No trades to export yet.","还没有可导出的交易。"],
+["Chưa lọc được.","Couldn't scan.","未能筛选。"],
+["Khung nến hoặc số nến đã đổi: bấm “Bắt đầu lọc” để tải lại dữ liệu.","Timeframe or candle count changed: tap “Start scan” to reload the data.","K线周期或数量已更改：点击“开始筛选”重新加载数据。"],
+["Đã dừng.","Stopped.","已停止。"],
+["Không tải được dữ liệu","Couldn't load data","无法加载数据"],
+["Đang cập nhật trực tiếp","Live updating","实时更新中"],
+["Hãy nhập mã sản phẩm trên Binance, ví dụ BTCUSDT.","Enter a Binance symbol, e.g. BTCUSDT.","请输入币安代码，例如 BTCUSDT。"],
+["Chưa có sổ. Hãy tạo sổ ở tab Trợ lý gộp lệnh trước.","No book yet. Create one in the Order Merge Assistant tab first.","还没有账本。请先在合并下单助手页创建账本。"],
+["Khoảng cách lưới phải lớn hơn 0.","Grid spacing must be greater than 0.","网格间距必须大于 0。"],
+["Kênh vào phải từ 2 đến 500 nến, kênh thoát từ 1 đến 500 nến.","Entry channel must be 2 to 500 candles, exit channel 1 to 500 candles.","入场通道须为 2 到 500 根K线，离场通道为 1 到 500 根K线。"],
+["Hệ số ATR và chốt lời không được âm.","ATR factor and take profit can't be negative.","ATR 系数和止盈不能为负数。"],
+["Hãy nhập mức giá lớn hơn 0.","Enter a price level greater than 0.","请输入大于 0 的价格水平。"],
+["Chưa lấy được giá hiện tại để biết chiều: hãy chọn “Giá lên tới” hoặc “Giá xuống tới”.","Couldn't get the current price to know the direction: choose “Price rises to” or “Price falls to”.","未能获取当前价格以判断方向：请选择“价格涨到”或“价格跌到”。"],
+["Bấm lần nữa để xóa hẳn","Tap again to delete for good","再点一次彻底删除"],
+["Không có sản phẩm nào đạt bộ lọc để phân tích. Hãy bỏ chọn “Chỉ xét sản phẩm đạt bộ lọc”.","No assets pass the filters to analyze. Untick “Only assets passing the filters”.","没有通过筛选的品种可供分析。请取消勾选“只看通过筛选的品种”。"],
+["Mã sản phẩm không hợp lệ. Ví dụ: BTCUSDT.","Invalid symbol. Example: BTCUSDT.","代码无效。例如：BTCUSDT。"],
+["Danh sách chưa có mã hợp lệ. Ví dụ: BTCUSDT, ETHUSDT.","The list has no valid symbols. Example: BTCUSDT, ETHUSDT.","列表中没有有效代码。例如：BTCUSDT, ETHUSDT。"],
+["Hãy nhập ít nhất một sản phẩm cho PP6 hoặc cho lưới.","Enter at least one asset for PP6 or for the grid.","请为 PP6 或网格至少输入一个品种。"],
+["Rủi ro mỗi lệnh phải trong khoảng 0–5%.","Risk per trade must be within 0–5%.","每笔风险须在 0–5% 之间。"],
+["Sụt giảm Spot chấp nhận phải trong khoảng 1–90%.","Accepted Spot drawdown must be within 1–90%.","可接受现货回撤须在 1–90% 之间。"],
+["Khoảng cách lưới và số lệnh tối đa phải lớn hơn 0.","Grid spacing and max orders must be greater than 0.","网格间距和最多单数必须大于 0。"],
+["Thêm chỉ báo","Add indicator","添加指标"],
+["Thuộc tính","Properties","属性"],
+["Chọn ít nhất 2 sản phẩm để xem tương quan.","Pick at least 2 assets to see correlation.","至少选择 2 个品种才能查看相关性。"],
+["Không tính được tương quan.","Couldn't compute correlation.","无法计算相关性。"],
+["Không lấy được đủ dữ liệu từ Binance. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages; nếu không, hãy kiểm tra mạng.","Couldn't get enough data from Binance. If you opened the copy saved in claude.ai, it isn't allowed to connect out; open the GitHub Pages version; otherwise check your network.","未能从币安获取足够数据。如果你打开的是保存在 claude.ai 的版本，它不能连接外部网络，请打开 GitHub Pages 版本；否则请检查网络。"],
+["Chọn ít nhất 2 sản phẩm để so sánh xu hướng.","Pick at least 2 assets to compare trends.","至少选择 2 个品种才能比较趋势。"],
+["Không lấy được đủ dữ liệu từ Binance. Bản lưu trong claude.ai không kết nối ra ngoài được, hãy mở bản trên GitHub Pages; nếu không, hãy kiểm tra mạng.","Couldn't get enough data from Binance. The copy saved in claude.ai can't connect out; open the GitHub Pages version; otherwise check your network.","未能从币安获取足够数据。保存在 claude.ai 的版本无法连接外部网络，请打开 GitHub Pages 版本；否则请检查网络。"],
+["Mã không hợp lệ. Ví dụ: ADAUSDT, DOGEUSDT.","Invalid symbol. Example: ADAUSDT, DOGEUSDT.","代码无效。例如：ADAUSDT, DOGEUSDT。"],
+["Trình duyệt này chưa hỗ trợ giữ màn hình sáng. Trên iPhone hãy tắt tự khóa màn hình trong Cài đặt › Màn hình & Độ sáng khi chạy robot.","This browser can't keep the screen on. On iPhone, turn off Auto-Lock in Settings › Display & Brightness while the robot runs.","此浏览器不支持保持屏幕常亮。在 iPhone 上，机器人运行时请在 设置 › 显示与亮度 中关闭自动锁定。"],
+["Máy này chưa cho trang web hiện thông báo hệ thống. Trên iPhone hãy dùng Telegram (phần Gửi nhắc qua Telegram) để nhận nhắc.","This device doesn't let web pages show system notifications. On iPhone, use Telegram (Send alerts via Telegram) to get alerts.","此设备不允许网页显示系统通知。在 iPhone 上请使用 Telegram（通过 Telegram 发送提醒）接收提醒。"],
+["Bạn chưa cho phép thông báo.","You haven't allowed notifications.","你尚未允许通知。"],
+["Không lấy được giá. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages.","Couldn't get prices. If you opened the copy saved in claude.ai, it isn't allowed to connect out; open the GitHub Pages version.","无法获取价格。如果你打开的是保存在 claude.ai 的版本，它不能连接外部网络，请打开 GitHub Pages 版本。"],
+["Nếu không, hãy kiểm tra mạng hoặc mã sản phẩm (ví dụ BTCUSDT).","Otherwise, check your network or the symbol (e.g. BTCUSDT).","否则请检查网络或品种代码（例如 BTCUSDT）。"],
+["Đã dừng","Stopped","已停止"],
+["Đang tải","Loading","正在加载"],
+["Không tìm thấy mã","Symbol not found","找不到代码"],
+["Thêm","Add","添加"],
+["Lưu","Save","保存"],
+["Xong","Done","完成"],
+["Đang chạy thử 252 bộ thông số (3/252 lượt) trên 1 ô… còn khoảng 4 phút","Backtesting 252 parameter sets (3/252 passes) on 1 cell… about 4 minutes left","正在回测 252 组参数（3/252 轮），1 个单元… 约剩 4 分钟"],
+["Xong: 252 bộ thông số × 1 ô trong 3 phút.","Done: 252 parameter sets × 1 cell in 3 minutes.","完成：252 组参数 × 1 个单元，用时 3 分钟。"],
+["24 sản phẩm × khung H4 và D1 · 252 bộ thông số. Ước tính trên điện thoại: khoảng 5–8 phút.","24 assets × H4 and D1 · 252 parameter sets. Estimated on a phone: about 5–8 minutes.","24 个品种 × H4 和 D1 · 252 组参数。手机上预计约 5–8 分钟。"],
+["12 sản phẩm × khung H4 · 252 bộ thông số. Ước tính trên điện thoại: khoảng 5–8 phút.","12 assets × H4 · 252 parameter sets. Estimated on a phone: about 5–8 minutes.","12 个品种 × H4 · 252 组参数。手机上预计约 5–8 分钟。"],
+["Đã đặt rủi ro 0.35%/lệnh ở Robot","Set risk 0.35%/trade in the Robot","已在机器人中设置风险 0.35%/笔"],
+["Không lấy được dữ liệu của: BTCUSDT","Couldn't get data for: BTCUSDT","无法获取以下数据：BTCUSDT"],
+["Thiếu dữ liệu của: BTCUSDT","Missing data for: BTCUSDT","缺少以下数据：BTCUSDT"]
+];
+/* Mẫu: số và mã viết hoa (BTCUSDT, PP6, BUY…) thay bằng #, điền lại theo thứ tự */
+const D=new Map(),NT=new Map(),REV=new Map(),NUM=/\b[A-Z][A-Z0-9]{2,}\b|[-+−]?\d+(?:[.,]\d+)*/g;
+const nk=s=>s.replace(NUM,'\u0001');
+for(const[v,e,z]of TR){D.set(v,[e,z]);REV.set(e,v);REV.set(z,v);
+ if(NUM.test(v)){NUM.lastIndex=0;const a=(v.match(NUM)||[]).length;if((e.match(NUM)||[]).length==a&&(z.match(NUM)||[]).length==a)NT.set(nk(v),[nk(e),nk(z)])}}
+let li=-1;const C=new Map();window.tlMiss=new Set();window.tlMissP=new Set();
+function look(s){const d=D.get(s);if(d)return d[li];
+ {const t=NT.get(nk(s));if(t){const n=s.match(NUM);let i=0;return t[li].replace(/\u0001/g,()=>n[i++])}}
+ const m=s.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);
+ if(m&&(m[1]||m[3])&&m[2]){const d2=D.get(m[2])||D.get(m[1]+m[2])||D.get(m[2]+m[3]);
+  if(d2)return D.get(m[1]+m[2])?d2[li]+m[3]:D.get(m[2]+m[3])?m[1]+d2[li]:m[1]+d2[li]+m[3]}
+ return null}
+const SEP=[/(\n)/,/(?<=[.!?:;])(\s+)(?=[\p{Lu}“"(▶⚠️])/u,/(\s·\s)/,/(\s[–—→]\s)/,/(:\s)/,/(;\s)/,/(,\s)/];
+function tr(s,lv=0){let r=look(s);if(r!=null)return r;
+ for(let i=lv;i<SEP.length;i++){const p=s.split(SEP[i]);if(p.length<2)continue;let hit=false;
+  const o=p.map((x,j)=>{if(j%2)return x;const y=x.trim();if(!y||!/\p{L}/u.test(y))return x;const t=tr(y,i+1);if(t!==y)hit=true;return x.replace(y,t)});
+  if(hit)return o.join('')}
+ if(li>=0&&tlMissP.size<5000)tlMissP.add(s);return s}
+function T(s){if(li<0)return s;const t=s.trim();if(!t||!/\p{L}/u.test(t))return s;
+ let r=C.get(t);if(r==null){r=tr(REV.get(t)||t);if(r===t&&!REV.has(t)&&tlMiss.size<5000)tlMiss.add(t);if(C.size>20000)C.clear();C.set(t,r)}
+ return r===t?s:s.replace(t,r)}
+window.tlTr=T;
+/* Chữ vẽ trên biểu đồ (canvas) cũng đi qua bộ dịch */
+{const P=CanvasRenderingContext2D.prototype,ft=P.fillText,mt=P.measureText;
+ P.fillText=function(t,...a){return ft.call(this,li>=0&&typeof t=='string'?T(t):t,...a)};
+ P.measureText=function(t){return mt.call(this,li>=0&&typeof t=='string'?T(t):t)}}
+/* Bản gốc tiếng Việt của từng chữ trên trang, để đổi qua lại giữa các ngôn ngữ */
+const OT=new WeakMap(),WT=new WeakMap(),OA=new WeakMap(),WA=new WeakMap(),AT=['placeholder','title','aria-label'];
+const skip=n=>{const p=n.nodeType==3?n.parentNode:n;return!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)||p.closest&&p.closest('[translate=no]')};
+const vi=v=>{const t=v.trim();const o=REV.get(t);return o?v.replace(t,o):v};
+function txt(n){if(skip(n))return;const v=n.nodeValue;let o;
+ if(WT.get(n)===v)o=OT.get(n);else{o=vi(v);OT.set(n,o)}
+ const out=li<0?o:T(o);if(out!==v)n.nodeValue=out;WT.set(n,out)}
+function att(el,a){if(skip(el))return;const v=el.getAttribute(a);if(v==null)return;let O=OA.get(el),W=WA.get(el);if(!O){O={};W={};OA.set(el,O);WA.set(el,W)}
+ if(W[a]!==v)O[a]=vi(v);const out=li<0?O[a]:T(O[a]);if(out!==v)el.setAttribute(a,out);W[a]=out}
+function walk(r){if(r.nodeType==3)return txt(r);if(r.nodeType!=1||/^(SCRIPT|STYLE)$/.test(r.nodeName))return;
+ const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())txt(n);
+ for(const a of AT){if(r.hasAttribute(a))att(r,a);r.querySelectorAll('['+a+']').forEach(e=>att(e,a))}}
+const MO=new MutationObserver(L=>{for(const m of L){if(m.type=='characterData')txt(m.target);else if(m.type=='attributes')att(m.target,m.attributeName);else m.addedNodes.forEach(walk)}});
+window.tlLang=l=>{li={en:0,zh:1}[l]??-1;C.clear();MO.disconnect();walk(document.body);
+ if(li>=0)MO.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT})};
+if(TLS.lang&&TLS.lang!='vi')tlLang(TLS.lang);
+})();
+</script>
+<script>
+/* ===== Tài khoản (bấm logo góc trái) và Cài đặt =====
+   App không có đăng nhập: “tài khoản” là hồ sơ trên máy này (tên hiển thị) cùng tóm tắt tài khoản giao dịch đọc từ dữ liệu đã lưu
+   (Robot: vốn, rủi ro, lệnh PP6 đang theo dõi, Telegram; Gộp lệnh: số sổ; Tối ưu: số kết quả). Chỉ đọc, không sửa dữ liệu của các tab.
+   Cài đặt lưu ở tl_set (TLS): th giao diện (dark/light/auto), ac màu nhấn, lang ngôn ngữ (vi/en/zh), start tab khi mở app, name tên hiển thị. */
+(()=>{
+const $=id=>document.getElementById(id),SH=$('acS'),B=$('acB');let pg='pf',arm=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const save=()=>{try{localStorage.setItem('tl_set',JSON.stringify(TLS))}catch(e){}};
+const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const f=(v,d=0)=>Number(v).toLocaleString(NUMLOC,{maximumFractionDigits:d});
+const keys=()=>{const a=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^tl/.test(k)&&k!='tl_upd')a.push(k)}return a};
+const kb=()=>keys().reduce((n,k)=>n+(k.length+(localStorage.getItem(k)||'').length)*2,0)/1024;
+const ACS=['#4f8cff','#8b5cf6','#14b8a6','#f59e0b','#ec4899','#22c55e'];
+const TABS=[['lab','Lab mô phỏng'],['gop','Trợ lý gộp lệnh'],['loc','Lọc & tối ưu'],['gia','Giá trực tuyến'],['bot','Robot nhắc lệnh']];
+const LANGS=[['vi','Tiếng Việt'],['en','English (US)'],['zh','简体中文']];
+const SV=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ic=(c,p)=>`<span class="ic" style="background:${c}">${SV(p)}</span>`;
+const CHEV='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const TICK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+/* c: 'n' = số (chữ số đều cột), 'pos' = màu xanh */
+const row=(l,v,c)=>`<div class="pr"><span>${l}</span><b class="${c||''}">${v}</b></div>`;
+const go=(t,l,icn)=>`<button class="it" data-go="${t}">${icn}<span>${l}</span>${CHEV}</button>`;
+const sel=(id,l,o,v)=>`<label class="pr"><span>${l}</span><select id="${id}">${o.map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}</option>`).join('')}</select></label>`;
+
+/* Trang Tài khoản: hồ sơ + tài khoản giao dịch + thông tin app */
+function prof(){
+ const bot=J('tl_bot')||{},gop=J('tlg_v1')||{},opt=J('tl_opt')||{},nm=(TLS.name||'').trim();
+ const ini=nm?nm.split(/\s+/).filter(Boolean).map(w=>[...w][0]).slice(-2).join('').toUpperCase():'';
+ const rules=Array.isArray(bot.rules)?bot.rules:[],open=rules.filter(r=>r.t=='don'&&r.pos).length,tg=bot.tg&&bot.tg.on&&bot.tg.tk&&bot.tg.chat;
+ const books=gop.books?Object.keys(gop.books).length:0,nopt=Object.keys(opt).length;
+ return`<div class="pf"><div class="av">${ini?esc(ini):'<svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><path d="M9 9v14M16 6v20M23 11v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><rect x="6.5" y="12" width="5" height="7" rx="1.2" fill="currentColor"/><rect x="13.5" y="9" width="5" height="12" rx="1.2" fill="currentColor"/><rect x="20.5" y="13" width="5" height="5" rx="1.2" fill="currentColor"/></svg>'}</div>
+ <b translate="no">${nm?esc(nm):'Trading Lab'}</b><small>Hồ sơ trên máy này · không cần đăng nhập</small></div>
+ <div class="gt">Tài khoản giao dịch</div><div class="grp">
+ ${row('Vốn tài khoản',f(bot.cap??1000),'n')}${row('Rủi ro mỗi lệnh',f(bot.rk??0.5,2)+'%','n')}${row('Giới hạn rủi ro đang mở',f(bot.rmax??4,2)+'%','n')}
+ ${row('Lệnh PP6 đang theo dõi',f(open),'n')}${row('Nhắc ở Robot',f(rules.length),'n')}${row('Telegram',tg?'Đã kết nối':'Chưa kết nối',tg?'pos':'')}${row('Sổ gộp lệnh',f(books),'n')}${row('Kết quả tối ưu đã lưu',f(nopt),'n')}
+ ${go('bot','Sửa vốn và rủi ro (Robot)',ic('#f59e0b','<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'))}</div>
+ <div class="gt">Ứng dụng</div><div class="grp">
+ ${row('Phiên bản',esc(typeof APP_VER=='string'?APP_VER:'–'),'n')}${row('Nguồn giá','Binance · chỉ đọc')}${row('Dữ liệu trên máy',f(kb(),1)+' KB','n')}
+ ${go('set','Cài đặt',ic('#6b7280','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>'))}</div>
+ <p class="hint">Trading Lab chỉ mô phỏng, phân tích và nhắc lệnh; không đặt lệnh, không giữ tiền. Dữ liệu chỉ lưu trong trình duyệt trên máy này. Không phải lời khuyên tài chính.</p>`}
+
+/* Trang Cài đặt */
+function sett(){
+ return`<div class="gt">Giao diện</div><div class="grp">
+ ${sel('s_th','Chủ đề',[['dark','Tối'],['light','Sáng'],['auto','Theo máy']],TLS.th||'dark')}
+ <div class="pr"><span>Màu nhấn</span><div class="pal acp">${ACS.map((c,i)=>`<button data-ac="${c}" class="${(TLS.ac||ACS[0])==c?'on':''}" style="background:${c}" aria-label="Màu ${i+1}"></button>`).join('')}</div></div></div>
+ <div class="gt">Ngôn ngữ</div><div class="grp">${LANGS.map(([k,t])=>`<button class="it" data-lang="${k}"><span translate="no">${t}</span>${(TLS.lang||'vi')==k?TICK:''}</button>`).join('')}</div>
+ <p class="hint">Đổi ngôn ngữ đổi cả cách viết số (1.234,5 hoặc 1,234.5). Lời nhắc gửi qua Telegram, tên sản phẩm và mã giữ nguyên.</p>
+ <div class="gt">Chung</div><div class="grp">
+ <label class="pr"><span>Tên hiển thị</span><input id="s_nm" maxlength="30" placeholder="Chưa đặt" value="${esc(TLS.name||'')}"></label>
+ ${sel('s_st','Tab khi mở app',[['last','Tab dùng gần nhất'],...TABS],TLS.start||'last')}</div>
+ <div class="gt">Dữ liệu trên máy</div><div class="grp">
+ ${row('Dung lượng',f(kb(),1)+' KB','n')}
+ <button class="it" id="s_bk">${ic('#14b8a6','<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>')}<span>Sao lưu toàn bộ (tải file)</span></button>
+ <button class="it" id="s_rs">${ic('#4f8cff','<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>')}<span>Khôi phục từ file sao lưu</span></button>
+ <button class="it danger" id="s_clr">${arm?'Bấm lần nữa để xóa hẳn':'Xóa toàn bộ dữ liệu'}</button></div>
+ <p class="hint" id="s_msg">Sao lưu gồm mọi sổ, nhắc, nhật ký, kết quả tối ưu và cài đặt. Khôi phục sẽ thay dữ liệu hiện có rồi tải lại app.</p>
+ <div class="gt">Giới thiệu</div><div class="grp">
+ ${row('Phiên bản',esc(typeof APP_VER=='string'?APP_VER:'–'),'n')}
+ <button class="it" id="s_up">${ic('#22c55e','<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>')}<span>Kiểm tra cập nhật</span></button></div>
+ <input type="file" id="s_file" accept=".json,application/json" hidden>`}
+
+function render(){$('acT').textContent=pg=='pf'?'Tài khoản':'Cài đặt';$('acSet').classList.toggle('hid',pg!='pf');B.innerHTML=pg=='pf'?prof():sett();B.scrollTop=0}
+function open(p){pg=p||'pf';arm=0;SH.hidden=false;document.documentElement.classList.add('nos');render()}
+function close(){SH.hidden=true;document.documentElement.classList.remove('nos')}
+window.tlAcc=open;
+$('logoB').onclick=()=>open('pf');
+$('acSet').onclick=()=>{pg='set';arm=0;render()};
+$('acBack').onclick=()=>{if(pg=='set'){pg='pf';render()}else close()};
+/* Đổi giao diện: vẽ lại biểu đồ (biểu đồ đọc màu từ biến CSS) */
+const repaint=()=>{tlTheme();dispatchEvent(new Event('resize'))};
+B.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.go){if(t.dataset.go=='set'){pg='set';render()}else{close();window.tlShow&&tlShow(t.dataset.go)}return}
+ if(t.dataset.ac){TLS.ac=t.dataset.ac==ACS[0]?'':t.dataset.ac;save();repaint();render();return}
+ if(t.dataset.lang){TLS.lang=t.dataset.lang;save();window.NUMLOC={vi:'vi-VN',en:'en-US',zh:'zh-CN'}[TLS.lang];document.documentElement.lang={vi:'vi',en:'en-US',zh:'zh-CN'}[TLS.lang];
+  if(window.tlLang)tlLang(TLS.lang);render();return}
+ if(t.id=='s_bk'){const o={app:'Trading Lab',ver:typeof APP_VER=='string'?APP_VER:'',at:new Date().toISOString(),data:{}};keys().forEach(k=>o.data[k]=localStorage.getItem(k));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='trading-lab-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  $('s_msg').textContent='Đã tạo file sao lưu. Hãy cất file ở nơi an toàn (Tệp, iCloud…).';return}
+ if(t.id=='s_rs'){$('s_file').value='';$('s_file').click();return}
+ if(t.id=='s_up'){location.replace(location.pathname+'?v='+Date.now()+location.hash);return}
+ if(t.id=='s_clr'){if(!arm){arm=1;t.textContent='Bấm lần nữa để xóa hẳn';return}keys().forEach(k=>localStorage.removeItem(k));window.tlNoSave=true;location.reload()}});
+B.addEventListener('change',e=>{const t=e.target;
+ if(t.id=='s_th'){TLS.th=t.value=='dark'?'':t.value;save();repaint()}
+ else if(t.id=='s_st'){TLS.start=t.value=='last'?'':t.value;save()}
+ else if(t.id=='s_nm'){TLS.name=t.value.trim();save()}
+ else if(t.id=='s_file'){const fl=t.files&&t.files[0];if(!fl)return;const r=new FileReader();
+  r.onload=()=>{try{const o=JSON.parse(r.result),d=o&&o.data;if(!d||typeof d!='object'||!Object.keys(d).some(k=>/^tl/.test(k)))throw 0;
+   keys().forEach(k=>localStorage.removeItem(k));for(const[k,v]of Object.entries(d))if(/^tl/.test(k)&&typeof v=='string')localStorage.setItem(k,v);window.tlNoSave=true;location.reload()}
+   catch(x){$('s_msg').textContent='File không phải bản sao lưu của Trading Lab.'}};r.readAsText(fl)}});
+B.addEventListener('input',e=>{if(e.target.id=='s_nm'){TLS.name=e.target.value.trim();save()}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!SH.hidden)close()});
 })();
 </script>
 </body>
