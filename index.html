@@ -247,7 +247,7 @@ details.pk{margin:0 0 10px}details.pk>summary{color:var(--tx);font-size:14px}
 .cg>span{display:block;font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin:10px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:none;padding:6px 11px;font-size:13px;border-radius:999px;background:var(--bg);color:var(--mu);border:1px solid var(--bd)}
 .chips button.on{background:rgba(79,140,255,.15);color:var(--ac);border-color:var(--ac)}
-button.sm{flex:none!important;padding:6px 12px;font-size:13px}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
+button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:block;width:100%;height:230px;background:var(--bg);border:1px solid var(--bd);border-radius:10px}#demoT{min-height:4.6em;margin:8px 0 0}#demo{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bd)}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
 .sumS{display:flex;gap:22px;margin-bottom:12px}.sumS div{display:flex;flex-direction:column}.sumS b{font:700 20px/1.2 var(--num)}.sumS span{font-size:11.5px;color:var(--mu)}.sumS .acc{color:var(--ac)}
 .pl{display:flex;flex-direction:column;gap:8px}
 .pc{border:1px solid var(--bd);border-radius:10px;padding:11px 12px;background:var(--bg);cursor:pointer}
@@ -751,7 +751,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 </section>
 
 <section class="card list">
-<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><div class="mdesc" id="notesM"></div><ul id="notes"></ul></div></details>
+<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><div id="demo" hidden><p class="lbl" style="margin:0 0 6px">Video minh hoạ</p><canvas id="demoC"></canvas><p class="cap" id="demoT"></p><div class="row" style="margin-top:8px"><button type="button" class="sm" id="demoP">▶ Phát</button><button type="button" class="s sm" id="demoPrev" aria-label="Bước trước">⏮ Trước</button><button type="button" class="s sm" id="demoNext" aria-label="Bước sau">Sau ⏭</button><span class="cap" id="demoS" style="margin-left:auto"></span></div></div><div class="mdesc" id="notesM"></div><ul id="notes"></ul></div></details>
 </section>
 </div>
 </main>
@@ -1173,7 +1173,69 @@ METHODS.donch.opt={grid:{n:[10,20,30,40,55],x:[5,10,15,20,30],atr:[1.5,2,3],rr:[
 const COMMON=['Spot: không đòn bẩy, không bán khống.','Trong một nến, giá giả định đi Mở → Thấp → Cao → Đóng (nến tăng) hoặc Mở → Cao → Thấp → Đóng (nến giảm). Giá nhảy qua nhiều mắc thì xử lý lần lượt từng mắc; giá nằm giữa hai mắc thì chỉ cập nhật thả nổi.','Phương pháp có cắt lỗ: khối lượng = số dư × % rủi ro ÷ khoảng cắt lỗ; lệnh khớp đúng mức cắt lỗ, chốt lời (giá mở nhảy qua thì khớp ở giá mở).','Lab không tính phí, trượt giá (trừ ô “Chi phí” của PP6, PP7, trừ một lần khi đóng lệnh); lưới có thêm dòng “Phí ước tính”. Vốn chiếm dụng = giá vào × số lượng các lệnh đang mở. “Vốn tài khoản”: tài khoản về 0 thì báo cháy và dừng.','Bấm tay: mỗi lần bấm giá đi đúng một mắc lưới; hoàn tác lùi một bước. Tải giá Binance chỉ chạy ở bản trên GitHub Pages.','Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
 METHODS.buygrid.notes=['Lệnh mua và lệnh cắt khớp đúng giá mắc. Lúc bắt đầu chưa mua.','Cắt: lệnh cao nhất đang lỗ cùng càng ít lệnh thấp nhất (lãi nhiều nhất) càng tốt sao cho tổng dương; lặp đến khi hết cắt được.','“Tối đa lệnh mở”: đủ thì ngừng mua. Rủi ro: giá giảm kéo dài thì ôm nhiều lệnh lỗ.','Chưa xác nhận: giới hạn số lệnh hoặc vốn trong phương pháp gốc.'];
 METHODS.infinity.notes=['Lúc đầu mua sản phẩm bằng “tỷ lệ chia” × nguồn vốn, còn lại là tiền mặt. Giá lên trên giá khởi tạo thì bán dần phần ban đầu.','Hết tiền mặt thì chỉ mua phần còn đủ, rồi ngừng mua đến khi bán được. Không đòn bẩy nên không cháy.','“Lãi đã chốt” là lãi các lô đã bán; còn lại là thả nổi. Vốn chiếm dụng tối đa = nguồn vốn − tiền mặt thấp nhất.','Chưa xác nhận: không có giá trần.'];
-function renderNotes(){const m=METHODS[$('method').value];$('notesT').textContent='Cách hoạt động · PP'+NO($('method').value)+': '+m.name.split(' (')[0];$('notes').innerHTML=(m.spot===false?COMMON.slice(1):COMMON).concat(m.notes||[]).map(t=>'<li>'+t+'</li>').join('')}
+function renderNotes(){const m=METHODS[$('method').value];$('notesT').textContent='Cách hoạt động · PP'+NO($('method').value)+': '+m.name.split(' (')[0];$('notes').innerHTML=(m.spot===false?COMMON.slice(1):COMMON).concat(m.notes||[]).map(t=>'<li>'+t+'</li>').join('');demoSet($('method').value)}
+/* ===== Video minh hoạ cách hoạt động (hoạt hình vẽ bằng canvas, đường giá dựng sẵn) =====
+   DEMO[k] = {b: nến [o,h,l,c], sc: các bước}. Mỗi bước: n = số nến đã hiện sau bước (nến mới hiện dần theo đường O→H→L→C hoặc O→L→H→C),
+   ov = các lớp vẽ của bước (hiện sau khi nến chạy xong), cap = chú thích. Lớp vẽ: h đường ngang (y, i0–i1, nhãn bên phải),
+   z vùng tô (i0–i1, y0–y1), b khung quanh nến i, t chữ tại nến i (b: 0 trên, 1 dưới, 2 bên phải, 3 bên trái), m điểm vào/thoát lệnh. Màu: up, dn, ac, wn, mu. Chỉ minh hoạ, không phải dữ liệu thật. */
+const DEMO={};
+{const H=(y,i0,i1,c,l,d)=>({k:'h',y,i0,i1,c,l,d}),Z=(i0,i1,y0,y1,c)=>({k:'z',i0,i1,y0,y1,c}),B=(i,y0,y1,c)=>({k:'b',i,y0,y1,c}),T=(i,y,t,c,b)=>({k:'t',i,y,t,c,b}),M=(i,y,t,c)=>({k:'m',i,y,t,c});
+ /* PP7: quét râu → bán → chốt lời; phá vỡ → mua → cắt lỗ; thân nến 2 nhỏ → bỏ qua (ví dụ Y = 2 lần râu, R = 2) */
+ const n1A=[B(3,101,103.1,'ac'),T(3,103.1,'Nến 1','ac')],slA=[H(104.2,4,13,'dn','Cắt lỗ'),H(101.4,4,13,'ac','Giá vào SELL'),H(95.8,4,13,'up','Chốt lời 2R'),Z(4,13,101.4,104.2,'dn'),Z(4,13,95.8,101.4,'up')];
+ const n1B=[B(8,97.9,98.8,'ac'),T(8,97.9,'Nến 1','ac',1)],slB=[H(98.4,9,13,'dn','Cắt lỗ'),H(100.7,9,13,'ac','Giá vào BUY'),H(105.3,9,13,'up','Chốt lời 2R'),Z(9,13,98.4,100.7,'dn'),Z(9,13,100.7,105.3,'up')];
+ /* Đường giá đã kiểm bằng makeCRT (khung dữ liệu, thân nến 2 ≥ 2 lần râu nến 1, chốt 2R, tắt lọc ATR/EMA): chỉ có đúng 3 tình huống được kể */
+ DEMO.crt={b:[[100,100.8,99.5,100.4],[100.4,101.6,100.1,100.7],[100.7,102.9,100.6,101.3],[101.3,103.1,101,102.6],[102.6,104.2,101.1,101.4],[101.4,101.6,99.4,101.2],[101.2,101.3,97.6,99.8],[99.8,100,95.6,98.2],
+   [98.2,98.8,97.9,98.6],[98.6,100.9,98.4,100.7],[100.7,100.85,99.5,99.9],[99.9,100.1,98.2,99.6],[99.6,100.9,99.3,100.05],[100.05,101.3,99.85,99.9]],
+  sc:[{n:3,cap:'PP7 xét từng cặp nến vừa đóng: nến 1 là nến trước, nến 2 là nến ngay sau nó. Ba nến đầu chưa tạo tín hiệu nào.'},
+   {n:4,ov:[...n1A,H(103.1,3,6,'mu','Đỉnh nến 1',1),H(101,3,6,'mu','Đáy nến 1',1)],cap:'Nến 1 cho đỉnh, đáy, thân và râu. Thân nến 1 phải ≥ k × ATR để bỏ nến quá nhỏ.'},
+   {n:5,sp:2400,ov:[...n1A,H(103.1,3,6,'mu','Đỉnh nến 1',1),T(4,104.2,'Nến 2','wn')],cap:'Quét râu: râu nến 2 vượt lên trên đỉnh nến 1, rồi giá đóng quay lại nằm trong thân nến 1.'},
+   {n:5,ov:[...n1A,Z(3,3,102.6,103.1,'wn'),T(3,102.85,'râu 1','wn',3),Z(4,4,101.4,102.6,'wn'),T(4,102,'thân 2','wn',2)],cap:'Thân nến 2 phải đủ lớn: ≥ Y lần râu trên nến 1 (ví dụ Y = 2), hoặc ≥ X% thân nến 1. Ở đây thân 2 gấp hơn 2 lần râu 1 → có tín hiệu bán.'},
+   {n:5,ov:[...n1A,...slA,M(4,101.4,'','dn')],cap:'Bán ngay ở giá đóng nến 2. Cắt lỗ ở đỉnh nến 2. Chốt lời cách giá vào R lần khoảng cắt lỗ (ví dụ R = 2). Khối lượng: chạm cắt lỗ thì mất đúng % rủi ro đã chọn.'},
+   {n:8,sp:900,ov:[...n1A,...slA,M(4,101.4,'','dn'),M(7,95.8,'+2R','up')],cap:'Giá chạm chốt lời → đóng lệnh, lãi 2R (gấp 2 lần số tiền chấp nhận mất), trừ phí.'},
+   {n:10,sp:1200,ov:[...n1B,H(98.8,8,11,'mu','Đỉnh nến 1',1),T(9,100.9,'Nến 2','wn')],cap:'Phá vỡ: giá đóng nến 2 nằm trên đỉnh nến 1, thân nến 2 cũng đủ lớn → tín hiệu mua (theo chiều phá vỡ).'},
+   {n:10,ov:[...n1B,...slB,M(9,100.7,'','up')],cap:'Mua ở giá đóng nến 2. Cắt lỗ ở đáy nến 2. Chốt lời cách giá vào R lần khoảng cắt lỗ.'},
+   {n:12,sp:900,ov:[...n1B,...slB,M(9,100.7,'','up'),M(11,98.4,'−1R','dn')],cap:'Giá quay xuống chạm cắt lỗ → đóng lệnh, lỗ 1R (cộng phí). Lệnh thua chỉ mất đúng phần rủi ro đã chọn.'},
+   {n:14,sp:1200,ov:[B(12,99.3,100.9,'ac'),T(12,99.3,'Nến 1','ac',1),Z(12,12,100.05,100.9,'wn'),Z(13,13,99.9,100.05,'wn'),T(13,101.3,'✕ bỏ qua','mu')],cap:'Bỏ qua: nến 2 có quét râu qua đỉnh và đóng trong thân, nhưng thân quá nhỏ so với râu nến 1 → không vào lệnh. Nến 2 quét cả đỉnh lẫn đáy cũng bị bỏ qua.'},
+   {n:14,cap:'Phía đáy làm ngược lại: quét đáy rồi đóng trong thân → mua; đóng dưới đáy nến 1 → bán. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau. Video chỉ minh hoạ, giá dựng sẵn.'}]};}
+let DM=null;
+function demoSet(k){const d=DEMO[k];$('demo').hidden=!d;demoStop();DM=d?{k,d,si:0,t:0,run:false}:null;if(d)demoDraw()}
+function demoStop(){if(DM){DM.run=false;cancelAnimationFrame(DM.raf)}demoBtn()}
+function demoBtn(){if(!DM)return;const end=DM.si>=DM.d.sc.length-1&&DM.t>=demoLen(DM.si);$('demoP').textContent=DM.run?'⏸ Dừng':end?'↺ Xem lại':'▶ Phát';
+ $('demoS').textContent='Bước '+(DM.si+1)+'/'+DM.d.sc.length;$('demoPrev').disabled=DM.si==0;$('demoNext').disabled=DM.si>=DM.d.sc.length-1}
+/* Thời lượng một bước: nến mới chạy dần, lớp vẽ hiện ra, rồi giữ đủ lâu để đọc chú thích */
+const demoNew=si=>DM.d.sc[si].n-(si?DM.d.sc[si-1].n:0),demoRun=si=>demoNew(si)*(DM.d.sc[si].sp||700),demoLen=si=>demoRun(si)+300+Math.max(2600,DM.d.sc[si].cap.length*45);
+function demoPlay(){if(!DM)return;if(DM.run)return demoStop();if(DM.si>=DM.d.sc.length-1&&DM.t>=demoLen(DM.si)){DM.si=0;DM.t=0}
+ DM.run=true;let last=performance.now();const f=now=>{if(!DM||!DM.run)return;DM.t+=Math.min(100,now-last);last=now;
+  if(DM.t>=demoLen(DM.si)){if(DM.si<DM.d.sc.length-1){DM.si++;DM.t=0}else{DM.t=demoLen(DM.si);demoDraw();return demoStop()}}
+  demoDraw();DM.raf=requestAnimationFrame(f)};demoBtn();DM.raf=requestAnimationFrame(f)}
+function demoStep(d){if(!DM)return;demoStop();DM.si=Math.max(0,Math.min(DM.d.sc.length-1,DM.si+d));DM.t=demoLen(DM.si);demoDraw();demoBtn()}
+function demoDraw(){const cv=$('demoC');if(!DM||!cv.clientWidth)return;const s=DM.d.sc[DM.si],B=DM.d.b,W=cv.clientWidth,Hh=cv.clientHeight,r=devicePixelRatio||1;
+ cv.width=W*r;cv.height=Hh*r;const g=cv.getContext('2d');g.scale(r,r);const cs=getComputedStyle(document.documentElement),C=v=>cs.getPropertyValue('--'+({up:'up',dn:'dn',ac:'ac',wn:'wn',mu:'mu',tx:'tx',bd:'bd'}[v]||v)).trim();
+ let lo=Infinity,hi=-Infinity;for(const b of B){lo=Math.min(lo,b[2]);hi=Math.max(hi,b[1])}const pd=(hi-lo)*.08;lo-=pd;hi+=pd;
+ const L=6,R=W-84,N=B.length,cw=(R-L)/N,x=i=>L+cw*(i+.5),y=v=>12+(Hh-24)*(1-(v-lo)/(hi-lo)),bw=Math.max(4,Math.min(16,cw*.58));
+ const prev=DM.si?DM.d.sc[DM.si-1].n:0,sp=s.sp||700,tc=DM.t;
+ /* Lớp vẽ: hiện dần sau khi nến mới chạy xong */
+ const al=Math.max(0,Math.min(1,(tc-demoRun(DM.si))/300)),ov=s.ov||[];
+ g.globalAlpha=al;for(const o of ov)if(o.k=='z'){g.fillStyle=C(o.c);g.globalAlpha=al*.14;g.fillRect(x(o.i0)-cw/2,y(Math.max(o.y0,o.y1)),cw*(o.i1-o.i0+1),Math.abs(y(o.y0)-y(o.y1)))}g.globalAlpha=1;
+ /* Nến: nến đã xong vẽ đủ; nến đang chạy vẽ tới vị trí giá hiện tại trên đường đi trong nến */
+ for(let i=0;i<s.n;i++){const [o,h,l,c]=B[i];let H2=h,L2=l,C2=c;
+  if(i>=prev){const p=Math.max(0,Math.min(1,(tc-(i-prev)*sp)/sp));if(p<=0)continue;if(p<1){const P=c>=o?[o,l,h,c]:[o,h,l,c];let tot=0;for(let j=1;j<4;j++)tot+=Math.abs(P[j]-P[j-1]);let d=p*tot;H2=o;L2=o;C2=o;
+    for(let j=1;j<4;j++){const sg=Math.abs(P[j]-P[j-1]);if(d>=sg){C2=P[j];d-=sg}else{C2=P[j-1]+(P[j]-P[j-1])*(sg?d/sg:0);d=0}H2=Math.max(H2,C2);L2=Math.min(L2,C2);if(!d)break}}}
+  const col=C(C2>=o?'up':'dn');g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.2;g.beginPath();g.moveTo(x(i),y(H2));g.lineTo(x(i),y(L2));g.stroke();
+  const t=y(Math.max(o,C2)),bt=Math.max(1.5,Math.abs(y(o)-y(C2)));g.fillRect(x(i)-bw/2,t,bw,bt)}
+ if(al>0){g.globalAlpha=al;g.font='10px system-ui,sans-serif';const lab=[];
+  for(const o of ov){const c=C(o.c);g.strokeStyle=c;g.fillStyle=c;
+   if(o.k=='h'){g.lineWidth=1;g.setLineDash(o.d?[3,3]:[]);g.beginPath();g.moveTo(x(o.i0)-cw/2,y(o.y));g.lineTo(R+2,y(o.y));g.stroke();g.setLineDash([]);lab.push({y:y(o.y),t:o.l,c})}
+   else if(o.k=='b'){g.lineWidth=1.2;g.setLineDash([3,2]);g.strokeRect(x(o.i)-cw*.46,y(o.y1)-3,cw*.92,y(o.y0)-y(o.y1)+6);g.setLineDash([])}
+   else if(o.k=='t'){g.font='600 10px system-ui,sans-serif';g.textAlign=o.b==2?'left':o.b==3?'right':'center';const tx=o.b==2?x(o.i)+bw/2+3:o.b==3?x(o.i)-bw/2-3:x(o.i);g.fillText(o.t,tx,o.b>=2?y(o.y)+3:o.b?y(o.y)+14:y(o.y)-6);g.textAlign='left';g.font='10px system-ui,sans-serif'}
+   else if(o.k=='m'){g.beginPath();g.arc(x(o.i),y(o.y),4,0,7);g.fill();g.font='700 10px system-ui,sans-serif';g.textAlign='right';g.fillText(o.t,x(o.i)-7,y(o.y)-5);g.textAlign='left';g.font='10px system-ui,sans-serif'}}
+  /* Nhãn đường ngang ở lề phải, đẩy cách nhau để không đè lên nhau */
+  lab.sort((a,b)=>a.y-b.y);for(let j=1;j<lab.length;j++)if(lab[j].y-lab[j-1].y<12)lab[j].y=lab[j-1].y+12;
+  for(const q of lab){g.fillStyle=q.c;g.fillText(q.t,R+5,Math.max(10,Math.min(Hh-3,q.y+3)))}g.globalAlpha=1}
+ $('demoT').textContent=s.cap;demoBtn()}
+$('demoP').onclick=demoPlay;$('demoPrev').onclick=()=>demoStep(-1);$('demoNext').onclick=()=>demoStep(1);
+$('d_notes').addEventListener('toggle',()=>{if(!$('d_notes').open)demoStop();else demoDraw()});
+addEventListener('resize',()=>{if(DM&&!DM.run)demoDraw()});
 
 
 /* ===== Điều khiển ===== */
@@ -3419,7 +3481,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.15';
+const APP_VER='2026-12-03.16';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -5077,6 +5139,33 @@ const TR=[
 ["Thân nến 1 ≥ {} ATR", "Candle 1 body ≥ {} ATR", "K 线 1 实体 ≥ {} ATR"],
 ["Lọc xu hướng EMA {}", "Trend filter EMA {}", "趋势过滤 EMA {}"],
 ["Lọc xu hướng tắt", "Trend filter off", "趋势过滤 关闭"],
+["Video minh hoạ", "Illustrated video", "演示动画"],
+["▶ Phát", "▶ Play", "▶ 播放"],
+["↺ Xem lại", "↺ Replay", "↺ 重播"],
+["⏮ Trước", "⏮ Back", "⏮ 上一步"],
+["Sau ⏭", "Next ⏭", "下一步 ⏭"],
+["Bước trước", "Previous step", "上一步"],
+["Bước sau", "Next step", "下一步"],
+["Bước {#}/{#}", "Step {}/{}", "第 {}/{} 步"],
+["Nến 1", "Candle 1", "K 线 1"],
+["Nến 2", "Candle 2", "K 线 2"],
+["râu 1", "wick 1", "影线 1"],
+["thân 2", "body 2", "实体 2"],
+["Giá vào SELL", "Entry SELL", "入场 SELL"],
+["Giá vào BUY", "Entry BUY", "入场 BUY"],
+["Chốt lời 2R", "Take profit 2R", "止盈 2R"],
+["✕ bỏ qua", "✕ skipped", "✕ 跳过"],
+["PP7 xét từng cặp nến vừa đóng: nến 1 là nến trước, nến 2 là nến ngay sau nó. Ba nến đầu chưa tạo tín hiệu nào.", "PP7 checks each pair of closed candles: candle 1 is the earlier one, candle 2 the one right after it. The first three candles give no signal.", "PP7 逐对检查刚收盘的 K 线：K 线 1 是前一根，K 线 2 是紧接其后的一根。前三根 K 线没有产生信号。"],
+["Nến 1 cho đỉnh, đáy, thân và râu. Thân nến 1 phải ≥ k × ATR để bỏ nến quá nhỏ.", "Candle 1 gives the high, low, body and wicks. Candle 1's body must be ≥ k × ATR to skip candles that are too small.", "K 线 1 提供高点、低点、实体和影线。K 线 1 实体须 ≥ k × ATR，以排除过小的 K 线。"],
+["Quét râu: râu nến 2 vượt lên trên đỉnh nến 1, rồi giá đóng quay lại nằm trong thân nến 1.", "Wick sweep: candle 2's wick goes above candle 1's high, then the close comes back inside candle 1's body.", "扫影线：K 线 2 的影线越过 K 线 1 高点，随后收盘价回到 K 线 1 实体内。"],
+["Thân nến 2 phải đủ lớn: ≥ Y lần râu trên nến 1 (ví dụ Y = 2), hoặc ≥ X% thân nến 1. Ở đây thân 2 gấp hơn 2 lần râu 1 → có tín hiệu bán.", "Candle 2's body must be large enough: ≥ Y times candle 1's upper wick (e.g. Y = 2), or ≥ X% of candle 1's body. Here body 2 is more than 2 times wick 1 → sell signal.", "K 线 2 实体须足够大：≥ K 线 1 上影线的 Y 倍（例如 Y = 2），或 ≥ K 线 1 实体的 X%。这里实体 2 超过影线 1 的 2 倍 → 卖出信号。"],
+["Bán ngay ở giá đóng nến 2. Cắt lỗ ở đỉnh nến 2. Chốt lời cách giá vào R lần khoảng cắt lỗ (ví dụ R = 2). Khối lượng: chạm cắt lỗ thì mất đúng % rủi ro đã chọn.", "Sell right at candle 2's close. Stop at candle 2's high. Take profit R times the stop distance from entry (e.g. R = 2). Size: hitting the stop loses exactly the chosen risk %.", "在 K 线 2 收盘价立即卖出。止损在 K 线 2 高点。止盈距入场价为止损距离的 R 倍（例如 R = 2）。仓位：触及止损时恰好亏损所选风险 %。"],
+["Giá chạm chốt lời → đóng lệnh, lãi 2R (gấp 2 lần số tiền chấp nhận mất), trừ phí.", "Price hits the take profit → trade closed, profit 2R (2 times the amount you accepted to lose), minus fees.", "价格触及止盈 → 平仓，盈利 2R（所接受亏损金额的 2 倍），扣除手续费。"],
+["Phá vỡ: giá đóng nến 2 nằm trên đỉnh nến 1, thân nến 2 cũng đủ lớn → tín hiệu mua (theo chiều phá vỡ).", "Breakout: candle 2 closes above candle 1's high and its body is large enough → buy signal (in the breakout direction).", "突破：K 线 2 收于 K 线 1 高点之上，且实体足够大 → 买入信号（顺突破方向）。"],
+["Mua ở giá đóng nến 2. Cắt lỗ ở đáy nến 2. Chốt lời cách giá vào R lần khoảng cắt lỗ.", "Buy at candle 2's close. Stop at candle 2's low. Take profit R times the stop distance from entry.", "在 K 线 2 收盘价买入。止损在 K 线 2 低点。止盈距入场价为止损距离的 R 倍。"],
+["Giá quay xuống chạm cắt lỗ → đóng lệnh, lỗ 1R (cộng phí). Lệnh thua chỉ mất đúng phần rủi ro đã chọn.", "Price turns down and hits the stop → trade closed, loss 1R (plus fees). A losing trade loses only the chosen risk.", "价格回落触及止损 → 平仓，亏损 1R（另加手续费）。亏损交易只损失所选的风险部分。"],
+["Bỏ qua: nến 2 có quét râu qua đỉnh và đóng trong thân, nhưng thân quá nhỏ so với râu nến 1 → không vào lệnh. Nến 2 quét cả đỉnh lẫn đáy cũng bị bỏ qua.", "Skipped: candle 2 sweeps above the high and closes inside the body, but its body is too small versus candle 1's wick → no trade. A candle 2 that sweeps both high and low is also skipped.", "跳过：K 线 2 扫过高点并收于实体内，但其实体相对 K 线 1 影线过小 → 不入场。K 线 2 同时扫过高点和低点也会被跳过。"],
+["Phía đáy làm ngược lại: quét đáy rồi đóng trong thân → mua; đóng dưới đáy nến 1 → bán. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau. Video chỉ minh hoạ, giá dựng sẵn.", "The low side mirrors this: sweep the low then close inside the body → buy; close below candle 1's low → sell. One trade per signal; trades can overlap. Illustration only, with a made-up price path.", "低点一侧相反：扫过低点后收于实体内 → 买入；收于 K 线 1 低点之下 → 卖出。每个信号一笔交易，交易可以重叠。仅为演示，价格为虚构。"],
 ];
 /* Mẫu: số và mã viết hoa (BTCUSDT, PP6, BUY…) thay bằng #, điền lại theo thứ tự */
 /* Mẫu có chỗ trống {}: phần điền vào (số, mã hay chữ) được dịch tiếp; bản dịch dùng {} theo thứ tự hoặc {1}, {2}… để đổi thứ tự */
