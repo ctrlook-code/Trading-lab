@@ -2856,21 +2856,26 @@ function pp6(B,p,risk){const m=METHODS.donch,q={};m.params.forEach(z=>{q[z.k]=z.
  B.forEach((b,i)=>{s.cb=i+1;for(const v of PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);let x=0;for(const o of s.open.values())x+=o.q*b.c;P.set(b.t,[s.real+s.fl,x])});
  for(const e of s.log||[])if(e.pl!=null)n++;return{P,n}}
 /* PP6 trên spot, chung một tài khoản (lớp bọc, không sửa logic PP6): chạy mọi sản phẩm cùng lúc theo thời gian.
-   Lệnh mới tính lại khối lượng như Robot: rủi ro = tổng tài sản × rủi ro mỗi lệnh, giá trị lệnh tối đa bằng tổng tài sản;
-   tốn hơn tiền mặt còn lại (tài sản − giá trị đang giữ, kể cả phần lưới) thì chỉ mua phần còn lại, còn chưa tới 1% thì bỏ lệnh */
-function pp6Cash(D,B,T,p,risk,gAt){const m=METHODS.donch,S={},P={},ix={},dl={},rk=risk/100;let cut=0,drop=0;
- for(const s of D){const q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:1,cost:0.1},p,{risk});
+   Lệnh mới tính lại khối lượng như Robot: rủi ro = tổng tài sản × rủi ro mỗi lệnh, giá trị lệnh tối đa bằng tổng tài sản.
+   Tổng tài sản lúc vào lệnh không tính lãi/lỗ của chính lệnh mới (giá có thể đã đi quá mức vào trong cùng bước giá; Robot nhắc khi giá vừa chạm mức).
+   Tiền mặt = vốn đầu + lãi/lỗ đã chốt − giá vào các lệnh đang mở (kèm phí bán) − phần vốn của lưới (wG, lưới mua bằng phần vốn này);
+   lệnh tốn hơn tiền mặt còn lại thì chỉ mua phần còn lại, còn chưa tới 1% thì bỏ lệnh.
+   Bản trước tính tiền mặt từ lãi/lỗ thả nổi chưa cập nhật sau khi đổi khối lượng và để PP6 tiêu cả phần vốn lưới chưa mua: tiền mặt có lúc âm 5–30% tài sản. */
+function pp6Cash(D,B,T,p,risk,gAt,wG=0){const m=METHODS.donch,S={},P={},ix={},dl={},rk=risk/100,CO=0.1,cf=CO/100;let cut=0,drop=0;
+ for(const s of D){const q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,{side:'buy',ent:'stop',hold:0,capital:1,cost:CO},p,{risk});
   const st=m.make(q,B[s][0].o);st.B=B[s];S[s]=st;P[s]=new Map();ix[s]=0}
- const eq=g=>{let e=1+g[0];for(const s of D)e+=S[s].real+S[s].fl;return e},
-  cash=g=>{let h=g[1];for(const s of D){const st=S[s];for(const o of st.open.values())h+=o.q*st.x}return eq(g)-h},
+ /* Lãi/lỗ thả nổi của một lệnh (chỉ mua) ở giá hiện tại của sản phẩm, đã trừ phí bán như PP6 */
+ const fl=(st,o)=>(st.x-o.e)*o.q-o.q*o.e*cf,
+  eq=(g,nw)=>{let e=1+g[0];for(const s of D){const st=S[s];e+=st.real;for(const o of st.open.values())if(o!==nw)e+=fl(st,o)}return e},
+  cash=()=>{let c=1-wG;for(const s of D){const st=S[s];c+=st.real;for(const o of st.open.values())c-=o.q*o.e*(1+cf)}return c},
   size=(st,o,nq)=>{st.not-=(o.q-nq)*o.e;o.R*=nq/o.q;o.q=nq};
  for(const t of T){const g=gAt(t);
   for(const s of D){const A=B[s],i=ix[s];if(i>=A.length||A[i].t!==t)continue;ix[s]++;const st=S[s],b=A[i];st.cb=i+1;
    for(const v of PTS(b))if(Math.abs(v-st.x)>1e-12){const k0=new Set(st.open.keys());st.feed(v);
-    for(const [k,o] of [...st.open])if(!k0.has(k)){const E=eq(g),no=()=>{st.open.delete(k);st.not-=o.q*o.e;if(dl[s]!==i-1&&dl[s]!==i)drop++;dl[s]=i};
-     if(!(E>0)){no();continue}const q1=Math.min(o.q*E*rk/o.R,E/o.e);size(st,o,q1);const c=cash(g);if(c>=0)continue;const nq=o.q+c/o.e;
+    for(const [k,o] of [...st.open])if(!k0.has(k)){const E=eq(g,o),no=()=>{st.open.delete(k);st.not-=o.q*o.e;if(dl[s]!==i-1&&dl[s]!==i)drop++;dl[s]=i};
+     if(!(E>0)){no();continue}const q1=Math.min(o.q*E*rk/o.R,E/o.e);size(st,o,q1);const c=cash();if(c>=0)continue;const nq=o.q+c/(o.e*(1+cf));
      if(nq<q1*0.01)no();else{size(st,o,nq);cut++}}}
-   let x=0;for(const o of st.open.values())x+=o.q*b.c;P[s].set(t,[st.real+st.fl,x])}}
+   let x=0,u=st.real;for(const o of st.open.values()){x+=o.q*b.c;u+=fl(st,o)}P[s].set(t,[u,x])}}
  return{P,cut,drop}}
 /* Lưới trên một sản phẩm: chu kỳ 90 ngày, đủ lệnh = 100% phần vốn; lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau */
 function grid(B,k,step,max,stop){const m=METHODS[k],o=m.opt,P=new Map();let cap=1,i=0,stops=0,burns=0,ov=0;
@@ -2909,7 +2914,7 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
   const last={},Ed=[],Eg=[],Ep=[],X=[],Es=[];const wg=G.length?w/G.length:0;
   /* Lãi/lỗ và giá trị đang giữ của phần lưới tại mốc t (theo tài khoản) */
   const mkG=()=>{const gl={};return t=>{let pg=0,xg=0;for(const s of (w>0?G:[])){const v=RG[s].P.get(t);if(v)gl[s]=v;const z=gl[s];if(z){pg+=wg*z[0];xg+=wg*z[1]}}return[pg,xg]}},gAt=mkG();
-  const SP=D.length?pp6Cash(D,B,T,set.p,risk,mkG()):null;if(g!==gen)throw STOP;
+  const wG=w>0&&G.length?w:0,SP=D.length?pp6Cash(D,B,T,set.p,risk,mkG(),wG):null;if(g!==gen)throw STOP;
   for(const t of T){let pd=0,xd=0,ps=0;const [pg,xg]=gAt(t);
    for(const s of D){const v=RD[s].P.get(t);if(v)last['d'+s]=v;const z=last['d'+s];if(z){pd+=z[0];xd+=z[1]}
     const u=SP.P[s].get(t);if(u)last['s'+s]=u;const y=last['s'+s];if(y)ps+=y[0]}
@@ -2922,7 +2927,7 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
   if(SP){R.sp=stat(Ts,pick(Es));R.cut=SP.cut;R.drop=SP.drop;
    /* Dò rủi ro mỗi lệnh để Spot sụt giảm không quá ngưỡng: thử từ thấp lên, dừng ở mức đầu tiên vượt ngưỡng
       (sụt giảm không luôn tăng đều theo rủi ro vì thiếu tiền mặt, nên lấy mức cuối cùng còn đạt trước chỗ vượt) */
-   const spE=r=>{const sp=pp6Cash(D,B,T,set.p,r,mkG()),ga=mkG(),la={},E=[];
+   const spE=r=>{const sp=pp6Cash(D,B,T,set.p,r,mkG(),wG),ga=mkG(),la={},E=[];
     T.forEach((t,i)=>{const [pg]=ga(t);let ps=0;for(const s of D){const u=sp.P[s].get(t);if(u)la[s]=u;const y=la[s];if(y)ps+=y[0]}if(i%6==0||i==T.length-1)E.push(1+ps+pg)});return stat(Ts,E)};
    const RK=[0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.5,0.6,0.75,1,1.25,1.5,2,2.5,3,4,5];let ok=null,bad=null;
    for(const r of RK){msg(`Đang dò rủi ro để Spot sụt giảm ≤ ${fmt(ddT*100,0)}%: thử ${fmt(r,2)}%…`);await new Promise(z=>setTimeout(z,0));if(g!==gen)throw STOP;
@@ -2971,7 +2976,7 @@ $('notes').innerHTML=['PP6 tính rủi ro trên toàn bộ vốn (chỉ mua, l�
  'Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).',
  'Dòng “Danh mục”: lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản, mỗi sản phẩm tính rủi ro trên vốn ban đầu cộng lãi/lỗ của riêng nó (không nhân dồn giữa các sản phẩm), nên tài khoản càng lớn thì lệnh càng nhỏ so với tài khoản. Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.',
  '“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản (trung bình · cao nhất). Trên 100% nghĩa là cần đòn bẩy.',
- 'Dòng “Spot”: chạy lại chung một tài khoản, tính khối lượng như Robot. Rủi ro mỗi lệnh tính trên tổng tài sản (mọi sản phẩm và phần lưới), giá trị một lệnh tối đa bằng tổng tài sản. Lệnh tốn hơn tiền mặt còn lại (kể cả phần lưới đang giữ) thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh.',
+ 'Dòng “Spot”: chạy lại chung một tài khoản, tính khối lượng như Robot. Rủi ro mỗi lệnh tính trên tổng tài sản (mọi sản phẩm và phần lưới), giá trị một lệnh tối đa bằng tổng tài sản. Lệnh tốn hơn tiền mặt còn lại thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh. Phần vốn của lưới để riêng cho lưới, PP6 không dùng.',
  '“Rủi ro để Spot sụt giảm ≤ …”: chạy lại dòng Spot với rủi ro mỗi lệnh 0,1%, 0,15%… tới 5%, dừng ở mức đầu tiên vượt ngưỡng và lấy mức ngay trước đó. Sụt giảm không luôn tăng đều theo rủi ro (thiếu tiền mặt làm bỏ lệnh), nên đây là mức thận trọng. Hạ rủi ro mỗi lệnh giảm sụt giảm ngang hoặc tốt hơn đặt trần giá trị một lệnh (chạy thử 2 nhóm 8 sản phẩm).',
  'Các sản phẩm lớn hôm nay đều là sản phẩm đã sống sót; lưới mua lãi nhiều trong giai đoạn giá tăng mạnh. Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'].map(t=>'<li>'+t+'</li>').join('');
 fill();
@@ -4192,7 +4197,7 @@ const TR=[
 ["Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).","Grids run in 90-day cycles, each cycle building a new grid at the cycle's opening price; when fully loaded they use all of that asset's capital (no leverage). If losses hit the stop level everything is closed until the next cycle. Grids buy a fixed quantity, so the higher the price the more each order costs: running out of cash also stops the cycle (conservative; in practice you'd stop buying).","网格按 90 天周期运行，每个周期在周期开盘价新建网格；满单时用完该品种的全部资金（无杠杆）。亏损触及止损线则全部平仓，等待下一个周期。网格买入固定数量，价格越高每单越贵：现金用完也会停止该周期（保守；实际中是停止买入）。"],
 ["Dòng “Danh mục”: lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản, mỗi sản phẩm tính rủi ro trên vốn ban đầu cộng lãi/lỗ của riêng nó (không nhân dồn giữa các sản phẩm), nên tài khoản càng lớn thì lệnh càng nhỏ so với tài khoản. Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.","“Portfolio” row: each asset's P&L adds into one account, each asset computing risk on initial capital plus its own P&L (no compounding across assets), so the bigger the account the smaller each trade relative to it. Fee 0.1% per trade (grid 0.05% per fill). About 6 years of H4 candles; assets listed later start from their listing.","“组合”行：各品种盈亏计入同一账户，每个品种按初始资金加自身盈亏计算风险（品种之间不复利），所以账户越大，每单相对越小。每笔手续费 0.1%（网格每次成交 0.05%）。约 6 年 H4 K 线；较晚上市的品种从上市时开始。"],
 ["“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản (trung bình · cao nhất). Trên 100% nghĩa là cần đòn bẩy.","“Capital used” = total value of open trades ÷ account (average · max). Over 100% means leverage is needed.","“占用资金” = 持仓总值 ÷ 账户（平均 · 最高）。超过 100% 表示需要杠杆。"],
-["Dòng “Spot”: chạy lại chung một tài khoản, tính khối lượng như Robot. Rủi ro mỗi lệnh tính trên tổng tài sản (mọi sản phẩm và phần lưới), giá trị một lệnh tối đa bằng tổng tài sản. Lệnh tốn hơn tiền mặt còn lại (kể cả phần lưới đang giữ) thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh.","“Spot” row: reruns everything in one shared account, sizing like the Robot. Risk per trade is on total equity (all assets and the grid part), one trade's value at most total equity. If a trade costs more than the remaining cash (including grid holdings) only the remainder is bought; under 1% the trade is skipped.","“Spot”行：在同一个共享账户中重新运行，数量计算与 Robot 相同。每笔风险按总资产（所有品种和网格部分）计算，单笔金额最多等于总资产。单笔所需超过剩余现金（含网格持仓）时只买剩余部分；不足 1% 则放弃该单。"],
+["Dòng “Spot”: chạy lại chung một tài khoản, tính khối lượng như Robot. Rủi ro mỗi lệnh tính trên tổng tài sản (mọi sản phẩm và phần lưới), giá trị một lệnh tối đa bằng tổng tài sản. Lệnh tốn hơn tiền mặt còn lại thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh. Phần vốn của lưới để riêng cho lưới, PP6 không dùng.","“Spot” row: reruns everything in one shared account, sizing like the Robot. Risk per trade is on total equity (all assets and the grid part), one trade's value at most total equity. If a trade costs more than the remaining cash only the remainder is bought; under 1% the trade is skipped. The grid's share of capital is kept for the grid; PP6 does not use it.","“Spot”行：在同一个共享账户中重新运行，数量计算与 Robot 相同。每笔风险按总资产（所有品种和网格部分）计算，单笔金额最多等于总资产。单笔所需超过剩余现金时只买剩余部分；不足 1% 则放弃该单。网格的资金份额留给网格，PP6 不使用。"],
 ["“Rủi ro để Spot sụt giảm ≤ …”: chạy lại dòng Spot với rủi ro mỗi lệnh 0,1%, 0,15%… tới 5%, dừng ở mức đầu tiên vượt ngưỡng và lấy mức ngay trước đó. Sụt giảm không luôn tăng đều theo rủi ro (thiếu tiền mặt làm bỏ lệnh), nên đây là mức thận trọng. Hạ rủi ro mỗi lệnh giảm sụt giảm ngang hoặc tốt hơn đặt trần giá trị một lệnh (chạy thử 2 nhóm 8 sản phẩm).","“Risk for Spot drawdown ≤ …”: reruns the Spot row with risk per trade 0.1%, 0.15%… up to 5%, stops at the first level above the threshold and takes the one before it. Drawdown doesn't always grow evenly with risk (lack of cash skips trades), so this is a conservative level. Lowering risk per trade cuts drawdown as well as or better than capping one trade's value (backtested on 2 groups of 8 assets).","“使 Spot 回撤 ≤ … 的风险”：以每笔风险 0.1%、0.15%… 直到 5% 重新运行 Spot 行，在首次超过阈值处停止并取前一档。回撤并不总随风险均匀增加（现金不足会放弃交易），所以这是保守值。降低每笔风险减少回撤的效果与限制单笔金额相当或更好（在 2 组各 8 个品种上回测）。"],
 ["Các sản phẩm lớn hôm nay đều là sản phẩm đã sống sót; lưới mua lãi nhiều trong giai đoạn giá tăng mạnh. Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.","Today's large assets are all survivors; buy grids earned a lot during strong rallies. Past results don't guarantee the future. Not financial advice.","今天的大品种都是幸存者；买入网格在大涨阶段赚得多。过去的结果不代表未来。不构成投资建议。"],
 ["Lưới · chỉ BUY · spot","Grid · BUY only · spot","网格 · 仅 BUY · spot"],
