@@ -58,10 +58,7 @@ ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .mcard b{display:block}.mcard small{color:var(--ac);font-size:11.5px}
 .mcard p{margin:4px 0 0;font-size:12.5px;color:var(--mu)}
 .mcard.add{border-style:dashed;cursor:default;opacity:.6}
-.mi summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px}.mi summary::-webkit-details-marker{display:none}
-.mi summary b{display:inline}.mi summary::after{content:'';width:7px;height:7px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-left:2px;transition:transform .15s}
-.mi[open] summary::after{transform:rotate(45deg);margin-top:-4px}.mi[open] summary{margin-bottom:2px}
-#minfo.cl{border-color:transparent;background:none;padding:2px 2px}/* đóng thì không khung, chỉ là dòng tên + mũi tên */
+.mdesc small{color:var(--ac);font-size:11.5px}.mdesc p{margin:4px 0 8px;font-size:13px}
 #lad{position:relative;max-height:340px;overflow-y:auto;border:1px solid var(--bd);border-radius:8px}
 .lr{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--bd);font-size:13px}
 .lr span{width:64px;color:var(--mu)}.lr b{width:84px}.lr em{flex:1;font-style:normal;color:var(--mu);text-align:right}
@@ -659,7 +656,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div id="labSetup">
 <section class="card">
 <h2>Phương pháp</h2>
-<select id="method" aria-label="Phương pháp"></select><div class="mcard" id="minfo" style="margin:10px 0;cursor:default"></div>
+<select id="method" aria-label="Phương pháp"></select><p class="wn" id="minfo" hidden style="margin:10px 0 0"></p>
 <div class="grid" id="params" style="margin-top:10px"></div>
 <select id="mode" hidden aria-hidden="true"><option value="auto">Tự động</option><option value="man">Bấm tay</option></select>
 </section>
@@ -753,7 +750,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 </section>
 
 <section class="card list">
-<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><ul id="notes"></ul></div></details>
+<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><div class="mdesc" id="notesM"></div><ul id="notes"></ul></div></details>
 </section>
 </div>
 </main>
@@ -1357,11 +1354,9 @@ function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs
  $('h_k4').innerHTML=K.filter(Boolean).map(m=>`<div><span class="lbl">${m[0]}</span><b class="${/^Sụt giảm/.test(m[0])&&S.dd>0?'neg':m[2]}">${/^Sụt giảm/.test(m[0])&&S.dd>0?'−':''}${m[1]}</b></div>`).join('');
  $('d_ladN').textContent=S.open.size?S.open.size+' lệnh':'';$('d_logN').textContent=(S.log||[]).length?fmt(S.log.length,0)+' dòng':'';
  spark($('h_sp'),S.eq)}
-/* Hộp phương pháp: đóng thì chỉ là dòng tên không khung, bấm mũi tên sau tên mới mở phần giải thích (giữ trạng thái mở khi đổi phương pháp); cảnh báo luôn hiện */
-let mOpen=false;
+/* Dưới ô chọn phương pháp chỉ hiện cảnh báo (nếu có); nhãn và mô tả nằm ở đầu mục “Cách hoạt động” cuối tab */
 function renderM(){const m=METHODS[$('method').value];renderNotes();
- $('minfo').innerHTML='<details class="mi"'+(mOpen?' open':'')+'><summary><b>PP'+NO($('method').value)+': '+m.name+'</b></summary><small>'+m.tag+'</small><p>'+m.desc+'</p></details>'+(m.warn?'<p class="wn">⚠ '+m.warn+'</p>':'');
- const box=$('minfo');box.classList.toggle('cl',!mOpen);box.firstChild.ontoggle=e=>{mOpen=e.target.open;box.classList.toggle('cl',!mOpen)}}
+ $('notesM').innerHTML='<small>'+m.tag+'</small><p>'+m.desc+'</p>';$('minfo').hidden=!m.warn;$('minfo').textContent=m.warn?'⚠ '+m.warn:''}
 $('method').onchange=()=>{try{PM[curM]=readP(curM)}catch(e){}curM=$('method').value;stop();S=null;$('res').hidden=true;$('labCtl').classList.remove('on');steady(true);dock();$('stat').textContent='Đã chọn phương pháp mới. Bấm “▶ Chạy mô phỏng” để bắt đầu.';renderParams();renderM();labSum();if(typeof srcSet=='function')srcSet(SRC)};
 curM=$('method').value;renderM();labSum();
 /* Nguồn dữ liệu: bn = nến Binance, tu = tự nhập, tay = bấm tay (chế độ man). PP6, PP7 cần nến nên không bấm tay được */
@@ -3394,7 +3389,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.7';
+const APP_VER='2026-12-03.8';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
