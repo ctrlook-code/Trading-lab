@@ -1,0 +1,141 @@
+// Thử tab Lab qua giao diện, so số hiện trên màn hình với code phương pháp chạy độc lập trong Node (cùng nến, cùng thông số).
+// Không cần mạng: dữ liệu Tự nhập (CSV giả lập) và nến Binance giả lập.
+//   1. Cả 7 phương pháp chạy hết dữ liệu (tốc độ Tức thì): “Tất cả số liệu”, ô tổng, % vốn, dòng Giá · Tổng, số nến, nhật ký,
+//      phí ước tính của lưới (0,05% mỗi lần khớp), số dư/lệnh đã đóng của PP6, PP7; nến app đọc từ CSV đúng như đã ghi.
+//   2. Tài khoản cháy: dừng đúng điểm giá làm tài khoản về 0, báo đúng nến, số không chạy tiếp.
+//   3. Chạy từng nến (⏭), hoàn tác, thanh điều khiển nổi gọi lại nút gốc và hiện cùng dòng số.
+//   4. Bấm tay (▲ ▼, hoàn tác) với lưới.
+//   5. Ô “Bộ thông số”: Đề xuất chung, “Đã sửa tay”, nút “↺ Về mặc định”; PP6 khóa Bấm tay.
+//   6. “＋ Lưu để so sánh” (kèm dòng “Chỉ giữ sản phẩm”), xóa danh sách bấm hai lần.
+//   7. Không có lệnh nào thì nêu lý do (PP7 lọc EMA200 vùng H4 thiếu nến).
+//   8. Nguồn Nến Binance: tải đúng số nến (nhiều lần tải), chạy đúng nến đã tải.
+// Dùng: node thu_lab.js /đường/dẫn/index.html   → thoát mã 1 nếu có mục sai
+const {chromium}=require('playwright');const path=require('path');const {loadMethods,PTS}=require('./methods.js');
+const HTML=path.resolve(process.argv[2]||'index.html'),M=loadMethods(HTML);
+let nOk=0,nBad=0;const ok=(ten,dk,ct)=>{if(dk)nOk++;else nBad++;console.log((dk?'✓ ':'✗ ')+ten+(dk||ct==null?'':' · '+ct))};
+const vn=s=>{const m=String(s).replace(/−/g,'-').match(/-?[\d.]+(,\d+)?/);return m?parseFloat(m[0].replace(/\./g,'').replace(',','.')):NaN};
+const thuong=k=>{const q={};M[k].params.forEach(z=>{q[z.k]=z.v});return q};
+/* Nến giả lập (bước ngẫu nhiên có xu hướng đổi theo đoạn) */
+function nen(seed,n,p0,t0,ms,tr0){let s=seed>>>0;const r=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ const g=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()),B=[],R=x=>+x.toPrecision(8);let c=p0,tr=0;
+ for(let i=0;i<n;i++){if(i%80==0)tr=tr0??[-0.004,-0.0015,0,0.0015,0.004][Math.floor(r()*5)];const o=c;c=R(o*Math.exp(tr+0.013*g()));
+  B.push({ms:t0+i*ms,o,h:R(Math.max(o,c)*(1+Math.abs(g())*0.006)),l:R(Math.min(o,c)*(1-Math.abs(g())*0.006)),c})}return B}
+const csv=B=>B.map(b=>[b.ms,b.o,b.h,b.l,b.c].join(',')).join('\n');
+/* Lab chạy độc lập: đưa từng điểm giá O→L→H→C vào make; vốn tài khoản về 0 thì dừng ngay tại điểm giá đó (như báo cháy của Lab) */
+function lab(k,q,B,n=B.length){const s=M[k].make(q,B[0].o);s.B=B;let dead=null,di=0;
+ for(;di<n&&!dead;di++){s.cb=di+1;for(const v of PTS(B[di]))if(Math.abs(v-s.x)>1e-12){s.feed(v);if(s.p.cap>0&&s.real+s.fl<=-s.p.cap){dead={c:di+1,x:v};break}}}
+ const fe='cost' in s.p?null:(s.V?s.V*0.0005:0)+(s.log||[]).reduce((a,e)=>a+(e.q||0)*e.x*0.0005,0);return{s,dead,di,fe}}
+/* Số liệu hiện trên màn hình */
+const doc=pg=>pg.evaluate(()=>{const t=id=>(document.getElementById(id)||{}).textContent||'';const m={};
+ document.querySelectorAll('#metrics>div').forEach(d=>{m[d.children[0].textContent]=d.children[1].textContent});
+ return{m,tot:t('h_tot'),pct:document.getElementById('h_pct').hidden?null:t('h_pct'),ctpx:t('ct_px'),ctpl:t('ct_pl'),ctsub:t('ct_sub'),logN:t('d_logN'),err:t('err'),no:document.getElementById('h_no').hidden?null:t('h_no'),
+  dock:document.getElementById('dock').hidden?null:{px:t('dk_px'),pl:t('dk_pl'),sub:t('dk_sub')},bars:typeof bars=='undefined'?null:bars.map(b=>[b.o,b.h,b.l,b.c])}});
+/* So các số trên màn hình với kết quả chạy độc lập (2 chữ số thập phân) */
+function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const x=vn(ui);if(!(Math.abs(x-v)<=0.51*10**-d+1e-9*Math.abs(v)))sai.push(`${ten}: app ${ui} · đúng ${v.toFixed(d)}`)},
+  f=re=>{const k=Object.keys(U.m).find(x=>re.test(x));return k==null?null:U.m[k]};
+ g('Lợi nhuận đã chốt',f(/^Lợi nhuận đã chốt$/),s.real);g('Thả nổi',f(/^Thả nổi hiện tại$/),s.fl);g('Tổng lãi/lỗ',f(/^Tổng lãi\/lỗ$/),net);
+ if(R.fe!=null){g('Phí ước tính',f(/^Phí ước tính/),-R.fe);g('Sau phí',f(/^Lãi\/lỗ sau phí/),net-R.fe)}else if(f(/^Phí ước tính/)!=null)sai.push('PP có ô Chi phí mà vẫn hiện Phí ước tính');
+ g('Sụt giảm tối đa',f(/^Sụt giảm tối đa$/),s.dd);g('Lỗ thả nổi tệ nhất',f(/^Lỗ thả nổi tệ nhất$/),s.worst);g('Vốn chiếm dụng tối đa',f(/^Vốn chiếm dụng tối đa$/),s.maxNot);
+ g('Lệnh/lô mở tối đa',f(/tối đa$/i)&&f(/^(Lệnh mở tối đa|Lô mua thêm đang giữ tối đa)$/),s.maxOpen,0);g('Số lần cắt/bán',f(/^(Số lần cắt lệnh|Số lần bán)$/),s.cyc,0);
+ g('Ô tổng',U.tot,net);g('Dòng Giá · Tổng',U.ctpl,net);g('Giá hiện tại',U.ctpx,s.x,5);
+ const pc=s.p.cap>0?net/s.p.cap*100:s.maxNot>0?net/s.maxNot*100:null;if(pc!=null)g('% vốn',U.pct,pc);
+ const L=(s.log||[]).length;if(L&&vn(U.logN)!==L)sai.push(`nhật ký ${U.logN} ≠ ${L} dòng`);
+ if(f(/^Lệnh đã đóng/))g('Lệnh đã đóng',f(/^Lệnh đã đóng/),s.cyc,0);if(f(/^Số dư tài khoản$/))g('Số dư tài khoản',f(/^Số dư tài khoản$/),s.p.capital+s.real);
+ return sai}
+
+(async()=>{const br=await chromium.launch(),pg=await br.newPage({viewport:{width:390,height:800}}),E=[];pg.on('pageerror',e=>E.push(e.message));
+ /* Nến Binance giả lập: BTCUSDT H4, 2.000 nến tới nến đang chạy */
+ const H4=144e5,T1=Math.floor(Date.now()/H4)*H4,BN=nen(5,2000,30000,T1-1999*H4,H4);
+ await pg.route('**/*',r=>{const u=new URL(r.request().url()),q=u.searchParams;if(u.protocol==='file:')return r.continue();
+  if(u.host.includes('binance')&&u.pathname=='/api/v3/klines'&&q.get('symbol')=='BTCUSDT'&&q.get('interval')=='4h'){const end=+q.get('endTime')||Infinity,lim=+q.get('limit')||500;
+   const A=BN.filter(b=>b.ms<=end).slice(-lim).map(b=>[b.ms,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.ms+H4-1]);return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(A)})}
+  return r.abort()});
+ await pg.goto('file://'+HTML);await pg.waitForTimeout(500);await pg.click('#tbLab');
+ const W=ms=>pg.waitForTimeout(ms);
+ const moThietLap=async()=>{if(await pg.$eval('#labSetup',e=>e.hidden))await pg.click('#setupB')};
+ /* Điền thông số (app nhớ số đã nhập của từng phương pháp, nên chạy() điền đủ: mặc định + số của bài thử; ô thiếu chỉ được phép với số mặc định) */
+ const datP=(o,md={})=>pg.evaluate(([o,md])=>{for(const [k,v] of Object.entries({...md,...o})){const e=document.getElementById('p_'+k);if(!e){if(k in o)throw Error('không có ô p_'+k);continue}e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}},[o,md]);
+ const datSpd=v=>pg.evaluate(v=>{document.getElementById('spd').value=v},v);
+ /* Chọn phương pháp, nguồn Tự nhập với CSV, thông số; tốc độ chọn trước rồi bấm Chạy */
+ const chay=async(k,p,B,spd='0')=>{await moThietLap();await pg.selectOption('#method',k);await pg.click('#srcSeg [data-s=tu]');await pg.fill('#csv',csv(B));await datP(p,thuong(k));
+  await datSpd(spd);await pg.click('#reset');await W(spd=='0'?300:50)};
+ const H1=36e5,T0=Date.UTC(2025,0,1);
+
+ console.log('— Chạy hết dữ liệu: số trên màn hình so với code phương pháp chạy độc lập');
+ const BS=nen(17,400,100,T0,H4),BD=nen(23,400,100,T0,H4);
+ const CF=[['buygrid',{mode:'pct',step:1,qty:1,max:20,cap:0}],['sellgrid',{mode:'pct',step:1.5,qty:2,max:10,cap:0}],['bothgrid',{mode:'pct',step:1,qty:1,max:15,cap:0}],
+  ['buyrb',{mode:'pct',step:2,qty:1,max:10,cap:1000}],['infinity',{mode:'pct',step:1,split:70,capital:10000}],['donch',{cost:0.1,risk:1}],['crt',{tfz:'data',ema:0,cost:0.1,cond:'wick',b2w:1}]];
+ for(const [k,p] of CF){await chay(k,p,BS);const U=await doc(pg),q={...thuong(k),...p},R=lab(k,q,BS);
+  const bOk=U.bars&&U.bars.length==BS.length&&U.bars.every((b,i)=>b.join()==[BS[i].o,BS[i].h,BS[i].l,BS[i].c].join());
+  const sai=soSanh(U,R);if(!bOk)sai.unshift('nến app đọc từ CSV khác dữ liệu đã nhập');if(!U.ctsub.includes(`Nến ${BS.length}/${BS.length}`))sai.push('dòng nến: '+U.ctsub);
+  ok(`${k} ${JSON.stringify(p)}: số liệu, ô tổng, % vốn, dòng Giá · Tổng, nhật ký khớp (${R.s.cyc} lần cắt/đóng, ${(R.s.log||[]).length} dòng nhật ký${R.fe!=null?', phí ước tính '+R.fe.toFixed(2):''})`,!sai.length&&R.s.log&&R.s.log.length>0,sai.slice(0,4).join(' | ')||'không có giao dịch nào')}
+
+ console.log('— Tài khoản cháy');
+ {const B=nen(31,300,100,T0,H4,-0.006),p={mode:'pct',step:1,qty:3,max:0,cap:250};await chay('buygrid',p,B);const U=await doc(pg),R=lab('buygrid',{...thuong('buygrid'),...p},B);
+  const sai=R.dead?soSanh(U,R):['bộ thử không cháy'];if(R.dead){if(!U.err.includes('ở nến '+R.dead.c))sai.push('báo cháy: '+U.err.slice(0,90)+' · đúng nến '+R.dead.c);if(!U.ctsub.includes('TÀI KHOẢN CHÁY'))sai.push('dòng nến không ghi cháy');
+   if(!U.ctsub.includes(`Nến ${R.dead.c}/`))sai.push('dừng ở '+U.ctsub+' · đúng nến '+R.dead.c);
+   /* Hoàn tác nến cháy: về hết nến trước, không còn cháy */
+   await pg.click('#undo');const V=await doc(pg),Q=lab('buygrid',{...thuong('buygrid'),...p},B,R.dead.c-1);sai.push(...soSanh(V,Q).map(x=>'hoàn tác: '+x));
+   if(Q.dead||V.ctsub.includes('CHÁY')||!V.ctsub.includes(`Nến ${R.dead.c-1}/`))sai.push('hoàn tác: '+V.ctsub)}
+  ok(`Vốn tài khoản 250 về 0 thì dừng đúng điểm giá đó (nến ${R.dead&&R.dead.c}), báo cháy, số không chạy tiếp; hoàn tác về nến trước`,!sai.length,sai.slice(0,4).join(' | '))}
+
+ console.log('— Chạy từng nến, hoàn tác, thanh điều khiển nổi');
+ {const p={mode:'pct',step:1,qty:1,max:20,cap:0};await chay('buygrid',p,BD,'700');await pg.click('#pause');
+  const q={...thuong('buygrid'),...p},sai=[];let U=await doc(pg);if(!U.ctsub.includes('Nến 0/'))sai.push('sau khi dừng ngay: '+U.ctsub);
+  for(let i=0;i<5;i++)await pg.click('#nxt');U=await doc(pg);sai.push(...soSanh(U,lab('buygrid',q,BD,5)).map(x=>'5 nến: '+x));if(!U.ctsub.includes('Nến 5/'))sai.push('sau 5 lần ⏭: '+U.ctsub);
+  await pg.click('#undo');U=await doc(pg);sai.push(...soSanh(U,lab('buygrid',q,BD,4)).map(x=>'hoàn tác: '+x));if(!U.ctsub.includes('Nến 4/'))sai.push('sau hoàn tác: '+U.ctsub);
+  ok('⏭ 1 nến ×5 rồi ↶ Hoàn tác: số đúng sau 5 nến và sau 4 nến',!sai.length,sai.slice(0,4).join(' | '));
+  await pg.evaluate(()=>scrollTo(0,document.body.scrollHeight));await W(300);U=await doc(pg);const s2=[];
+  if(!U.dock)s2.push('không hiện thanh nổi khi khung gốc cuộn khỏi màn hình');else{await pg.click('#dock [data-c=nxt]');await W(200);U=await doc(pg);
+   if(!U.ctsub.includes('Nến 5/'))s2.push('nút ⏭ của thanh nổi: '+U.ctsub);if(!U.dock||U.dock.sub!==U.ctsub||U.dock.pl!==U.ctpl||U.dock.px!==U.ctpx)s2.push('thanh nổi khác khung gốc: '+JSON.stringify(U.dock)+' / '+U.ctsub)}
+  await pg.evaluate(()=>scrollTo(0,0));await W(300);if((await doc(pg)).dock)s2.push('thanh nổi vẫn hiện khi khung gốc trên màn hình');
+  ok('Thanh điều khiển nổi: hiện khi khung gốc cuộn khỏi màn hình, nút gọi lại nút gốc, cùng dòng số, ẩn khi cuộn lại',!s2.length,s2.join(' | '))}
+
+ console.log('— Bấm tay');
+ {await moThietLap();await pg.selectOption('#method','buygrid');await pg.click('#srcSeg [data-s=tay]');await pg.fill('#p0','100');const p={mode:'pct',step:1,qty:1,max:20,cap:0};await datP(p,thuong('buygrid'));
+  await pg.click('#reset');await W(100);const seq=[1,1,1,-1,-1,-1,-1,-1];for(const d of seq)await pg.click(d>0?'#up':'#dn');
+  const q={...thuong('buygrid'),...p},chay2=n=>{const s=M.buygrid.make(q,100);let k=0;for(const d of seq.slice(0,n)){k+=d;s.feed(100+k)}return{s,fe:(s.log||[]).reduce((a,e)=>a+(e.q||0)*e.x*0.0005,0)}};
+  let U=await doc(pg);const sai=soSanh(U,chay2(8)).map(x=>'8 lần bấm: '+x);await pg.click('#ctM [data-c=undo]');U=await doc(pg);sai.push(...soSanh(U,chay2(7)).map(x=>'hoàn tác: '+x));
+  const lad=await pg.$eval('#d_lad',e=>e.open);if(!lad)sai.push('không tự mở “Thang giá và lệnh đang mở”');
+  ok('Bấm tay ▲×3 ▼×5 rồi hoàn tác: giá đi đúng từng mắc, số đúng; tự mở thang giá',!sai.length,sai.slice(0,4).join(' | '))}
+
+ console.log('— Ô Bộ thông số');
+ {await moThietLap();await pg.selectOption('#method','donch');const sai=[],vis=s=>pg.$eval(s,e=>!e.hidden);
+  if(!await pg.$eval('#srcSeg [data-s=tay]',e=>e.disabled))sai.push('PP6 không khóa Bấm tay');
+  if(!await vis('#p__sw'))sai.push('PP6 không hiện ô Bộ thông số');
+  await pg.selectOption('#p__set','ref');const v=await pg.evaluate(()=>['n','x','atr','rr'].map(k=>+document.getElementById('p_'+k).value));const rf=M.donch.opt.ref;
+  if(v.join()!==[rf.n,rf.x,rf.atr,rf.rr].join())sai.push('chọn Đề xuất chung: '+v+' ≠ '+[rf.n,rf.x,rf.atr,rf.rr]);
+  await datP({n:rf.n+1});const st=await pg.$eval('#p__set',e=>e.value+'|'+(e.options[e.selectedIndex]||{textContent:'(không chọn dòng nào)'}).textContent);if(st!=='|Đã sửa tay')sai.push('sửa tay: ô chọn ghi '+st);
+  await pg.selectOption('#method','buygrid');if(await vis('#p__sw'))sai.push('lưới không có bộ khác mà vẫn hiện ô chọn');
+  if(!await vis('#p__dw'))sai.push('lưới đang giữ số đã sửa ở bài trước mà không hiện “Về mặc định”');else await pg.click('#p__def');
+  const d=thuong('buygrid').step;if(await vis('#p__dw'))sai.push('“Về mặc định” hiện khi đang đúng mặc định');
+  if(!await pg.evaluate(D=>Object.entries(D).every(([k,v])=>{const e=document.getElementById('p_'+k);return !e||e.value==String(v)}),thuong('buygrid')))sai.push('“Về mặc định” không đưa mọi ô về mặc định');await datP({step:d+1});if(!await vis('#p__dw'))sai.push('sửa số mà không hiện “Về mặc định”');
+  await pg.click('#p__def');const s2=+await pg.$eval('#p_step',e=>e.value);if(s2!==d)sai.push('Về mặc định: bước '+s2+' ≠ '+d);if(await vis('#p__dw'))sai.push('“Về mặc định” chưa ẩn sau khi bấm');
+  ok('Bộ thông số: Đề xuất chung điền đúng, sửa tay ghi “Đã sửa tay”, “↺ Về mặc định” chỉ hiện khi đã sửa; PP6 khóa Bấm tay',!sai.length,sai.join(' | '))}
+
+ console.log('— Lưu để so sánh');
+ {const p={mode:'pct',step:1,qty:1,max:20,cap:1000};await chay('buygrid',p,BS);await pg.click('#save');const R=lab('buygrid',{...thuong('buygrid'),...p},BS),net=R.s.real+R.s.fl;
+  const C=await pg.$$eval('#cmp .kc',K=>K.map(k=>[k.querySelector('.kt').textContent,k.querySelector('.kn b').textContent,(k.querySelector('.kn span')||{}).textContent||'']));const sai=[];
+  const hold=(BS[BS.length-1].c/BS[0].o-1)*100;
+  if(C.length!==2)sai.push(C.length+' thẻ (cần 2: kịch bản + chỉ giữ sản phẩm)');else{if(Math.abs(vn(C[0][1])-net)>0.006)sai.push('thẻ kịch bản '+C[0][1]+' ≠ '+net.toFixed(2));
+   if(Math.abs(vn(C[0][2])-net/1000*100)>0.006)sai.push('% vốn '+C[0][2]);if(Math.abs(vn(C[1][1])-hold)>0.006)sai.push('chỉ giữ '+C[1][1]+' ≠ '+hold.toFixed(2)+'%')}
+  const ls=await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_saved')||'[]').length);if(ls!==2)sai.push('tl_saved có '+ls+' mục');
+  const bam=()=>pg.$eval('#clr',e=>e.click());await bam();const c1=await pg.$$eval('#cmp .kc',K=>K.length);await bam();const c2=await pg.$$eval('#cmp .kc',K=>K.length);if(c1!==2||c2!==0)sai.push(`xóa: sau 1 lần ${c1}, sau 2 lần ${c2}`);
+  ok('Lưu để so sánh: thẻ kịch bản và “Chỉ giữ sản phẩm” đúng số, lưu ở tl_saved, xóa phải bấm hai lần',!sai.length,sai.join(' | '))}
+
+ console.log('— Không có lệnh nào');
+ {const B=nen(41,300,100,T0,H1);await chay('crt',{tfz:'4h',ema:200,cost:0.1},B);const U=await doc(pg);
+  ok('PP7 lọc EMA200 vùng H4 với 300 nến H1: nêu lý do “cần hơn 800 nến”',U.no&&/cần hơn 800 nến/.test(U.no),U.no||'không có dòng lý do')}
+
+ console.log('— Nguồn Nến Binance');
+ {await moThietLap();await pg.selectOption('#method','donch');await pg.click('#srcSeg [data-s=bn]');await datP({cost:0.1,risk:1},thuong('donch'));
+  await pg.evaluate(()=>{const S=(id,v)=>{const e=document.getElementById(id);if(![...(e.options||[{value:v}])].some(o=>o.value==v))e.insertAdjacentHTML('beforeend',`<option value="${v}">${v}</option>`);e.value=v;(e.onchange||(()=>{}))();e.dispatchEvent(new Event('change'))};
+   S('b_sym','BTCUSDT');S('b_tf','4h');S('b_rg','n');S('b_n','1500')});
+  await datSpd('0');await pg.click('#reset');await pg.waitForFunction(()=>!document.getElementById('res').hidden||document.getElementById('b_err').textContent,null,{timeout:15000});await W(300);
+  const U=await doc(pg),B=BN.slice(-1500),sai=[];const be=await pg.$eval('#b_err',e=>e.textContent);if(be)sai.push(be);
+  if(!U.bars||U.bars.length!==1500||!U.bars.every((b,i)=>b.join()==[B[i].o,B[i].h,B[i].l,B[i].c].join()))sai.push('nến đã tải khác nến Binance ('+(U.bars||[]).length+')');
+  else sai.push(...soSanh(U,lab('donch',{...thuong('donch'),cost:0.1,risk:1},B)));
+  ok('Nguồn Nến Binance: tải đúng 1.500 nến H4 mới nhất (2 lần tải, lùi theo endTime), chạy PP6 ra đúng số',!sai.length,sai.slice(0,4).join(' | '))}
+
+ ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
+ console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});
