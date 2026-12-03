@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Chạy mọi bài kiểm tra của Trading Lab một lần (khoảng 3 phút), dùng ở bước kiểm tra hồi quy trước khi đăng:
+#   ra_soat.js       giao diện 5 tab (390/320 px), tiếng Anh/Trung chưa dịch, giao diện Sáng, lỗi JS
+#   thu_chuc_nang.js Gộp lệnh, Robot (cả khi gián đoạn), sao lưu/khôi phục, dữ liệu cũ và dữ liệu hỏng
+#   kiem_video.js    video minh hoạ khớp logic của cả 7 phương pháp
+# Dùng: bash kiem_tra_het.sh [index.html] [thư_mục_ảnh]   → thoát mã 1 nếu có bài nào sai
+D="$(cd "$(dirname "$0")" && pwd)"
+HTML="$(realpath "${1:-index.html}")"
+ANH="${2:-$(mktemp -d)/ra_soat_anh}"
+LOG="$(mktemp -d)"
+sai=0
+chay(){ # tên, lệnh…
+  local ten="$1";shift
+  if "$@" >"$LOG/$ten.txt" 2>&1; then echo "✓ $ten · $(tail -n 1 "$LOG/$ten.txt")"
+  else sai=1;echo "✗ $ten";grep -E "^✗|CẦN XEM|^LỖI JS:|Error|lệch" "$LOG/$ten.txt" | head -20 | sed 's/^/    /';echo "    (toàn bộ: $LOG/$ten.txt)";fi
+}
+chay ra_soat       node "$D/ra_soat.js" "$HTML" "$ANH"
+chay thu_chuc_nang node "$D/thu_chuc_nang.js" "$HTML"
+chay kiem_video    node "$D/kiem_video.js" "$HTML"
+echo "Ảnh giao diện: $ANH"
+if [ $sai = 0 ]; then echo "TẤT CẢ ĐẠT"; else echo "CÓ BÀI SAI: chưa được đăng"; exit 1; fi

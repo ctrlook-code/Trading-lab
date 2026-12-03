@@ -53,11 +53,11 @@
 - Lab: phương pháp có `opt` tự có ô “Bộ thông số” (Mặc định, Đề xuất chung, các kết quả đã tối ưu); ô chọn chỉ hiện khi có bộ khác ngoài Mặc định, không thì thay bằng nút “↺ Về mặc định” (chỉ hiện khi số đã bị sửa). Số không khớp bộ nào thì ô chọn ghi “Đã sửa tay” (dòng khóa, là trạng thái, không phải lựa chọn). Robot (ô Bộ thông số PP6) làm giống vậy.
 
 ## Skill rà soát
-- Quy trình rà soát, sửa lỗi, làm gọn app đã thống nhất với người dùng nằm trong skill `cai-thien-trading-lab` (`.claude/skills/cai-thien-trading-lab/SKILL.md`, kèm `scripts/ra_soat.js` (giao diện), `scripts/thu_chuc_nang.js` (chức năng Gộp lệnh và Robot, giả lập giá, tua đồng hồ để thử gián đoạn) và `scripts/methods.js`); bản prompt để đọc và sửa: doc “Prompt cải thiện Trading Lab” https://claude.ai/artifact/Vo1ugGxEXUoQW7aNPWi5EZ. Đổi quy trình thì sửa cả hai cho khớp.
+- Quy trình rà soát, sửa lỗi, làm gọn app đã thống nhất với người dùng nằm trong skill `cai-thien-trading-lab` (`.claude/skills/cai-thien-trading-lab/SKILL.md`, kèm `scripts/kiem_tra_het.sh` (chạy mọi bài kiểm tra một lần), `scripts/ra_soat.js` (giao diện, câu chưa dịch en/zh, giao diện Sáng), `scripts/thu_chuc_nang.js` (chức năng Gộp lệnh và Robot, giả lập giá, tua đồng hồ để thử gián đoạn; sao lưu, khôi phục, dữ liệu cũ và hỏng), `scripts/kiem_video.js` và `scripts/methods.js`); bản prompt để đọc và sửa: doc “Prompt cải thiện Trading Lab” https://claude.ai/artifact/Vo1ugGxEXUoQW7aNPWi5EZ. Đổi quy trình thì sửa cả hai cho khớp.
 
 ## Quy trình sau mỗi lần sửa
-1. Kiểm tra app không lỗi (không lỗi JS, chạy được cả 5 tab).
+1. Kiểm tra app không lỗi: chạy `bash .claude/skills/cai-thien-trading-lab/scripts/kiem_tra_het.sh index.html` (giao diện 5 tab, bản dịch, giao diện Sáng, Gộp lệnh, Robot, sao lưu/khôi phục, video; khoảng 1,5–3 phút), có bài sai thì chưa đăng.
    Đổi hằng số `APP_VER` ở cuối `index.html` (ví dụ `2026-11-27.4`) để app trên iPhone tự nhận ra bản mới.
-2. Commit với lời nhắn tiếng Việt.
+2. Commit với lời nhắn tiếng Việt, mỗi thay đổi một commit để gỡ riêng được (`git revert`).
 3. Gộp (merge) thẳng vào nhánh `main` để GitHub Pages cập nhật.
 4. Sau khi push, cập nhật bản copy `index.html` vào artifact **Trading Lab**: https://claude.ai/artifact/5cf3XchL4Vqsf95AQRRnUq (đăng lại vào đúng URL này, không tạo artifact mới).
