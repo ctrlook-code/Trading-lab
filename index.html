@@ -1661,7 +1661,8 @@ function bar(q){if(!need())return false;
  if(S.dead){stop();if(!q)view();err(deadMsg());return false}
  if(di>=bars.length){stop();err('Đã hết dữ liệu giá.');return false}
  try{const b=bars[di++],pts=b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];let n=0;S.cb=di;
-  for(const x of pts)if(Math.abs(x-S.x)>1e-12){S.feed(x);n++}
+  /* Tài khoản cháy giữa nến thì dừng ngay tại điểm giá đó, không đi tiếp các điểm còn lại của nến */
+  for(const x of pts)if(Math.abs(x-S.x)>1e-12){S.feed(x);n++;if(S.dead)break}
   acts.push({n,b:1});if(!q)view();return true}catch(e){stop();err(e.message);return false}}
 function play(){if(!need())return;stop();
  /* Tốc độ “Tức thì”: chạy hết dữ liệu còn lại ngay một lần */
@@ -3875,7 +3876,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.25';
+const APP_VER='2026-12-03.26';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
