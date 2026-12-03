@@ -91,8 +91,8 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .tab{flex:1;max-width:120px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#6d7480;border:0;border-radius:12px;padding:4px 2px;font-size:10.5px;font-weight:600;position:relative}
 .tab svg{width:22px;height:22px;flex:none}.tab span{white-space:nowrap}
 .tab.on{color:var(--ac)}
-/* Đầu tab Giá: lưới 2 cột cố định, giá luôn ở góc phải trên dù số ngắn hay dài (không xuống dòng) */
-.lhead{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:baseline;margin-bottom:10px}.lhead>*{min-width:0;margin:0}
+/* Đầu tab Giá: lưới cố định, mỗi ô một dòng (không xuống dòng): sản phẩm | giá; trạng thái | % 24 giờ; cao/thấp 24 giờ cả dòng */
+.lhead{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:baseline;margin-bottom:10px}.lhead>*{min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lhead .lful{grid-column:1/-1}
 .lsym{font-size:17px;font-weight:700}
 .ldot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mu);margin:0 4px 0 6px;vertical-align:1px}
 .ldot.ok{background:var(--up)}.ldot.warn{background:#f59e0b}.ldot.bad{background:var(--dn)}
@@ -399,10 +399,11 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div id="tabLive" hidden>
 <section class="card">
 <div class="lhead">
- <div><span class="lsym" id="lname">BTCUSDT</span><span class="ldot" id="ldot"></span><span class="cap" id="lstat">Chưa kết nối</span></div>
+ <div><span class="lsym" id="lname">BTCUSDT</span><span class="ldot" id="ldot"></span></div>
  <b class="lpx" id="lpx">–</b>
- <div class="cap" id="lhl"></div>
+ <div class="cap" id="lstat">Chưa kết nối</div>
  <div class="cap lpx" id="lchg"></div>
+ <div class="cap lful" id="lhl"></div>
 </div>
 <label>Sản phẩm<select id="lsel"></select></label>
 <div class="ins" id="lcusW" hidden style="margin-top:8px"><input id="lcus" placeholder="Mã theo Binance, ví dụ ADAUSDT" aria-label="Mã sản phẩm khác" autocapitalize="characters" autocomplete="off"><button id="lgo">Mở</button></div>
@@ -2546,7 +2547,7 @@ function conn(g,i){if(g!==L.gen||document.hidden)return;
    price(b.c);paint()}
   else if(d.e==='24hrMiniTicker')tick({c:+d.c,o:+d.o,h:+d.h,l:+d.l})};
  ws.onerror=()=>{try{ws.close()}catch(e){}};
- ws.onclose=()=>{if(g!==L.gen||L.ws!==ws)return;L.ws=null;stat('Mất kết nối, đang kết nối lại…','warn');again(g,ok?i:i+1)}}
+ ws.onclose=()=>{if(g!==L.gen||L.ws!==ws)return;L.ws=null;stat('Đang kết nối lại…','warn');again(g,ok?i:i+1)}}
 function again(g,i){clearTimeout(L.rt);const w=Math.min(30000,1000*2**L.retry++);L.rt=setTimeout(()=>conn(g,i),w)}
 function price(p){const o=$('lpx'),prev=L.last;L.last=p;o.textContent=pf(p);o.className='lpx'+(prev==null||p==prev?'':p>prev?' pos':' neg');document.title=pf(p)+' · '+L.sym}
 function tick(t){L.tk=t;const ch=t.o>0?(t.c/t.o-1)*100:0;$('lchg').innerHTML=`<span class="${cls(ch)}">${ch>0?'+':''}${fmt(ch,2)}%</span> trong 24 giờ`;
@@ -3386,7 +3387,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.4';
+const APP_VER='2026-12-03.5';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -5001,7 +5002,8 @@ const TR=[
 ["nến tăng: quét lên rồi đóng dưới mức này → bán","up candle: swept above, then closed below this level → sell","上涨 K 线：向上扫过后收于此水平下方 → 卖出"],
 ["Mua mắc {#}","Buy level {}","买入档位 {}"],
 ["Bán mắc {#}","Sell level {}","卖出档位 {}"],
-["Cắt mắc {#}","Close level {}","平仓档位 {}"]
+["Cắt mắc {#}","Close level {}","平仓档位 {}"],
+["Đang kết nối lại…","Reconnecting…","正在重新连接…"]
 ];
 /* Mẫu: số và mã viết hoa (BTCUSDT, PP6, BUY…) thay bằng #, điền lại theo thứ tự */
 /* Mẫu có chỗ trống {}: phần điền vào (số, mã hay chữ) được dịch tiếp; bản dịch dùng {} theo thứ tự hoặc {1}, {2}… để đổi thứ tự */
