@@ -141,49 +141,55 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  await $('#r_on').click();
  await pg.waitForFunction(()=>__ws.some(w=>w.readyState==1&&['btcusdt','ethusdt','solusdt'].every(s=>w.url.includes(s+'@kline_1m'))),null,{timeout:5000}).catch(()=>{});
  await W(300);
- const nLog=()=>pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).log.length);
- const tin=()=>pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).log.map(e=>e.title+'\n'+e.body));
+ /* Nhắc mới: các dòng đứng trước “mốc” (dòng mới nhất lúc ghi mốc). Không đếm theo độ dài nhật ký: app chỉ giữ 100 dòng,
+    nhật ký đầy thì có nhắc mới mà độ dài không đổi (bài thử từng trượt ngẫu nhiên vì vậy) */
+ const nLog=()=>pg.evaluate(()=>{const L=JSON.parse(localStorage.getItem('tl_bot')).log;return L.length?JSON.stringify(L[0]):''});
+ const moi=m=>pg.evaluate(m=>{const L=JSON.parse(localStorage.getItem('tl_bot')).log,i=m?L.findIndex(e=>JSON.stringify(e)===m):-1;return(i<0?L:L.slice(0,i)).map(e=>e.title+'\n'+e.body)},m);
  let T0=Math.floor(pgNow/6e4)*6e4+6e4;
- const day=async(s,p)=>{PX[s]=p;T0+=6e4;await dongHo();const r=await pg.evaluate(([s,t,p])=>__push(s,t,p),[s,T0,p]);await W(450);return r};
+ /* Chờ app lưu: Robot gộp các lần lưu, ghi localStorage sau 300 ms theo đồng hồ của trang (đồng hồ giả). Đợi bằng thời gian thật
+    không chắc đủ (máy bận thì bộ hẹn giờ chạy trễ, bài thử từng đọc phải dữ liệu cũ và báo sai ngẫu nhiên): tua đồng hồ giả qua mốc đó */
+ const luu=async()=>{await W(50);await pg.clock.runFor(1000);await W(100)};
+ /* Đợi theo điều kiện (tối đa ms), ví dụ tin Telegram gửi đi bất đồng bộ */
+ const doi=async(f,ms=3000)=>{for(let t=0;t<ms;t+=50){if(await f())return true;await W(50)}return !!(await f())};
+ const day=async(s,p)=>{PX[s]=p;T0+=6e4;await dongHo();const r=await pg.evaluate(([s,t,p])=>__push(s,t,p),[s,T0,p]);await luu();return r};
  ok('Robot bật: kết nối giá (WebSocket giả) gồm 3 mã',await day('BTCUSDT',98),'không có WebSocket nào đang mở');
  const L0=await nLog();
  await day('BTCUSDT',98.5);await day('ETHUSDT',1990);await day('SOLUSDT',101);
- ok('Giá đi trong vùng chưa chạm mức nào: không nhắc',(await nLog())==L0,(await tin()).slice(0,(await nLog())-L0).join(' | '));
- await day('BTCUSDT',99);let G=await tin();
+ {const v=await moi(L0);ok('Giá đi trong vùng chưa chạm mức nào: không nhắc',!v.length,v.join(' | '))}
+ let n=await nLog();await day('BTCUSDT',99);let G=await moi(n);
  ok('Theo sổ: giá lên 99 → nhắc “BTCUSDT · PP1: MUA 10”',/BTCUSDT · PP1: MUA 10\b/.test(G[0])&&/lên chạm mắc -1/.test(G[0]),G[0]);
  await pg.waitForSelector('#botTo',{timeout:2000}).catch(()=>{});
  if(await $('#botTo').count()){await $('#botTo').click();await W(200);t=await txt('#g_todo');ok('Nút “Mở sổ & tính lệnh”: Gộp lệnh ra cùng lệnh MUA 10',/MUA 10\b/.test(t),t);await $('#tbBot').click();await W(100)}
  else ok('Nút “Mở sổ & tính lệnh” trong khung nhắc',false,'không thấy nút');
- let n=await nLog();await day('BTCUSDT',104.9);G=await tin();
- ok('Mức giá: 104,9 chưa tới 105, không nhắc mức giá',!G.slice(0,(await nLog())-n).some(x=>/lên tới 105/.test(x)));
- n=await nLog();await day('BTCUSDT',105.2);G=await tin();const gp=G.slice(0,(await nLog())-n);
+ n=await nLog();await day('BTCUSDT',104.9);G=await moi(n);
+ ok('Mức giá: 104,9 chưa tới 105, không nhắc mức giá',!G.some(x=>/lên tới 105/.test(x)),G.join(' | '));
+ n=await nLog();await day('BTCUSDT',105.2);const gp=await moi(n);
  ok('Mức giá: 105,2 → nhắc “BTCUSDT lên tới 105”, nhắc tự tắt',gp.some(x=>/BTCUSDT lên tới 105\b/.test(x)&&/tự tắt/.test(x)),gp.join(' | '));
  ok('Nhắc đã tắt thì không nhắc lại',await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).rules.find(r=>r.t=='px'&&r.sym=='BTCUSDT').on===false));
- n=await nLog();await day('ETHUSDT',1979);G=await tin();
+ n=await nLog();await day('ETHUSDT',1979);G=await moi(n);
  ok('Mắc lưới: 2.000 → 1.979 nhắc “xuống chạm mắc lưới -1”',/ETHUSDT xuống chạm mắc lưới -1\b/.test(G[0]),G[0]);
- n=await nLog();await day('ETHUSDT',1985);ok('Mắc lưới: 1.985 nằm giữa hai mắc, không nhắc',(await nLog())==n);
- await day('ETHUSDT',2021);G=await tin();
+ n=await nLog();await day('ETHUSDT',1985);G=await moi(n);ok('Mắc lưới: 1.985 nằm giữa hai mắc, không nhắc',!G.length,G.join(' | '));
+ n=await nLog();await day('ETHUSDT',2021);G=await moi(n);
  ok('Mắc lưới: lên 2.021 nhắc chạm mắc 0 và 1',/lên chạm mắc lưới 1\b/.test(G[0])&&/chạm mắc 0 /.test(G[0])&&/chạm mắc 1 /.test(G[0]),G[0]);
  /* PP6: kênh 95–105, ATR 10. Giá 106 phá đỉnh → cắt lỗ, chốt lời, khối lượng tính lại độc lập */
- n=await nLog();await day('SOLUSDT',104);ok('PP6: 104 chưa phá đỉnh kênh 105, không nhắc',(await nLog())==n);
- await day('SOLUSDT',106);G=await tin();
+ n=await nLog();await day('SOLUSDT',104);G=await moi(n);ok('PP6: 104 chưa phá đỉnh kênh 105, không nhắc',!G.length,G.join(' | '));
+ n=await nLog();await day('SOLUSDT',106);G=await moi(n);
  const sl=D.atr>0?106-D.atr*10:95,rk=106-sl,tp=D.rr>0?106+D.rr*rk:null,q=Math.min(1000*0.01/rk,1000/106);
  const m1=/Cắt lỗ ([\d.,]+)/.exec(G[0]),m2=/chốt lời ([\d.,]+)/.exec(G[0]),m3=/\): ([\d.,]+) sản phẩm/.exec(G[0]);
  ok('PP6: 106 phá đỉnh → nhắc MUA',/SOLUSDT H4: PP6 → MUA/.test(G[0]),G[0]);
  ok(`PP6: cắt lỗ ${sl}, chốt lời ${tp}, khối lượng ${q.toFixed(6)} (vốn 1.000, rủi ro 1%)`,m1&&gan(vn(m1[1]),sl,1e-4)&&(tp==null||m2&&gan(vn(m2[1]),tp,1e-4))&&m3&&gan(vn(m3[1]),q,1e-5),G[0]);
- ok('PP6: Telegram nhận tin mua',TG.some(x=>decodeURIComponent(x.replace(/\+/g,' ')).includes('PP6 → MUA')),TG.length+' tin');
+ ok('PP6: Telegram nhận tin mua',await doi(()=>TG.some(x=>decodeURIComponent(x.replace(/\+/g,' ')).includes('PP6 → MUA'))),TG.length+' tin');
  ok('PP6: nhật ký lệnh ghi lệnh đang mở, thẻ Rủi ro PP6 đang mở hiện',/SOLUSDT H4 · MUA · đang mở/.test(await txt('#r_j'))&&!(await $('#r_rkC').isHidden()));
- await day('SOLUSDT',sl-0.5);G=await tin();
+ n=await nLog();await day('SOLUSDT',sl-0.5);G=await moi(n);
  ok('PP6: thủng cắt lỗ → nhắc THOÁT, kết quả -1R',/THOÁT lệnh MUA · cắt lỗ/.test(G[0])&&/-1R/.test(G[0]),G[0]);
  ok('PP6: nhật ký lệnh chuyển “đã đóng”, -1R theo tín hiệu',/đã đóng/.test(await txt('#r_j'))&&/-1R/.test(await txt('#r_j')));
- n=await nLog();await day('SOLUSDT',106.5);
- ok('PP6: vừa thoát trong cùng nến H4 thì không vào lại ngay',(await nLog())==n,(await tin())[0]);
+ n=await nLog();await day('SOLUSDT',106.5);G=await moi(n);
+ ok('PP6: vừa thoát trong cùng nến H4 thì không vào lại ngay',!G.length,G.join(' | '));
 
  await day('SOLUSDT',100);/* đưa SOL về giữa kênh để các phần sau không vào lệnh PP6 */
 
  /* ===== 4. Robot khi gián đoạn ===== */
  console.log('— Robot khi gián đoạn (tua đồng hồ)');
- const moi=async n0=>(await tin()).slice(0,(await nLog())-n0);
  const an=async h=>{await pg.evaluate(h=>{__hid=h;document.dispatchEvent(new Event('visibilitychange'))},h);await W(50)};
  const tua=async ms=>{await pg.clock.runFor(ms);await dongHo()};
  const wsMo=()=>pg.waitForFunction(()=>__ws.some(w=>w.readyState==1&&w.url.includes('ethusdt@kline_1m')),null,{timeout:5000}).then(()=>true,()=>false);
@@ -194,9 +200,9 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  ok('Ẩn app: robot tạm dừng',/tạm dừng/.test(await txt('#r_statT')),await txt('#r_statT'));
  await tua(T0-pgNow+6*6e4);/* tua qua các nến đã đẩy, thêm 6 phút */
  SPIKE.ETHUSDT={t:Math.floor(pgNow/6e4)*6e4-3*6e4,h:2060};
- await an(false);await wsMo();await W(400);let G2=await moi(n);
+ await an(false);await wsMo();await luu();let G2=await moi(n);
  ok('Mở lại app: nhắc bù giá đã lên 2.060 lúc ẩn (“Nhắc bù · ETHUSDT lên tới 2.050”)',G2.some(x=>/^Nhắc bù · ETHUSDT lên tới 2\.050/.test(x)),G2.join(' | ')||'không có nhắc nào');
- n=await nLog();await an(true);await tua(2e4);await an(false);await wsMo();await W(400);G2=await moi(n);
+ n=await nLog();await an(true);await tua(2e4);await an(false);await wsMo();await luu();G2=await moi(n);
  ok('Ẩn rồi mở lại lần nữa: không nhắc trùng giá đã nhắc',!G2.some(x=>/2\.050/.test(x)),G2.join(' | '));
  T0=Math.floor(pgNow/6e4)*6e4;
  /* Mất WebSocket vài phút (mạng đứt nhưng máy không báo mất mạng), giá chạm mức trong lúc đó */
@@ -207,7 +213,7 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  NETDOWN=true;await tua(3*6e4);await W(300);
  ok('Mất mạng (đã có giá trước đó): báo màu vàng “tự kết nối lại và nhắc bù”, không nhắc chuyện bản lưu claude.ai',/Mất kết nối mạng\. Robot tự kết nối lại/.test(await txt('#r_statT'))&&!/claude\.ai/.test(await txt('#r_statT'))&&/warn/.test(await $('#r_dot').getAttribute('class')),await txt('#r_statT')+' · '+await $('#r_dot').getAttribute('class'));
  NETDOWN=false;SPIKE.ETHUSDT={t:Math.floor(pgNow/6e4)*6e4-2*6e4,l:1940};
- await pg.evaluate(()=>{__down=false});await tua(35e3);await wsMo();await W(600);G2=await moi(n);
+ await pg.evaluate(()=>{__down=false});await tua(35e3);await wsMo();await luu();G2=await moi(n);
  ok('Có mạng lại: dòng trạng thái hết báo mất mạng',!/Mất kết nối mạng/.test(await txt('#r_statT')),await txt('#r_statT'));
  ok('Kết nối lại sau 3–4 phút: nhắc bù giá đã xuống 1.940 lúc mất kết nối',G2.some(x=>/ETHUSDT xuống tới 1\.950/.test(x)),G2.join(' | ')||'không có nhắc nào');
  ok('Nhắc trong lúc mất kết nối ghi rõ “Nhắc bù”',G2.some(x=>/^Nhắc bù · ETHUSDT xuống tới 1\.950/.test(x)),G2.join(' | '));
@@ -219,7 +225,7 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  ok('Telegram hết lỗi: dòng trạng thái bỏ báo lỗi',!/Telegram báo lỗi/.test(await txt('#r_statT')),await txt('#r_statT'));
  /* Nhắc lại lệnh theo sổ chưa xác nhận: đặt 5 phút, tua 5 phút 20 giây */
  n=await nLog();await pg.evaluate(()=>{const e=document.getElementById('r_rep');e.value='5';e.dispatchEvent(new Event('change'))});
- await tua(5*6e4+2e4);await W(200);G2=await moi(n);
+ await tua(5*6e4+2e4);await luu();G2=await moi(n);
  ok('Nhắc lại lệnh theo sổ chưa xác nhận sau 5 phút',G2.some(x=>/^Nhắc lại · BTCUSDT · PP1/.test(x)),G2.join(' | ')||'không có nhắc nào');
 
  /* Chưa từng lấy được giá (ví dụ bản lưu trong claude.ai bị chặn kết nối ra ngoài): giữ lời khuyên mở bản trên GitHub Pages. Thử cả bản tiếng Anh */

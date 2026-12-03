@@ -77,6 +77,9 @@ Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, ki�
   - Mẫu `{}` quá chung nuốt cả mục bên cạnh trong danh sách “ · ”: dùng `{#}` cho số.
   - Câu đứng riêng có dấu chấm cuối cần dòng riêng có dấu chấm.
 - Dữ liệu giả lập trong bài thử phải theo cùng đồng hồ với trang (đã tua bằng `pg.clock`), không thì nến mới nhất trông như mã đã ngừng giao dịch.
+- Bài thử chập chờn là lỗi của bài thử cho tới khi chứng minh khác: chạy lặp có ghi log tới khi bắt được lần sai, đừng chỉ chạy lại cho đạt.
+  - Trang dùng đồng hồ giả (`pg.clock.install`): đợi bằng thời gian thật (`waitForTimeout`) không chắc bộ hẹn giờ của trang đã chạy. Robot ghi `localStorage` sau 300 ms (gộp lần lưu), nên `thu_chuc_nang` từng đọc phải dữ liệu cũ và báo sai “Mức giá 105,2” khoảng 1/4 số lần. Sau mỗi bước, tua đồng hồ giả qua mốc lưu (`luu`); việc bất đồng bộ (Telegram) thì đợi theo điều kiện (`doi`).
+  - Không đếm nhắc mới theo độ dài nhật ký: app giữ tối đa 100 dòng, đầy rồi thì có nhắc mới mà độ dài không đổi. Lấy các dòng đứng trước “mốc” (dòng mới nhất lúc ghi mốc).
 
 - Lưới mua số lượng cố định phải có kiểm tra tiền mặt, thiếu nó lãi bị thổi phồng (+34%/năm thay vì khoảng +21%).
 - Dừng vì hết tiền mặt phải giữ mức của điểm giá hiện tại, không phải điểm trước: một bước giá (O→L) có thể giảm vài %. Tối ưu từng giữ mức trước, Danh mục giữ mức hiện tại; cùng thông số mà hai chế độ ra khác nhau (+50% so với +8% cả giai đoạn) là dấu hiệu. 6 năm H4, 8 sản phẩm: bộ tốt nhất PP2 báo +21%/năm, đúng là −32%; PP1 +73% → +50%. Hai chỗ chạy cùng một quy tắc thì so chúng với nhau.
