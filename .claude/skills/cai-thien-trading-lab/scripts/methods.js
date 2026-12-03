@@ -11,4 +11,10 @@ function loadMethods(html){
 /* Đường giá giả định trong nến giống app: nến tăng O→L→H→C, nến giảm O→H→L→C */
 const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
 function feedBars(s,bars,onBar){bars.forEach((b,i)=>{s.cb=i+1;for(const v of PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);if(onBar)onBar(s,i)});return s}
-module.exports={loadMethods,feedBars,PTS};
+/* Nạp thêm video minh hoạ (DEMO, demoTrace, demoSig, demoRes, demoAuto) cùng khối METHODS, để kiểm video khớp với logic */
+function loadDemo(html){
+ const src=fs.readFileSync(html,'utf8'),a=src.indexOf('const LG='),b=src.indexOf('const COMMON=');
+ if(a<0||b<0||!src.slice(a,b).includes('const DEMO='))throw Error('Không tìm thấy khối DEMO trong khối METHODS của '+html);
+ const fmt=(v,d=2)=>isFinite(v)?Number(v).toLocaleString('vi-VN',{maximumFractionDigits:d}):'–';
+ return new Function('fmt','cls','bars',src.slice(a,b)+';return {METHODS,DEMO,demoTrace,demoSig,demoRes,demoAuto}')(fmt,()=>'',[])}
+module.exports={loadMethods,loadDemo,feedBars,PTS};

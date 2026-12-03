@@ -32,14 +32,15 @@ Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, ki�
    - Sửa bằng thay thế chuỗi có kiểm tra xuất hiện đúng một lần (Edit, hoặc Python `assert s.count(a)==1`) để không sửa nhầm chỗ.
    - Giữ id cũ khi code khác còn dùng (ẩn ô chọn cũ thay vì xóa); xóa id thì `grep` để chắc không còn ai gọi.
    - Mỗi khung một nút chính; nút chỉ hiện khi dùng được; chữ ngắn, mỗi câu một ý; giải thích vào `details`.
-7. **Kiểm tra hồi quy:** chạy lại `scripts/ra_soat.js`, các luồng vừa sửa, và thử nhanh các tab khác. Không có lỗi JS mới được đăng. Bài thử cũ hỏng vì giao diện đã đổi có chủ đích thì sửa bài thử, không sửa app.
+7. **Kiểm tra hồi quy:** chạy lại `scripts/ra_soat.js`, `scripts/kiem_video.js` (khi sửa phương pháp có video minh hoạ), các luồng vừa sửa, và thử nhanh các tab khác. Không có lỗi JS mới được đăng. Bài thử cũ hỏng vì giao diện đã đổi có chủ đích thì sửa bài thử, không sửa app.
 8. **Đăng bản mới** (theo `CLAUDE.md`): đổi `APP_VER` ở cuối `index.html`; cập nhật `CLAUDE.md` khi quy ước hoặc cấu trúc đổi; commit lời nhắn tiếng Việt trên nhánh làm việc; push; gộp vào `main` và push; đăng lại `index.html` vào artifact Trading Lab đúng URL ghi trong `CLAUDE.md`.
 9. **Báo lại ngắn gọn:** bản mới, đã kiểm tra gì, từng thay đổi (bảng nếu so sánh), con số kiểm chứng nếu có, giới hạn còn lại, một gợi ý bước tiếp.
 
 ## Công cụ đi kèm
 
 - `scripts/ra_soat.js <đường dẫn index.html> [thư mục ảnh]` — mở app ở 390 và 320 px, đi qua 5 tab và 4 chế độ Lọc; in tràn ngang, khung có hơn một nút chính, lỗi JS; lưu ảnh toàn trang (390 px) vào thư mục ảnh. Chặn mọi mạng trừ Binance.
-- `scripts/methods.js` — `loadMethods(html)` trả về `METHODS` của app để chạy thử trong Node; `feedBars(state, bars)` đưa nến vào theo đường O→L→H→C như app.
+- `scripts/methods.js` — `loadMethods(html)` trả về `METHODS` của app để chạy thử trong Node; `feedBars(state, bars)` đưa nến vào theo đường O→L→H→C như app; `loadDemo(html)` trả thêm `DEMO`, `demoTrace`, `demoSig`, `demoRes`, `demoAuto` của video minh hoạ.
+- `scripts/kiem_video.js <đường dẫn index.html>` — kiểm video minh hoạ khớp logic: nhật ký sự kiện khi chạy `make` trên nến dựng sẵn phải đúng `DEMO[k].expect`, kịch bản không cần lệnh mà nhật ký không có; chế độ “Thông số của tôi” chạy được với mọi tổ hợp ô chọn và nhiều mức thông số. Thoát mã 1 nếu lệch.
 
 ## Bài học đã rút ra (đừng lặp lại)
 
