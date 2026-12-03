@@ -2585,15 +2585,16 @@ function defP(k){const m=METHODS[k],o=m.opt,d={};if(o.def)return{...o.def};m.par
 const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
 function sim(k,p,B,tS,pt,ex){const m=METHODS[k],q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,m.opt.fix,p);if(ex)q.cost=+((+q.cost||0)+ex).toFixed(2);
  const s=m.make(q,B[0].o);s.B=B;const cap=q.capital||10000;
- let pk=cap,dI=0,eS=null,pk2=0,dO=0,nI=0,prev=cap,y=new Date(B[0].t).getUTCFullYear(),ey=cap;const yr={};
+ let pk=cap,dI=0,eS=null,pk2=0,dO=0,nI=0,prev=cap,y=new Date(B[0].t).getUTCFullYear(),ey=cap,dead=false;const yr={};
  for(let i=0;i<B.length;i++){const b=B[i],yy=new Date(b.t).getUTCFullYear();
   if(yy!==y){yr[y]=prev/ey-1;ey=prev;y=yy}
   if(b.t>=tS&&eS==null){eS=prev;pk2=prev;nI=s.cyc||0}
-  s.cb=i+1;for(const v of (pt&&pt(b))||PTS(b))if(Math.abs(v-s.x)>1e-12)s.feed(v);
-  const e=cap+s.real+s.fl;if(eS==null){pk=Math.max(pk,e);dI=Math.max(dI,1-e/pk)}else{pk2=Math.max(pk2,e);dO=Math.max(dO,1-e/pk2)}prev=e}
- yr[y]=prev/ey-1;
+  /* Cháy như Lab (trackTouch): lãi/lỗ cả thả nổi làm tài khoản về 0 thì dừng ngay tại điểm giá đó, tài khoản = 0 */
+  s.cb=i+1;for(const v of (pt&&pt(b))||PTS(b))if(Math.abs(v-s.x)>1e-12){s.feed(v);if(cap+s.real+s.fl<=0){dead=true;break}}
+  const e=dead?0:cap+s.real+s.fl;if(eS==null){pk=Math.max(pk,e);dI=Math.max(dI,1-e/pk)}else{pk2=Math.max(pk2,e);dO=Math.max(dO,pk2>0?1-e/pk2:1)}prev=e;if(dead)break}
+ yr[y]=prev/ey-1;if(eS==null){nI=s.cyc||0;if(dead)dO=1}
  const yI=(tS-B[0].t)/YR,cI=eS>0?Math.pow(eS/cap,1/yI)-1:-1;
- return{cI,dI,rO:eS>0?prev/eS-1:-1,dO,nI,nT:s.cyc||0,sc:cI/Math.max(dI,0.05),yr}}
+ return{cI,dI,rO:eS>0?prev/eS-1:-1,dO,nI,nT:s.cyc||0,sc:cI/Math.max(dI,0.05),yr,bI:dead&&eS==null?1:0,bO:dead&&eS!=null?1:0}}
 /* Lưới: chạy theo từng chu kỳ opt.win ngày, mỗi chu kỳ dựng lưới mới tại giá mở đầu chu kỳ (lưới đặt theo % giá lúc dựng nên không chạy liền nhiều năm được).
    Mốc chu kỳ tính từ tS: chu kỳ bắt đầu từ tS trở đi là phần kiểm tra. Có chi phí opt.cost mỗi vòng (một nửa mỗi lần khớp).
    Một lần chạy cho mọi mức vốn fs: tài khoản (vốn chuẩn hóa = 1) = 1 + lãi/lỗ của lệnh trị giá 1 tiền mặt × f ÷ số lệnh tối đa.
@@ -2734,7 +2735,7 @@ function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||
  const burn=(R.bI?R.bI[i]:0)+(R.bO?R.bO[i]:0);
  if(NONE)vd='Không có bộ nào thỏa các điều kiện đã khóa; đang hiện bộ đề xuất. Hãy nới bớt khóa.';
  else if(R.sens&&R.sens.i===i&&R.sens.lvl==2)vd=`Kết quả phụ thuộc mạnh vào đường đi của giá bên trong nến (khi dùng nến chi tiết hơn, kết quả 6 tháng gần nhất lệch trung vị ${fmt(R.sens.md*100,1)} điểm %${R.sens.mrx>=1.5?', vị thế tối đa phình ra '+fmt(R.sens.mrx,1)+' lần':''}). Số liệu của bộ này kém tin cậy.`;
- else if(burn>0)vd=`Có ${burn} chu kỳ cháy tài khoản (về 0) với bộ này. Giảm “Vốn dùng khi đủ lệnh”, dùng lưới thưa hơn, hoặc khóa “Sụt giảm chấp nhận” để chỉ xem các bộ không cháy.`;
+ else if(burn>0)vd=o.win?`Có ${burn} chu kỳ cháy tài khoản (về 0) với bộ này. Giảm “Vốn dùng khi đủ lệnh”, dùng lưới thưa hơn, hoặc khóa “Sụt giảm chấp nhận” để chỉ xem các bộ không cháy.`:`Tài khoản cháy (về 0) ở ${burn}/${R.cells.length} ô với bộ này. Không nên dùng.`;
  else if(!(R.cI[i]>0))vd='Bộ này không có lãi trong mẫu. Với phương pháp và dữ liệu đã chọn, không nên dùng.';
  else if(cmp.length){const lose=cmp.filter(([,j])=>R.rO[j]>R.rO[i]).sort((a,b)=>R.rO[b[1]]-R.rO[a[1]]),txt=L=>L.map(([n,j])=>n+' ('+pc(R.rO[j])+')').join(' và ');
   if(lose.length)vd=`Ở phần kiểm tra 12 tháng, bộ này (${pc(R.rO[i])}) thua ${txt(lose)}. Lợi thế trong mẫu có thể là khớp quá mức với quá khứ; nên dùng ${lose[0][0]}.`;
@@ -5245,6 +5246,7 @@ const TR=[
 ["Kết quả phụ thuộc mạnh vào đường đi của giá bên trong nến (khi dùng nến chi tiết hơn, kết quả 6 tháng gần nhất lệch trung vị {} điểm %{}). Số liệu của bộ này kém tin cậy.","Results depend heavily on the price path inside candles (with finer candles, the last 6 months deviate by a median of {} percentage points{}). This set's figures are less reliable.","结果高度依赖 K 线内的价格路径（使用更细的 K 线时，最近 6 个月结果的中位偏差为 {} 个百分点{}）。该参数组的数据可靠性较低。"],
 ["vị thế tối đa phình ra {} lần","max position swells {}×","最大持仓放大 {} 倍"],
 ["Có {} chu kỳ cháy tài khoản (về 0) với bộ này. Giảm “Vốn dùng khi đủ lệnh”, dùng lưới thưa hơn, hoặc khóa “Sụt giảm chấp nhận” để chỉ xem các bộ không cháy.","{} cycles blew the account (to 0) with this set. Lower “Capital used when fully filled”, use a wider grid, or lock “Acceptable drawdown” to see only sets that don't blow up.","该参数组有 {} 个周期爆仓（归零）。请降低“满单时使用资金”、使用更稀疏的网格，或锁定“可接受回撤”以只看不爆仓的参数组。"],
+["Tài khoản cháy (về 0) ở {}/{} ô với bộ này. Không nên dùng.","The account blew up (hit 0) in {}/{} cells with this set. Do not use it.","此组参数在 {}/{} 个单元中账户爆仓（归零）。不应使用。"],
 ["Bộ này không có lãi trong mẫu. Với phương pháp và dữ liệu đã chọn, không nên dùng.","This set isn't profitable in-sample. With the chosen method and data, don't use it.","该参数组在样本内没有盈利。对所选方法和数据，不建议使用。"],
 ["Ở phần kiểm tra 12 tháng, bộ này ({}) thua {}. Lợi thế trong mẫu có thể là khớp quá mức với quá khứ; nên dùng {}.","In the 12-month test, this set ({}) loses to {}. Its in-sample edge may be overfitting the past; use {} instead.","在 12 个月检验中，该参数组（{}）不如 {}。样本内优势可能是对过去的过度拟合；建议使用 {}。"],
 ["Ở phần kiểm tra 12 tháng, bộ này vẫn lỗ ({}), dù không thua {}. Lợi thế chưa chắc chắn; nên chạy thử thêm trước khi dùng.","In the 12-month test, this set still loses ({}), though it doesn't lose to {}. The edge is uncertain; backtest more before using it.","在 12 个月检验中，该参数组仍亏损（{}），尽管不逊于 {}。优势尚不确定；使用前请再多回测。"],

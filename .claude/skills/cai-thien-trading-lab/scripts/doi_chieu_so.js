@@ -39,13 +39,18 @@ function nen(seed,n,p0,t0,ms=H4){let s=seed>>>0;const r=()=>{s=(s+0x6D2B79F5)>>>
   const o=c;c=o*Math.exp(tr+v*g());const h=Math.max(o,c)*(1+Math.abs(g())*v*0.5),l=Math.min(o,c)*(1-Math.abs(g())*v*0.5);B.push({t:t0+i*ms,o,h,l,c})}
  return B}
 /* Lab chạy theo tài khoản (PP6, PP7): đường vốn sau từng nến và số lệnh đã đóng */
-function labTK(k,q,B){const s=M[k].make(q,B[0].o);s.B=B;const E=[],N=[];feedBars(s,B,s=>{E.push(q.capital+s.real+s.fl);N.push(s.cyc)});return{E,N}}
+/* Lab theo tài khoản: cháy (lãi/lỗ cả thả nổi làm tài khoản về 0) thì dừng tại điểm giá đó như trackTouch; từ đó tài khoản = 0 */
+function labTK(k,q,B){const s=M[k].make(q,B[0].o);s.B=B;const E=[],N=[],PT=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];let ch=-1;
+ B.forEach((b,i)=>{if(ch<0){s.cb=i+1;for(const v of PT(b))if(Math.abs(v-s.x)>1e-12){s.feed(v);if(q.capital+s.real+s.fl<=0){ch=i;break}}}
+  E.push(ch<0?q.capital+s.real+s.fl:0);N.push(s.cyc)});return{E,N,ch}}
 /* Chỉ số theo tài khoản, tính lại từ đường vốn: trong mẫu (trước tS) và 12 tháng cuối */
-function chiSoTK(B,E,N,cap,tS){const iS=B.findIndex(b=>b.t>=tS),eS=iS>0?E[iS-1]:cap;let pk=cap,dI=0,pk2=eS,dO=0;
- E.forEach((e,i)=>{if(i<iS){pk=Math.max(pk,e);dI=Math.max(dI,1-e/pk)}else{pk2=Math.max(pk2,e);dO=Math.max(dO,1-e/pk2)}});
- const yI=(tS-B[0].t)/YR,cI=eS>0?Math.pow(eS/cap,1/yI)-1:-1,yr={};let e0=cap;
- B.forEach((b,i)=>{if(i==B.length-1||nam(B[i+1].t)!==nam(b.t)){yr[nam(b.t)]=E[i]/e0-1;e0=E[i]}});
- return{cI,dI,rO:eS>0?E[E.length-1]/eS-1:-1,dO,nI:iS>0?N[iS-1]:0,nT:N[N.length-1],sc:cI/Math.max(dI,0.05),yr}}
+function chiSoTK(B,E,N,cap,tS,ch=-1){const iS=B.findIndex(b=>b.t>=tS),eS=iS>0?E[iS-1]:cap;let pk=cap,dI=0,pk2=eS,dO=0;
+ E.forEach((e,i)=>{if(i<iS){pk=Math.max(pk,e);dI=Math.max(dI,1-e/pk)}else{pk2=Math.max(pk2,e);dO=Math.max(dO,pk2>0?1-e/pk2:1)}});
+ /* Cháy: các năm sau năm cháy không còn tài khoản nên không có số; số lệnh dừng ở lúc cháy */
+ const yI=(tS-B[0].t)/YR,cI=eS>0?Math.pow(eS/cap,1/yI)-1:-1,yr={},nC=ch<0?B.length:ch+1;let e0=cap;
+ B.forEach((b,i)=>{if(i<nC&&(i==nC-1||nam(B[i+1].t)!==nam(b.t))){yr[nam(b.t)]=E[i]/e0-1;e0=E[i]}});
+ const bI=ch>=0&&ch<iS?1:0;
+ return{cI,dI,rO:eS>0?E[E.length-1]/eS-1:-1,dO,nI:bI?N[ch]:iS>0?N[iS-1]:0,nT:N[nC-1],sc:cI/Math.max(dI,0.05),yr,bI,bO:ch>=iS?1:0}}
 /* Lưới: một chu kỳ chạy bằng Lab với số lượng mỗi lệnh thật (vốn C × f ÷ số lệnh tối đa ÷ giá đầu chu kỳ), phí như Lab,
    kiểm tra tiền mặt tính lại từ các lệnh đang mở; hết vốn thì dừng ở mức hiện tại (tính cả đoạn giá vừa làm hết vốn);
    kieu 'tw' = như Tối ưu (CFD được dùng tới mức đòn bẩy f), 'dm' = như Danh mục (có mức dừng khi lỗ) */
@@ -85,11 +90,13 @@ const BS=[nen(11,NB,100,T0),nen(29,NB,2000,T0),nen(57,NB,0.5,T0),nen(83,NB,30,T0
 const soc=(B,G)=>{let f=1;return B.map((b,i)=>{for(const [j,x] of G)if(i==j)f*=x;return{t:b.t,o:b.o*f,h:b.h*f,l:b.l*f,c:b.c*f}})},BG=[...BS,soc(BS[0],[[1080,1.6],[2700,0.5],[4500,1.7]])];
 const tSo=B=>Math.floor((B[B.length-1].t+H4-YR)/DAY)*DAY;
 console.log('— Tối ưu theo tài khoản (PP6, PP7) so với Lab');
-{const CF=[['donch',{n:30,x:15,atr:1.5,rr:3}],['donch',{n:10,x:5,atr:3,rr:0}],['donch',{n:55,x:30,atr:2,rr:5}],['crt',M.crt.opt.ref],['crt',{pat:'both',b2w:1,rr:2,b1:0.5,ema:0}]];
- for(const [k,p] of CF){let bad=null,n=0;
-  for(const B of BS){const tS=tSo(B),q=thuong(k);Object.assign(q,M[k].opt.fix,p);const{E,N}=labTK(k,q,B),A=OPT.sim(k,p,B,tS),X=chiSoTK(B,E,N,q.capital,tS);n+=X.nT;
-   bad=bad||lech(A,X,['cI','dI','rO','dO','nI','nT','sc','yr'])}
-  ok(`${k} ${JSON.stringify(p)}: lãi/năm, sụt giảm, 12 tháng cuối, từng năm, số lệnh khớp Lab (${n} lệnh / 4 sản phẩm)`,!bad&&n>0,bad||'không có lệnh nào')}}
+{/* Hai cấu hình cuối có chi phí cộng thêm lớn (như mã bước giá lớn): mỗi lệnh lỗ gấp nhiều lần rủi ro, tài khoản cháy */
+ const CF=[['donch',{n:30,x:15,atr:1.5,rr:3}],['donch',{n:10,x:5,atr:3,rr:0}],['donch',{n:55,x:30,atr:2,rr:5}],['crt',M.crt.opt.ref],['crt',{pat:'both',b2w:1,rr:2,b1:0.5,ema:0}],
+  ['donch',{n:10,x:5,atr:0.5,rr:2},20],['crt',{pat:'both',b2w:1,rr:2,b1:0.25,ema:0},6]];
+ for(const [k,p,ex] of CF){let bad=null,n=0,bn=0;
+  for(const B of BS){const tS=tSo(B),q=thuong(k);Object.assign(q,M[k].opt.fix,p);if(ex)q.cost=+(q.cost+ex).toFixed(2);const{E,N,ch}=labTK(k,q,B),A=OPT.sim(k,p,B,tS,null,ex),X=chiSoTK(B,E,N,q.capital,tS,ch);n+=X.nT;bn+=X.bI+X.bO;
+   bad=bad||lech(A,X,['cI','dI','rO','dO','nI','nT','sc','yr','bI','bO'])}
+  ok(`${k} ${JSON.stringify(p)}${ex?' chi phí +'+ex+'%':''}: lãi/năm, sụt giảm, 12 tháng cuối, từng năm, số lệnh${ex?', cháy':''} khớp Lab (${n} lệnh / 4 sản phẩm${ex?', cháy '+bn+'/4':''})`,!bad&&n>0&&(!ex||bn>0),bad||(n?'không có lần cháy nào':'không có lệnh nào'))}}
 
 console.log('— Tối ưu lưới (PP1–PP5, chu kỳ 90 ngày) so với Lab dùng số lượng thật');
 {const CF=[['buygrid',{step:1,max:20},[0.25,0.5,1]],['buygrid',{step:0.5,max:80},[1]],['buyrb',{step:2,max:10},[0.5,1]],['sellgrid',{step:1,max:20},[0.5,1,3]],
@@ -269,10 +276,13 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
   const ad=Math.round(pc*100)/100,cst=+(M.donch.opt.fix.cost+ad).toFixed(2),dcx=`Chi phí mỗi lệnh đã cộng bước giá (vào lệnh theo giá thị trường mất thêm ít nhất một bước giá): STEPUSDT 0,1% + ${f2(ad)}%.`;
   if(!C.t.includes(dcx))sai.push('thẻ kết quả thiếu: '+dcx);if(/kém hơn chạy thử/.test(C.t))sai.push('vẫn ghi “kém hơn chạy thử” dù đã cộng vào chi phí');
   const R=await pg.evaluate(()=>{const v=JSON.parse(localStorage.getItem('tl_opt')||'{}'),u=JSON.parse(localStorage.getItem('tl_optui')||'{}');return v[u.cur]});
+  /* Chi phí lớn so với khoảng cắt lỗ làm tài khoản cháy: số không được dưới −100%, thẻ kết quả báo cháy */
+  if(R){const lo=['cI','rO'].flatMap(k=>R[k].filter(v=>v<-1)),bn=R.bI[R.best]+R.bO[R.best];if(lo.length)sai.push('lãi/lỗ dưới −100%: '+lo.slice(0,3).join(' '));
+   if(Math.max(...R.dI,...R.dO)>1)sai.push('sụt giảm quá 100%');if(!bn)sai.push('bài thử: bộ đề xuất không cháy');else if(!C.t.includes(`Tài khoản cháy (về 0) ở ${bn}/1 ô với bộ này.`))sai.push('thẻ kết quả không báo cháy')}
   if(!R||!R.cx||R.cx.STEPUSDT!==ad)sai.push('chi phí cộng thêm lưu: '+JSON.stringify(R&&R.cx)+' · đúng '+ad);
   else for(const i of [R.best,0,R.P.length-1]){const q=thuong('donch');Object.assign(q,M.donch.opt.fix,R.P[i],{cost:cst});const{E:Eq,N}=labTK('donch',q,A),X=chiSoTK(A,Eq,N,q.capital,R.tS);
    for(const k of ['cI','dI','rO','dO'])if(!gan(R[k][i],Math.round(X[k]*1000)/1000,1e-9))sai.push(`bộ ${JSON.stringify(R.P[i])} ${k}: lưu ${R[k][i]} ≠ Lab (chi phí ${cst}%) ${X[k].toFixed(3)}`)}
-  ok('Tối ưu Riêng STEPUSDT H4 (bước giá khoảng 3%): báo “không đáng tin”, độ tin cậy tối đa 1 chấm; chi phí mỗi lệnh = 0,1% + bước giá, số lưu khớp Lab chạy lại với chi phí đó',!sai.length,sai.slice(0,4).join(' | '));
+  ok('Tối ưu Riêng STEPUSDT H4 (bước giá khoảng 3%): báo “không đáng tin”, độ tin cậy tối đa 1 chấm; chi phí mỗi lệnh = 0,1% + bước giá, số lưu khớp Lab chạy lại với chi phí đó; tài khoản cháy thì dừng ở −100% và thẻ báo cháy',!sai.length,sai.slice(0,4).join(' | '));
   /* Kiểm tra độ nhạy (tự chạy sau Tối ưu) cũng phải cộng bước giá: số “thô” = Lab chạy lại trên đúng nến H4 nó dùng với chi phí 0,1% + bước giá;
      số “chi tiết” (đường đi trong nến lấy từ H1) = sim của app với đúng phần cộng thêm */
   {const z=R&&R.sens,PT=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
