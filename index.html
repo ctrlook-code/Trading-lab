@@ -1024,7 +1024,7 @@ METHODS.donch.notes=['Chạy thử 12 sản phẩm, 2018–2026, phí 0,1%: có 
    Nến 1 (nến vùng) cho đỉnh, đáy, thân và râu. Nến 2 (vừa đóng) xét theo phía đỉnh (đáy làm đối xứng):
    - Quét râu: râu nến 2 vượt đỉnh nến 1 rồi giá đóng nằm trong thân nến 1 → bán; cắt lỗ ở đỉnh nến 2.
    - Phá vỡ: giá đóng nến 2 nằm trên đỉnh nến 1 → mua; cắt lỗ ở đáy nến 2.
-   Thân nến 2 phải đủ lớn: ≥ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy).
+   Điều kiện thân nến 2 (chọn một): ≤ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy).
    Vào lệnh ở giá đóng nến 2; chốt lời = giá vào ± R lần khoảng cắt lỗ. Màu nến 1, nến 2 không bắt buộc.
    Nến vùng có thể gộp từ nhiều nến dữ liệu (ví dụ 4 nến H1 = 1 nến H4); cắt lỗ, chốt lời vẫn xét trên từng nến dữ liệu. */
 function makeCRT(p,a){
@@ -1090,8 +1090,8 @@ function makeCRT(p,a){
   if(!d)return;if((pat!='both'&&pat!=t)||!okS(d)){TRC({k:'skip',c2:k,why:'pick',d,t});return}
   /* Thân nến 1 ≥ b1 × ATR 14 tính tới nến ngay trước nến 1 (chưa đủ 14 nến vùng thì chưa xét) */
   if(b1>0){const at=atrAt(k-2);if(!(at>0))return;if(!(bt-bb>=b1*at)){sb++;TRC({k:'skip',c2:k,why:'b1',d,t});return}}
-  /* Thân nến 2 đủ lớn so với thân nến 1 hoặc với râu nến 1 ở phía đang xét */
-  const B2=Math.abs(w.c-w.o),ref=wk?(top?r.h-bt:bb-r.l):bt-bb;if(!(B2>0&&B2>=b2*ref-E*w.c)){s2++;TRC({k:'skip',c2:k,why:'b2',d,t});return}
+  /* Thân nến 2: ≥ Y lần râu nến 1 ở phía đang xét (wick), hoặc ≤ X% thân nến 1 (pct) */
+  const B2=Math.abs(w.c-w.o),ref=wk?(top?r.h-bt:bb-r.l):bt-bb;if(!(wk?B2>0&&B2>=b2*ref-E*w.c:B2<=b2*ref+E*w.c)){s2++;TRC({k:'skip',c2:k,why:'b2',d,t});return}
   /* Lọc xu hướng: mua khi giá đóng nến 2 trên EMA, bán khi dưới EMA */
   if(ef>0){const e=emaAt(k);if(e==null||(d>0?!(w.c>e):!(w.c<e))){fe++;TRC({k:'skip',c2:k,why:'ema',d,t});return}}
   ST[t][d>0?'b':'s']++;
@@ -1115,7 +1115,7 @@ function makeCRT(p,a){
   ['Khung nến',(gm=='grp'?zl+' gộp từ nến dữ liệu theo giờ UTC':gm=='same'?'chính nến dữ liệu (khung dữ liệu đã ≥ '+zl+')':gm=='notime'?'chính nến dữ liệu (dữ liệu không có thời gian nên không gộp được)':'chính nến dữ liệu')+' · '+fmt(X.length,0)+' nến',''],
   ...(ef>0&&X.length<ef+3?[['Lọc EMA '+ef,'chưa đủ '+ef+' nến để tính EMA nên chưa có tín hiệu. Hãy tải thêm dữ liệu.','neg']]:[]),
   ...(pat!='bo'?[row('sw','Quét râu')]:[]),...(pat!='sw'?[row('bo','Phá vỡ')]:[]),
-  ['Bị loại vì thân nến 1 nhỏ (< '+fmt(b1,2)+' × ATR)',b1>0?fmt(sb,0):'tắt',''],['Bị loại vì thân nến 2 nhỏ',fmt(s2,0),''],['Bị lọc xu hướng EMA',ef>0?fmt(fe,0):'tắt',''],['Nến 2 quét cả đỉnh lẫn đáy (bỏ qua)',fmt(two,0),''],['Bỏ qua khi vào lệnh',fmt(skip,0),''],
+  ['Bị loại vì thân nến 1 nhỏ (< '+fmt(b1,2)+' × ATR)',b1>0?fmt(sb,0):'tắt',''],[wk?'Bị loại vì thân nến 2 nhỏ':'Bị loại vì thân nến 2 lớn',fmt(s2,0),''],['Bị lọc xu hướng EMA',ef>0?fmt(fe,0):'tắt',''],['Nến 2 quét cả đỉnh lẫn đáy (bỏ qua)',fmt(two,0),''],['Bỏ qua khi vào lệnh',fmt(skip,0),''],
   ['Đóng do hết thời gian',hold>0?fmt(tx,0):'tắt',''],['Lệnh đã đóng (thắng / thua)',fmt(t,0)+' ('+win+' / '+loss+')',''],['Tỷ lệ thắng',t?fmt(win/t*100,1)+'%':'–',''],
   ['Lãi TB lệnh thắng / lỗ TB lệnh thua',win&&loss?fmt(gw/win/(gl/loss),2)+' lần':'–',''],['Hệ số lợi nhuận (lãi ÷ lỗ)',gl>0?fmt(gw/gl,2):gw>0?'∞':'–',''],['Lãi/lỗ theo % vốn ban đầu',fmt((s.real+s.fl)/p.capital*100,2)+'%',cls(s.real+s.fl)]]};
  const rows=()=>[...s.open].sort((u,v)=>v[0]-u[0]).slice(0,40);
@@ -1131,13 +1131,13 @@ function makeCRT(p,a){
  s.openHTML=()=>{const L=rows();return L.length?'<table><tr><th>Lệnh</th><th>Mẫu</th><th>Giá vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Số lượng</th><th>Thả nổi</th></tr>'+L.map(([k,P])=>{const f=flP(P,s.x);return`<tr><td>#${k} ${W(P.d)}</td><td>${NM[P.t]}</td><td>${fmt(P.e,6)}</td><td>${fmt(P.sl,6)}</td><td>${fmt(P.tp,6)}</td><td>${fmt(P.q,4)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>'};
  s.feed(a);return s}
 METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 2 nến · quét râu hoặc phá vỡ nến 1 · cần dữ liệu nến',spot:false,
- desc:'Nến 2 quét râu qua đỉnh nến 1 rồi đóng trong thân nến 1 → bán; nến 2 đóng trên đỉnh nến 1 (phá vỡ) → mua. Phía đáy làm ngược lại. Vào lệnh ở giá đóng nến 2, cắt lỗ ở đầu bên kia của nến 2 (đỉnh khi bán, đáy khi mua), chốt lời bằng R lần khoảng cắt lỗ. Lọc: thân nến 1 ≥ k × ATR, thân nến 2 đủ lớn so với thân hoặc râu nến 1.',
- make:makeCRT,lbl:p=>({'15m':'nến M15','1h':'nến H1','4h':'nến H4','1d':'nến D1','1w':'nến W1'}[p.tfz]||'nến dữ liệu')+({sw:' · quét râu',bo:' · phá vỡ'}[p.pat]||' · quét râu + phá vỡ')+' · thân 2 ≥ '+(p.cond=='wick'?fmt(p.b2w,2)+' × râu 1':fmt(p.b2p,0)+'% thân 1')+' · chốt '+fmt(p.rr,2)+'R'+(p.b1>0?' · thân 1 ≥ '+fmt(p.b1,2)+' ATR':'')+(p.ema>0?' · EMA'+p.ema:'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='both'?(p.side=='buy'?' · chỉ mua':' · chỉ bán'):''),params:[
+ desc:'Nến 2 quét râu qua đỉnh nến 1 rồi đóng trong thân nến 1 → bán; nến 2 đóng trên đỉnh nến 1 (phá vỡ) → mua. Phía đáy làm ngược lại. Vào lệnh ở giá đóng nến 2, cắt lỗ ở đầu bên kia của nến 2 (đỉnh khi bán, đáy khi mua), chốt lời bằng R lần khoảng cắt lỗ. Lọc: thân nến 1 ≥ k × ATR, thân nến 2 ≤ X% thân nến 1 hoặc ≥ Y lần râu nến 1.',
+ make:makeCRT,lbl:p=>({'15m':'nến M15','1h':'nến H1','4h':'nến H4','1d':'nến D1','1w':'nến W1'}[p.tfz]||'nến dữ liệu')+({sw:' · quét râu',bo:' · phá vỡ'}[p.pat]||' · quét râu + phá vỡ')+(p.cond=='wick'?' · thân 2 ≥ '+fmt(p.b2w,2)+' × râu 1':' · thân 2 ≤ '+fmt(p.b2p,0)+'% thân 1')+' · chốt '+fmt(p.rr,2)+'R'+(p.b1>0?' · thân 1 ≥ '+fmt(p.b1,2)+' ATR':'')+(p.ema>0?' · EMA'+p.ema:'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='both'?(p.side=='buy'?' · chỉ mua':' · chỉ bán'):''),params:[
  {k:'pat',l:'Mẫu',t:'sel',o:[['both','Quét râu và phá vỡ'],['sw','Chỉ quét râu'],['bo','Chỉ phá vỡ']],v:'both'},
  {k:'side',l:'Chiều giao dịch',t:'sel',o:[['both','Mua và bán'],['buy','Chỉ mua'],['sell','Chỉ bán']],v:'both'},
  {k:'tfz',l:'Khung nến',t:'sel',o:[['4h','H4'],['1d','D1'],['1h','H1'],['15m','M15'],['1w','W1'],['data','Dùng chính nến dữ liệu']],v:'4h'},
  {k:'cond',l:'Điều kiện thân nến 2',t:'sel',o:[['pct','% thân nến 1'],['wick','Số lần râu nến 1']],v:'pct'},
- {k:'b2p',l:'Thân nến 2 ≥ % thân nến 1',v:50,on:['cond','pct']},
+ {k:'b2p',l:'Thân nến 2 ≤ % thân nến 1',v:50,on:['cond','pct']},
  {k:'b2w',l:'Thân nến 2 ≥ số lần râu nến 1',v:1,on:['cond','wick']},
  {k:'rr',l:'Chốt lời (lần khoảng cắt lỗ)',v:2},
  {k:'b1',l:'Thân nến 1 ≥ số lần ATR 14 (0 = tắt)',v:0.25},
@@ -1148,7 +1148,7 @@ METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 2 nến · quét râu h
  {k:'max',l:'Tối đa lệnh mở (0 = không giới hạn)',v:0},
  {k:'cost',l:'Chi phí mỗi lệnh (% giá vào)',v:0}]};
 METHODS.crt.warn='Chưa có lợi thế với mặc định: chạy thử 12 sản phẩm (2019–2026, phí 0,1%), mẫu quét râu lỗ ở mọi bộ thông số. Bộ “Đề xuất chung H4” (chỉ phá vỡ) có lãi nhưng sụt giảm sâu vì nhiều lệnh chồng nhau, kém PP6; khung H1 lỗ.';METHODS.crt.warnS='chưa có lợi thế';
-METHODS.crt.notes=['Phía đỉnh nến 1: quét râu (râu nến 2 vượt đỉnh, giá đóng nằm trong thân nến 1) → bán, cắt lỗ ở đỉnh nến 2; phá vỡ (giá đóng nến 2 trên đỉnh nến 1) → mua, cắt lỗ ở đáy nến 2. Phía đáy làm ngược lại.','Thân nến 2 đủ lớn theo một trong hai cách: ≥ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy). Màu nến không bắt buộc.','Vào lệnh ở giá đóng nến 2; chốt lời = R lần khoảng cắt lỗ. Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau.','Khung nến khác khung dữ liệu thì gộp từ nến dữ liệu theo giờ UTC (W1 từ thứ Hai). Lọc EMA: mua khi giá đóng nến 2 trên EMA, bán khi dưới; EMA 200 khung H4 cần hơn 800 nến H1.','Chạy thử (12 sản phẩm, phí 0,1%): quét râu lỗ ở cả 540 bộ, không phí cũng chỉ hòa. Đề xuất chung H4 (phá vỡ · thân nến 2 ≥ 3 lần râu nến 1 · thân nến 1 ≥ 0,25 ATR · EMA 200 · chốt 5R): +0,17R mỗi lệnh, 12 tháng cuối giữ nguyên; rủi ro 1%/lệnh: khoảng +32%/năm nhưng sụt giảm trung vị 53% (PP6: +42%/năm, sụt giảm 19%). Rủi ro 0,5%: khoảng +18%/năm, sụt giảm 30%.','Giới hạn lệnh mở (“Tối đa lệnh mở”) giảm sụt giảm nhưng giảm lãi nhiều hơn. D1 lãi rất ít, H1 lỗ (phí lớn so với nến nhỏ). Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.'];
+METHODS.crt.notes=['Phía đỉnh nến 1: quét râu (râu nến 2 vượt đỉnh, giá đóng nằm trong thân nến 1) → bán, cắt lỗ ở đỉnh nến 2; phá vỡ (giá đóng nến 2 trên đỉnh nến 1) → mua, cắt lỗ ở đáy nến 2. Phía đáy làm ngược lại.','Điều kiện thân nến 2 (chọn một): ≤ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy). Màu nến không bắt buộc.','Vào lệnh ở giá đóng nến 2; chốt lời = R lần khoảng cắt lỗ. Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau.','Khung nến khác khung dữ liệu thì gộp từ nến dữ liệu theo giờ UTC (W1 từ thứ Hai). Lọc EMA: mua khi giá đóng nến 2 trên EMA, bán khi dưới; EMA 200 khung H4 cần hơn 800 nến H1.','Chạy thử (12 sản phẩm, phí 0,1%): quét râu lỗ ở cả 540 bộ, không phí cũng chỉ hòa. Đề xuất chung H4 (phá vỡ · thân nến 2 ≥ 3 lần râu nến 1 · thân nến 1 ≥ 0,25 ATR · EMA 200 · chốt 5R): +0,17R mỗi lệnh, 12 tháng cuối giữ nguyên; rủi ro 1%/lệnh: khoảng +32%/năm nhưng sụt giảm trung vị 53% (PP6: +42%/năm, sụt giảm 19%). Rủi ro 0,5%: khoảng +18%/năm, sụt giảm 30%.','Giới hạn lệnh mở (“Tối đa lệnh mở”) giảm sụt giảm nhưng giảm lãi nhiều hơn. D1 lãi rất ít, H1 lỗ (phí lớn so với nến nhỏ). Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.'];
 const NO=k=>Object.keys(METHODS).indexOf(k)+1;
 /* ===== Khai báo cho bộ tối ưu thông số (tab Lọc & tối ưu, chế độ Tối ưu) =====
    opt: thông số được dò và các giá trị thử (grid), điều kiện hợp lệ (ok), thông số cố định khi chạy thử (fix),
@@ -1192,11 +1192,11 @@ const dvR=r=>(r>=0?'+':'−')+fmt(Math.abs(r),2)+'R';
   pN:'Ví dụ dùng: thân nến 2 ≥ 2 lần râu nến 1 · chốt 2R · tắt lọc ATR, EMA. Không theo thông số đang nhập.',
   expect:'in:4:-1:sw,out:1:7:tp,in:9:1:bo,out:2:11:sl,skip:13:b2',
   /* Ghi chú cho chế độ “Thông số của tôi” (p: thông số video chạy, u: thông số đang nhập) */
-  pU:(p,u)=>'Theo thông số của bạn: '+({both:'cả hai mẫu',sw:'chỉ quét râu',bo:'chỉ phá vỡ'})[p.pat]+' · '+({both:'mua và bán',buy:'chỉ mua',sell:'chỉ bán'})[p.side]+' · '+(p.cond=='wick'?'thân nến 2 ≥ '+fmt(p.b2w,2)+' lần râu nến 1':'thân nến 2 ≥ '+fmt(p.b2p,2)+'% thân nến 1')+' · chốt '+fmt(p.rr,2)+'R'+(p.hold>0?' · giữ tối đa '+fmt(p.hold,0)+' nến':'')+(p.max>0?' · tối đa '+fmt(p.max,0)+' lệnh mở':'')+'.'+(u.b1>0&&u.ema>0?' Video bỏ qua lọc ATR và EMA (14 nến không đủ để tính).':u.b1>0?' Video bỏ qua lọc ATR (14 nến không đủ để tính).':u.ema>0?' Video bỏ qua lọc EMA (14 nến không đủ để tính).':''),
+  pU:(p,u)=>'Theo thông số của bạn: '+({both:'cả hai mẫu',sw:'chỉ quét râu',bo:'chỉ phá vỡ'})[p.pat]+' · '+({both:'mua và bán',buy:'chỉ mua',sell:'chỉ bán'})[p.side]+' · '+(p.cond=='wick'?'thân nến 2 ≥ '+fmt(p.b2w,2)+' lần râu nến 1':'thân nến 2 ≤ '+fmt(p.b2p,2)+'% thân nến 1')+' · chốt '+fmt(p.rr,2)+'R'+(p.hold>0?' · giữ tối đa '+fmt(p.hold,0)+' nến':'')+(p.max>0?' · tối đa '+fmt(p.max,0)+' lệnh mở':'')+'.'+(u.b1>0&&u.ema>0?' Video bỏ qua lọc ATR và EMA (14 nến không đủ để tính).':u.b1>0?' Video bỏ qua lọc ATR (14 nến không đủ để tính).':u.ema>0?' Video bỏ qua lọc EMA (14 nến không đủ để tính).':''),
   sc:[{n:3,cap:'PP7 xét từng cặp nến vừa đóng: nến 1 là nến trước, nến 2 là nến ngay sau nó. Ba nến đầu chưa tạo tín hiệu nào.'},
    {n:4,ov:[...n1(3),dvH(hi(3),3,6,'mu','Đỉnh nến 1',1),dvH(lo(3),3,6,'mu','Đáy nến 1',1)],cap:'Nến 1 cho đỉnh, đáy, thân và râu. Thân nến 1 phải ≥ k × ATR để bỏ nến quá nhỏ.'},
    {n:5,sp:2400,ov:[...n1(3),dvH(hi(3),3,6,'mu','Đỉnh nến 1',1),dvT(4,hi(4),'Nến 2','wn')],cap:'Quét râu: râu nến 2 vượt lên trên đỉnh nến 1, rồi giá đóng quay lại nằm trong thân nến 1.'},
-   {n:5,ov:[...n1(3),dvZ(3,3,bt(3),hi(3),'wn'),dvT(3,(bt(3)+hi(3))/2,'râu 1','wn',3),dvZ(4,4,bb(4),bt(4),'wn'),dvT(4,(bb(4)+bt(4))/2,'thân 2','wn',2)],cap:'Thân nến 2 phải đủ lớn: ≥ Y lần râu trên nến 1 (ví dụ Y = 2), hoặc ≥ X% thân nến 1. Ở đây thân 2 gấp hơn 2 lần râu 1 → có tín hiệu bán.'},
+   {n:5,ov:[...n1(3),dvZ(3,3,bt(3),hi(3),'wn'),dvT(3,(bt(3)+hi(3))/2,'râu 1','wn',3),dvZ(4,4,bb(4),bt(4),'wn'),dvT(4,(bb(4)+bt(4))/2,'thân 2','wn',2)],cap:'Điều kiện thân nến 2: ≥ Y lần râu trên nến 1 (ví dụ Y = 2), hoặc ≤ X% thân nến 1. Ở đây thân 2 gấp hơn 2 lần râu 1 → có tín hiệu bán.'},
    {n:5,ov:[...n1(3),{k:'tr',n:1}],cap:'Bán ngay ở giá đóng nến 2. Cắt lỗ ở đỉnh nến 2. Chốt lời cách giá vào R lần khoảng cắt lỗ (ví dụ R = 2). Khối lượng: chạm cắt lỗ thì mất đúng % rủi ro đã chọn.'},
    {n:8,sp:900,ov:[...n1(3),{k:'tr',n:1,x:1}],cap:'Giá chạm chốt lời → đóng lệnh, lãi 2R (gấp 2 lần số tiền chấp nhận mất), trừ phí.'},
    {n:10,sp:1200,ov:[...n1(8,1),dvH(hi(8),8,11,'mu','Đỉnh nến 1',1),dvT(9,hi(9),'Nến 2','wn')],cap:'Phá vỡ: giá đóng nến 2 nằm trên đỉnh nến 1, thân nến 2 cũng đủ lớn → tín hiệu mua (theo chiều phá vỡ).'},
@@ -1243,7 +1243,7 @@ function demoAuto(d,p,tr){const b=d.b,N=b.length,P=v=>fmt(v,2),sc=[],op=new Set(
    else if(e.why=='pick')cap=PICK[k];
    else if(e.why=='open')cap='Có tín hiệu nhưng không vào lệnh: '+e.n+'.';
    else if(e.why=='b2'){const r=b[c-1],w=b[c],B2=Math.abs(w[3]-w[0]),t1=Math.max(r[0],r[3]),b1=Math.min(r[0],r[3]),wk=p.cond=='wick',ref=wk?(top(e)?r[1]-t1:b1-r[2]):t1-b1;
-    cap=(e.t=='sw'?'Có mẫu quét râu':'Có mẫu phá vỡ')+' nhưng thân nến 2 chưa đủ lớn → bỏ qua.'+(ref>0?(wk?' Thân nến 2 bằng '+P(B2/ref)+' lần râu nến 1, cần ≥ '+P(p.b2w)+'.':' Thân nến 2 bằng '+fmt(B2/ref*100,0)+'% thân nến 1, cần ≥ '+P(p.b2p)+'%.'):'')}
+    cap=(e.t=='sw'?'Có mẫu quét râu':'Có mẫu phá vỡ')+(wk?' nhưng thân nến 2 chưa đủ lớn → bỏ qua.':' nhưng thân nến 2 quá lớn → bỏ qua.')+(ref>0?(wk?' Thân nến 2 bằng '+P(B2/ref)+' lần râu nến 1, cần ≥ '+P(p.b2w)+'.':' Thân nến 2 bằng '+fmt(B2/ref*100,0)+'% thân nến 1, cần ≤ '+P(p.b2p)+'%.'):'')}
    else cap='Tín hiệu bị lọc → bỏ qua.';
    sc.push({n,ov,cap})}}
  const done=tr.filter(e=>e.k=='out'&&e.c<N),win=done.filter(e=>e.r>0).length,tot=done.reduce((a,e)=>a+e.r,0),left=ins.filter(E=>E.c2<N).length-done.length;
@@ -3554,7 +3554,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.17';
+const APP_VER='2026-12-03.18';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -5130,7 +5130,7 @@ const TR=[
 ["Cắt mắc {#}","Close level {}","平仓档位 {}"],
 ["Đang kết nối lại…","Reconnecting…","正在重新连接…"],
 ["Mẫu 2 nến · quét râu hoặc phá vỡ nến 1 · cần dữ liệu nến", "2-candle pattern · wick sweep or breakout of candle 1 · needs candle data", "2 根 K 线形态 · 扫过或突破 K 线 1 · 需要 K 线数据"],
-["Nến 2 quét râu qua đỉnh nến 1 rồi đóng trong thân nến 1 → bán; nến 2 đóng trên đỉnh nến 1 (phá vỡ) → mua. Phía đáy làm ngược lại. Vào lệnh ở giá đóng nến 2, cắt lỗ ở đầu bên kia của nến 2 (đỉnh khi bán, đáy khi mua), chốt lời bằng R lần khoảng cắt lỗ. Lọc: thân nến 1 ≥ k × ATR, thân nến 2 đủ lớn so với thân hoặc râu nến 1.", "Candle 2's wick sweeps above candle 1's high, then it closes inside candle 1's body → sell; candle 2 closes above candle 1's high (breakout) → buy. The low side mirrors this. Entry at candle 2's close, stop at candle 2's far end (high when selling, low when buying), take profit at R times the stop distance. Filters: candle 1 body ≥ k × ATR, candle 2 body large enough versus candle 1's body or wick.", "K 线 2 的影线扫过 K 线 1 高点后收于 K 线 1 实体内 → 卖出；K 线 2 收于 K 线 1 高点之上（突破）→ 买入。低点一侧相反。以 K 线 2 收盘价入场，止损设在 K 线 2 另一端（卖出时为高点，买入时为低点），止盈为止损距离的 R 倍。过滤：K 线 1 实体 ≥ k × ATR，K 线 2 实体相对 K 线 1 的实体或影线足够大。"],
+["Nến 2 quét râu qua đỉnh nến 1 rồi đóng trong thân nến 1 → bán; nến 2 đóng trên đỉnh nến 1 (phá vỡ) → mua. Phía đáy làm ngược lại. Vào lệnh ở giá đóng nến 2, cắt lỗ ở đầu bên kia của nến 2 (đỉnh khi bán, đáy khi mua), chốt lời bằng R lần khoảng cắt lỗ. Lọc: thân nến 1 ≥ k × ATR, thân nến 2 ≤ X% thân nến 1 hoặc ≥ Y lần râu nến 1.", "Candle 2's wick sweeps above candle 1's high, then it closes inside candle 1's body → sell; candle 2 closes above candle 1's high (breakout) → buy. The low side mirrors this. Entry at candle 2's close, stop at candle 2's far end (high when selling, low when buying), take profit at R times the stop distance. Filters: candle 1 body ≥ k × ATR, candle 2 body ≤ X% of candle 1 body or ≥ Y × candle 1 wick.", "K 线 2 的影线扫过 K 线 1 高点后收于 K 线 1 实体内 → 卖出；K 线 2 收于 K 线 1 高点之上（突破）→ 买入。低点一侧相反。以 K 线 2 收盘价入场，止损设在 K 线 2 另一端（卖出时为高点，买入时为低点），止盈为止损距离的 R 倍。过滤：K 线 1 实体 ≥ k × ATR，K 线 2 实体 ≤ K 线 1 实体的 X% 或 ≥ K 线 1 影线的 Y 倍。"],
 ["Mẫu", "Pattern", "形态"],
 ["Quét râu và phá vỡ", "Wick sweep and breakout", "扫影线和突破"],
 ["Chỉ quét râu", "Wick sweep only", "仅扫影线"],
@@ -5140,13 +5140,13 @@ const TR=[
 ["Điều kiện thân nến 2", "Candle 2 body rule", "K 线 2 实体条件"],
 ["% thân nến 1", "% of candle 1 body", "K 线 1 实体的 %"],
 ["Số lần râu nến 1", "Multiple of candle 1 wick", "K 线 1 影线的倍数"],
-["Thân nến 2 ≥ % thân nến 1", "Candle 2 body ≥ % of candle 1 body", "K 线 2 实体 ≥ K 线 1 实体的 %"],
+["Thân nến 2 ≤ % thân nến 1", "Candle 2 body ≤ % of candle 1 body", "K 线 2 实体 ≤ K 线 1 实体的 %"],
 ["Thân nến 2 ≥ số lần râu nến 1", "Candle 2 body ≥ × candle 1 wick", "K 线 2 实体 ≥ K 线 1 影线的倍数"],
 ["Chốt lời (lần khoảng cắt lỗ)", "Take profit (× stop distance)", "止盈（止损距离的倍数）"],
 ["Thân nến 1 ≥ số lần ATR 14 (0 = tắt)", "Candle 1 body ≥ × ATR 14 (0 = off)", "K 线 1 实体 ≥ ATR 14 的倍数（0 = 关闭）"],
 ["Lọc xu hướng EMA (số nến; 0 = tắt)", "EMA trend filter (candles; 0 = off)", "EMA 趋势过滤（K 线数；0 = 关闭）"],
 ["Phía đỉnh nến 1: quét râu (râu nến 2 vượt đỉnh, giá đóng nằm trong thân nến 1) → bán, cắt lỗ ở đỉnh nến 2; phá vỡ (giá đóng nến 2 trên đỉnh nến 1) → mua, cắt lỗ ở đáy nến 2. Phía đáy làm ngược lại.", "At candle 1's high: wick sweep (candle 2's wick goes above the high, close inside candle 1's body) → sell, stop at candle 2's high; breakout (candle 2 closes above candle 1's high) → buy, stop at candle 2's low. The low side mirrors this.", "K 线 1 高点一侧：扫影线（K 线 2 影线越过高点，收盘价在 K 线 1 实体内）→ 卖出，止损在 K 线 2 高点；突破（K 线 2 收于 K 线 1 高点之上）→ 买入，止损在 K 线 2 低点。低点一侧相反。"],
-["Thân nến 2 đủ lớn theo một trong hai cách: ≥ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy). Màu nến không bắt buộc.", "Candle 2's body must be large enough, by one of two rules: ≥ X% of candle 1's body, or ≥ Y times candle 1's wick on the side being tested (upper wick at the high, lower wick at the low). Candle colour doesn't matter.", "K 线 2 实体须足够大，二选一：≥ K 线 1 实体的 X%，或 ≥ K 线 1 所测一侧影线的 Y 倍（测高点用上影线，测低点用下影线）。K 线颜色不限。"],
+["Điều kiện thân nến 2 (chọn một): ≤ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy). Màu nến không bắt buộc.", "Candle 2 body condition (pick one): ≤ X% of candle 1's body, or ≥ Y times candle 1's wick on the side being tested (upper wick at the high, lower wick at the low). Candle colour doesn't matter.", "K 线 2 实体条件（二选一）：≤ K 线 1 实体的 X%，或 ≥ K 线 1 所测一侧影线的 Y 倍（测高点用上影线，测低点用下影线）。K 线颜色不限。"],
 ["Vào lệnh ở giá đóng nến 2; chốt lời = R lần khoảng cắt lỗ. Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau.", "Entry at candle 2's close; take profit = R times the stop distance. Skipped when candle 2 sweeps both the high and the low. One trade per signal; trades can overlap.", "以 K 线 2 收盘价入场；止盈 = 止损距离的 R 倍。K 线 2 同时扫过高点和低点时跳过。每个信号一笔交易，交易可以重叠。"],
 ["Khung nến khác khung dữ liệu thì gộp từ nến dữ liệu theo giờ UTC (W1 từ thứ Hai). Lọc EMA: mua khi giá đóng nến 2 trên EMA, bán khi dưới; EMA 200 khung H4 cần hơn 800 nến H1.", "A timeframe different from the data is built from data candles by UTC hour (W1 from Monday). EMA filter: buy when candle 2 closes above the EMA, sell when below; EMA 200 on H4 needs more than 800 H1 candles.", "所选周期与数据不同时，按 UTC 时间由数据 K 线合成（W1 从周一开始）。EMA 过滤：K 线 2 收于 EMA 之上才买入，之下才卖出；H4 的 EMA 200 需要超过 800 根 H1 K 线。"],
 ["Sản phẩm có xu hướng, hay bứt phá mạnh khỏi nến trước. ⚠ Mẫu quét râu chưa có lợi thế sau phí.", "Trending assets that often break strongly out of the previous candle. ⚠ The wick sweep has no edge after fees.", "有趋势、常强势突破前一根 K 线的品种。⚠ 扫影线扣除手续费后暂无优势。"],
@@ -5231,7 +5231,7 @@ const TR=[
 ["PP7 xét từng cặp nến vừa đóng: nến 1 là nến trước, nến 2 là nến ngay sau nó. Ba nến đầu chưa tạo tín hiệu nào.", "PP7 checks each pair of closed candles: candle 1 is the earlier one, candle 2 the one right after it. The first three candles give no signal.", "PP7 逐对检查刚收盘的 K 线：K 线 1 是前一根，K 线 2 是紧接其后的一根。前三根 K 线没有产生信号。"],
 ["Nến 1 cho đỉnh, đáy, thân và râu. Thân nến 1 phải ≥ k × ATR để bỏ nến quá nhỏ.", "Candle 1 gives the high, low, body and wicks. Candle 1's body must be ≥ k × ATR to skip candles that are too small.", "K 线 1 提供高点、低点、实体和影线。K 线 1 实体须 ≥ k × ATR，以排除过小的 K 线。"],
 ["Quét râu: râu nến 2 vượt lên trên đỉnh nến 1, rồi giá đóng quay lại nằm trong thân nến 1.", "Wick sweep: candle 2's wick goes above candle 1's high, then the close comes back inside candle 1's body.", "扫影线：K 线 2 的影线越过 K 线 1 高点，随后收盘价回到 K 线 1 实体内。"],
-["Thân nến 2 phải đủ lớn: ≥ Y lần râu trên nến 1 (ví dụ Y = 2), hoặc ≥ X% thân nến 1. Ở đây thân 2 gấp hơn 2 lần râu 1 → có tín hiệu bán.", "Candle 2's body must be large enough: ≥ Y times candle 1's upper wick (e.g. Y = 2), or ≥ X% of candle 1's body. Here body 2 is more than 2 times wick 1 → sell signal.", "K 线 2 实体须足够大：≥ K 线 1 上影线的 Y 倍（例如 Y = 2），或 ≥ K 线 1 实体的 X%。这里实体 2 超过影线 1 的 2 倍 → 卖出信号。"],
+["Điều kiện thân nến 2: ≥ Y lần râu trên nến 1 (ví dụ Y = 2), hoặc ≤ X% thân nến 1. Ở đây thân 2 gấp hơn 2 lần râu 1 → có tín hiệu bán.", "Candle 2 body condition: ≥ Y times candle 1's upper wick (e.g. Y = 2), or ≤ X% of candle 1's body. Here body 2 is more than 2 times wick 1 → sell signal.", "K 线 2 实体条件：≥ K 线 1 上影线的 Y 倍（例如 Y = 2），或 ≤ K 线 1 实体的 X%。这里实体 2 超过影线 1 的 2 倍 → 卖出信号。"],
 ["Bán ngay ở giá đóng nến 2. Cắt lỗ ở đỉnh nến 2. Chốt lời cách giá vào R lần khoảng cắt lỗ (ví dụ R = 2). Khối lượng: chạm cắt lỗ thì mất đúng % rủi ro đã chọn.", "Sell right at candle 2's close. Stop at candle 2's high. Take profit R times the stop distance from entry (e.g. R = 2). Size: hitting the stop loses exactly the chosen risk %.", "在 K 线 2 收盘价立即卖出。止损在 K 线 2 高点。止盈距入场价为止损距离的 R 倍（例如 R = 2）。仓位：触及止损时恰好亏损所选风险 %。"],
 ["Giá chạm chốt lời → đóng lệnh, lãi 2R (gấp 2 lần số tiền chấp nhận mất), trừ phí.", "Price hits the take profit → trade closed, profit 2R (2 times the amount you accepted to lose), minus fees.", "价格触及止盈 → 平仓，盈利 2R（所接受亏损金额的 2 倍），扣除手续费。"],
 ["Phá vỡ: giá đóng nến 2 nằm trên đỉnh nến 1, thân nến 2 cũng đủ lớn → tín hiệu mua (theo chiều phá vỡ).", "Breakout: candle 2 closes above candle 1's high and its body is large enough → buy signal (in the breakout direction).", "突破：K 线 2 收于 K 线 1 高点之上，且实体足够大 → 买入信号（顺突破方向）。"],
@@ -5246,7 +5246,7 @@ const TR=[
 ["cả hai mẫu", "both patterns", "两种形态"],
 ["chỉ quét râu", "wick sweep only", "仅扫影线"],
 ["chỉ phá vỡ", "breakout only", "仅突破"],
-["thân nến 2 ≥ 50% thân nến 1", "candle 2 body ≥ 50% of candle 1 body", "K 线 2 实体 ≥ 50% K 线 1 实体"],
+["thân nến 2 ≤ 50% thân nến 1", "candle 2 body ≤ 50% of candle 1 body", "K 线 2 实体 ≤ 50% K 线 1 实体"],
 ["thân nến 2 ≥ 3 lần râu nến 1", "candle 2 body ≥ 3 × candle 1 wick", "K 线 2 实体 ≥ 3 倍 K 线 1 影线"],
 ["chốt 2R", "take profit 2R", "止盈 2R"],
 ["giữ tối đa 3 nến", "hold at most 3 candles", "最多持有 3 根 K 线"],
@@ -5275,7 +5275,10 @@ const TR=[
 ["Có mẫu quét râu nhưng thân nến 2 chưa đủ lớn → bỏ qua.", "Wick sweep found, but candle 2's body is too small → skipped.", "出现扫影线，但 K 线 2 实体不够大 → 跳过。"],
 ["Có mẫu phá vỡ nhưng thân nến 2 chưa đủ lớn → bỏ qua.", "Breakout found, but candle 2's body is too small → skipped.", "出现突破，但 K 线 2 实体不够大 → 跳过。"],
 ["Thân nến 2 bằng 0,18 lần râu nến 1, cần ≥ 2.", "Candle 2 body is 0.18 × candle 1 wick, needs ≥ 2.", "K 线 2 实体为 0.18 倍 K 线 1 影线，需要 ≥ 2。"],
-["Thân nến 2 bằng 33% thân nến 1, cần ≥ 50%.", "Candle 2 body is 33% of candle 1 body, needs ≥ 50%.", "K 线 2 实体为 33% K 线 1 实体，需要 ≥ 50%。"],
+["Thân nến 2 bằng 92% thân nến 1, cần ≤ 50%.", "Candle 2 body is 92% of candle 1 body, needs ≤ 50%.", "K 线 2 实体为 92% K 线 1 实体，需要 ≤ 50%。"],
+["Có mẫu quét râu nhưng thân nến 2 quá lớn → bỏ qua.", "Wick sweep found, but candle 2's body is too large → skipped.", "出现扫影线，但 K 线 2 实体过大 → 跳过。"],
+["Có mẫu phá vỡ nhưng thân nến 2 quá lớn → bỏ qua.", "Breakout found, but candle 2's body is too large → skipped.", "出现突破，但 K 线 2 实体过大 → 跳过。"],
+["Bị loại vì thân nến 2 lớn", "Rejected: candle 2 body too large", "因 K 线 2 实体过大被排除"],
 ["Tín hiệu bị lọc → bỏ qua.", "Signal filtered → skipped.", "信号被过滤 → 跳过。"],
 ["Với thông số này, 14 nến minh hoạ không có lệnh nào.", "With these settings, the 14 sample candles produce no trade.", "按此参数，14 根示例 K 线没有任何交易。"],
 ["Các mẫu gặp được đều bị bỏ qua (xem các bước trên).", "Every pattern found was skipped (see the steps above).", "出现的形态都被跳过（见上面的步骤）。"],
