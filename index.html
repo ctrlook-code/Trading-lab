@@ -2918,7 +2918,17 @@ function pp6Cash(D,B,T,p,risk,gAt,wG=0,cx={}){const m=METHODS.donch,S={},P={},ix
   size=(st,o,nq)=>{st.not-=(o.q-nq)*o.e;o.R*=nq/o.q;o.q=nq};
  for(const t of T){const g=gAt(t);
   for(const s of D){const A=B[s],i=ix[s];if(i>=A.length||A[i].t!==t)continue;ix[s]++;const st=S[s],b=A[i];st.cb=i+1;
-   for(const v of PTS(b))if(Math.abs(v-st.x)>1e-12){const k0=new Set(st.open.keys());st.feed(v);
+   for(const v of PTS(b))if(Math.abs(v-st.x)>1e-12){const O0=new Map(st.open),k0=new Set(O0.keys()),x0=st.x,nl=(st.log||[]).length;let E=eq(g),c=cash();st.trace=[];st.feed(v);
+    /* Lệnh vào rồi ra trong cùng một điểm giá (giá đi một mạch qua giá vào rồi tới cắt lỗ/chốt lời; hay gặp: chốt lời xong vào lại ngay rồi cắt lỗ):
+       PP6 đã tính lãi/lỗ theo khối lượng của nó, ở đây tính lại theo khối lượng Spot như lệnh khác. Đi theo thứ tự nhật ký sự kiện (trace, chỉ đọc, không đổi logic PP6):
+       lệnh cũ đóng thì trả tiền mặt và tài sản về, lệnh mới tính khối lượng theo tổng tài sản và tiền mặt lúc đó */
+    const N=new Map(),cf=CF[s];
+    for(const e of st.trace){const o=O0.get(e.id);
+     if(e.k=='out'&&o){const pl=o.q*((e.y-o.e)*o.d-o.e*cf);c+=o.q*o.e*(1+cf)+pl;E+=o.q*(e.y-x0)*o.d}
+     else if(e.k=='in'&&!st.open.has(e.id)){const r=(e.e-e.sl)*e.d,w=E>0&&r>0?Math.min(E*rk/r,E/e.e):0,q1=Math.max(0,Math.min(w,c/(e.e*(1+cf))));
+      if(!q1){if(dl[s]!==i-1&&dl[s]!==i)drop++;dl[s]=i}else if(q1<w)cut++;N.set(e.id,{q:q1,e:e.e,d:e.d});c-=q1*e.e*(1+cf);E-=q1*e.e*cf}
+     else if(e.k=='out'&&N.has(e.id)){const z=N.get(e.id),pl=z.q*((e.y-z.e)*z.d-z.e*cf),L=st.log.slice(nl).find(u=>u.pl!=null&&u.n.startsWith('#'+e.id+' '));
+      c+=z.q*z.e*(1+cf)+pl;E+=z.q*(e.y-z.e)*z.d;if(L)st.real+=pl-L.pl}}
     for(const [k,o] of [...st.open])if(!k0.has(k)){const E=eq(g,o),no=()=>{st.open.delete(k);st.not-=o.q*o.e;if(dl[s]!==i-1&&dl[s]!==i)drop++;dl[s]=i};
      if(!(E>0)){no();continue}const q1=Math.min(o.q*E*rk/o.R,E/o.e);size(st,o,q1);const c=cash();if(c>=0)continue;const nq=o.q+c/(o.e*(1+CF[s]));
      if(nq<q1*0.01)no();else{size(st,o,nq);cut++}}}
@@ -3943,7 +3953,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.30';
+const APP_VER='2026-12-03.31';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
