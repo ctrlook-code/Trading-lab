@@ -58,6 +58,7 @@ ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .mcard b{display:block}.mcard small{color:var(--ac);font-size:11.5px}
 .mcard p{margin:4px 0 0;font-size:12.5px;color:var(--mu)}
 .mcard.add{border-style:dashed;cursor:default;opacity:.6}
+.h2r{display:flex;align-items:baseline;gap:8px}.lnk{margin-left:auto;background:none;border:0;padding:2px 0;color:var(--ac);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap}
 .mdesc small{color:var(--ac);font-size:11.5px}.mdesc p{margin:4px 0 8px;font-size:13px}
 #lad{position:relative;max-height:340px;overflow-y:auto;border:1px solid var(--bd);border-radius:8px}
 .lr{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--bd);font-size:13px}
@@ -655,7 +656,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div id="tabLab">
 <div id="labSetup">
 <section class="card">
-<h2>Phương pháp</h2>
+<h2 class="h2r">Phương pháp<button type="button" class="lnk" id="toNotes">Xem cách hoạt động ↓</button></h2>
 <select id="method" aria-label="Phương pháp"></select><p class="wn" id="minfo" hidden style="margin:10px 0 0"></p>
 <div class="grid" id="params" style="margin-top:10px"></div>
 <select id="mode" hidden aria-hidden="true"><option value="auto">Tự động</option><option value="man">Bấm tay</option></select>
@@ -1354,6 +1355,7 @@ function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs
  $('h_k4').innerHTML=K.filter(Boolean).map(m=>`<div><span class="lbl">${m[0]}</span><b class="${/^Sụt giảm/.test(m[0])&&S.dd>0?'neg':m[2]}">${/^Sụt giảm/.test(m[0])&&S.dd>0?'−':''}${m[1]}</b></div>`).join('');
  $('d_ladN').textContent=S.open.size?S.open.size+' lệnh':'';$('d_logN').textContent=(S.log||[]).length?fmt(S.log.length,0)+' dòng':'';
  spark($('h_sp'),S.eq)}
+$('toNotes').onclick=()=>{const d=$('d_notes');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
 /* Dưới ô chọn phương pháp chỉ hiện cảnh báo (nếu có); nhãn và mô tả nằm ở đầu mục “Cách hoạt động” cuối tab */
 function renderM(){const m=METHODS[$('method').value];renderNotes();
  $('notesM').innerHTML='<small>'+m.tag+'</small><p>'+m.desc+'</p>';$('minfo').hidden=!m.warn;$('minfo').textContent=m.warn?'⚠ '+m.warn:''}
@@ -3389,7 +3391,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.8';
+const APP_VER='2026-12-03.9';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -3422,6 +3424,7 @@ addEventListener('pageshow',e=>{if(e.persisted)check()});
 (()=>{
 const TR=[
 ["Lab mô phỏng","Simulation Lab","模拟 Lab"],
+["Xem cách hoạt động ↓","How it works ↓","查看运作方式 ↓"],
 ["Gộp lệnh","Merge","合并"],
 ["Lọc","Screen","筛选"],
 ["Giá","Prices","行情"],
