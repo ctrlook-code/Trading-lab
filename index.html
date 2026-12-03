@@ -1129,8 +1129,8 @@ METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 3 nến · quét đỉn
  {k:'risk',l:'Rủi ro mỗi lệnh (% số dư)',v:2},
  {k:'max',l:'Tối đa lệnh mở (0 = không giới hạn)',v:0},
  {k:'cost',l:'Chi phí mỗi lệnh (% giá vào)',v:0}]};
-METHODS.crt.warn='Chạy thử nhiều cách trên 12 sản phẩm: chưa có lợi thế sau phí 0,1%. Chỉ để nghiên cứu.';METHODS.crt.warnS='chưa có lợi thế';
-METHODS.crt.notes=['⚠ Chưa có lợi thế sau phí: mọi cách thử (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ khi tính phí 0,1%. Chỉ để nghiên cứu.','Nến vùng mặc định H4 gộp từ dữ liệu H1 theo giờ UTC (dữ liệu đã từ H4 trở lên thì dùng chính nến dữ liệu); nên tải 2000–6000 nến H1 cho đủ EMA 200.','Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy, đóng ra ngoài vùng, giá mở nến 3 đã qua cắt lỗ, hoặc lời/lỗ tại giá vào dưới mức tối thiểu.','Thoát theo thời gian = 1: đóng lệnh ở cuối nến 3 nếu chưa chạm cắt lỗ hay chốt lời. Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.','Chưa có: xác nhận ở khung nhỏ, mẫu 2 nến, lọc theo giờ trong ngày.'];
+METHODS.crt.warn='Chưa có lợi thế: chạy thử trên 12 sản phẩm, mọi cách (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ sau phí 0,1%. Chỉ để nghiên cứu.';METHODS.crt.warnS='chưa có lợi thế';
+METHODS.crt.notes=['Nến vùng mặc định H4 gộp từ dữ liệu H1 theo giờ UTC (dữ liệu đã từ H4 trở lên thì dùng chính nến dữ liệu); nên tải 2000–6000 nến H1 cho đủ EMA 200.','Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy, đóng ra ngoài vùng, giá mở nến 3 đã qua cắt lỗ, hoặc lời/lỗ tại giá vào dưới mức tối thiểu.','Thoát theo thời gian = 1: đóng lệnh ở cuối nến 3 nếu chưa chạm cắt lỗ hay chốt lời. Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.','Chưa có: xác nhận ở khung nhỏ, mẫu 2 nến, lọc theo giờ trong ngày.'];
 const NO=k=>Object.keys(METHODS).indexOf(k)+1;
 /* ===== Khai báo cho bộ tối ưu thông số (tab Lọc & tối ưu, chế độ Tối ưu) =====
    opt: thông số được dò và các giá trị thử (grid), điều kiện hợp lệ (ok), thông số cố định khi chạy thử (fix),
@@ -3391,7 +3391,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.10';
+const APP_VER='2026-12-03.11';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -3869,14 +3869,13 @@ const TR=[
 ["Dùng chính nến dữ liệu","Use the data candles themselves","直接使用数据 K 线"],
 ["Thoát sau số nến vùng (0 = tắt)","Exit after N range candles (0 = off)","N 根区间 K 线后离场（0 = 关闭）"],
 ["Cách hoạt động · PP7: Candle Range Theory","How it works · PP7: Candle Range Theory","运作方式 · PP7: Candle Range Theory"],
-["⚠ Chưa có lợi thế sau phí: mọi cách thử (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ khi tính phí 0,1%. Chỉ để nghiên cứu.","⚠ No edge after fees: every variant tried (default, FVG entry, optimized set) breaks even or loses with a 0.1% fee. Research only.","⚠ 扣费后没有优势：所有尝试（默认、FVG 入场、优化参数组）在 0.1% 手续费下都持平或亏损。仅供研究。"],
 ["Nến vùng mặc định H4 gộp từ dữ liệu H1 theo giờ UTC (dữ liệu đã từ H4 trở lên thì dùng chính nến dữ liệu); nên tải 2000–6000 nến H1 cho đủ EMA 200.","Range candles default to H4 built from H1 data by UTC hour (data already H4 or higher uses the data candles themselves); load 2000–6000 H1 candles for enough EMA 200.","区间 K 线默认为由 H1 数据按 UTC 小时合成的 H4（数据已是 H4 或更大周期则直接使用数据 K 线）；建议加载 2000–6000 根 H1 K 线以满足 EMA 200。"],
 ["Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy, đóng ra ngoài vùng, giá mở nến 3 đã qua cắt lỗ, hoặc lời/lỗ tại giá vào dưới mức tối thiểu.","Skipped when candle 2 sweeps both high and low, closes outside the range, candle 3 opens past the stop, or reward/risk at entry is below the minimum.","K 线2同时扫高低点、收盘在区间外、K 线3开盘已越过止损，或入场盈亏比低于最小值时跳过。"],
 ["Thoát theo thời gian = 1: đóng lệnh ở cuối nến 3 nếu chưa chạm cắt lỗ hay chốt lời. Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.","Time exit = 1: close at the end of candle 3 if neither stop nor target was hit. The sell side needs short selling; for spot only choose “Buy only”.","时间离场 = 1：若未触及止损或止盈，在 K 线3结束时平仓。卖出方向需要做空；只做 spot 请选“仅买入”。"],
 ["Chưa có: xác nhận ở khung nhỏ, mẫu 2 nến, lọc theo giờ trong ngày.","Not yet: lower-timeframe confirmation, 2-candle pattern, time-of-day filter.","尚未包含：小周期确认、2根 K 线形态、按时段过滤。"],
 ["Mẫu 3 nến · quét đỉnh/đáy rồi quay lại vùng · cần dữ liệu nến","3-candle pattern · sweep high/low then back into the range · needs candle data","3根 K 线形态 · 扫高/低点后回到区间 · 需要 K 线数据"],
 ["Nến 1 tăng, nến 2 quét qua đỉnh nến 1 rồi đóng lại trong vùng → bán ở giá mở nến 3 (ngược lại: nến 1 giảm, quét đáy → mua). Cắt lỗ ở râu nến 2, chốt lời ở đầu kia nến 1. Lọc: thân nến 1 ≥ 0,25 ATR, theo xu hướng EMA 200.","Candle 1 up, candle 2 sweeps above candle 1's high then closes back inside the range → sell at candle 3's open (mirror: candle 1 down, sweeps the low → buy). Stop at candle 2's wick, target at the other end of candle 1. Filters: candle 1 body ≥ 0.25 ATR, with the EMA 200 trend.","K 线1上涨，K 线2扫过 K 线1高点后收回区间内 → 在 K 线3开盘卖出（反之：K 线1下跌、扫低点 → 买入）。止损在 K 线2影线，止盈在 K 线1另一端。过滤：K 线1实体 ≥ 0.25 ATR，顺 EMA 200 趋势。"],
-["⚠ Chạy thử nhiều cách trên 12 sản phẩm: chưa có lợi thế sau phí 0,1%. Chỉ để nghiên cứu.","⚠ Backtested many ways on 12 assets: no edge after a 0.1% fee. Research only.","⚠ 在 12 个品种上多种方式回测：扣 0.1% 手续费后没有优势。仅供研究。"],
+["⚠ Chưa có lợi thế: chạy thử trên 12 sản phẩm, mọi cách (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ sau phí 0,1%. Chỉ để nghiên cứu.","⚠ No edge: backtested on 12 assets, every variant (default, FVG entry, optimized set) breaks even or loses after the 0.1% fee. For research only.","⚠ 暂无优势：在 12 个品种上回测，所有方式（默认、FVG 入场、优化参数组）扣除 0.1% 手续费后都持平或亏损。仅供研究。"],
 ["Candle Range Theory · vùng H4 · vào nến 3 · chốt đầu kia · lời/lỗ ≥ 1 · EMA200 · rủi ro 2%","Candle Range Theory · range H4 · enter candle 3 · target other end · R/R ≥ 1 · EMA200 · risk 2%","Candle Range Theory · 区间 H4 · K 线3入场 · 止盈另一端 · 盈亏比 ≥ 1 · EMA200 · 风险 2%"],
 ["Đang tải dữ liệu…","Loading data…","正在加载数据…"],
 ["Đang tải BTCUSDT khung H1…","Loading BTCUSDT H1…","正在加载 BTCUSDT H1…"],
@@ -4461,7 +4460,7 @@ const TR=[
 ["chốt 50%","take profit at 50%","50% 处止盈"],
 ["chốt đầu kia","take profit at the far end","另一端止盈"],
 ["lời/lỗ ≥ {}","reward/risk ≥ {}","盈亏比 ≥ {}"],
-["Chạy thử nhiều cách trên 12 sản phẩm: chưa có lợi thế sau phí 0,1%. Chỉ để nghiên cứu.","Backtested many ways on 12 assets: no edge after the 0.1% fee. For research only.","在 12 个品种上多种方式回测：扣除 0.1% 手续费后暂无优势。仅供研究。"],
+["Chưa có lợi thế: chạy thử trên 12 sản phẩm, mọi cách (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ sau phí 0,1%. Chỉ để nghiên cứu.","No edge: backtested on 12 assets, every variant (default, FVG entry, optimized set) breaks even or loses after the 0.1% fee. For research only.","暂无优势：在 12 个品种上回测，所有方式（默认、FVG 入场、优化参数组）扣除 0.1% 手续费后都持平或亏损。仅供研究。"],
 ["chưa có lợi thế","no edge yet","暂无优势"],
 ["{}% vốn","{}% of capital","{}% 资金"],
 ["Tối đa mỗi chiều","Max per side","每方向最多"],
