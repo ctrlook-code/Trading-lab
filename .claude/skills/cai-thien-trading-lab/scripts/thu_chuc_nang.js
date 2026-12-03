@@ -3,7 +3,7 @@
 //     trên nhiều đường giá ngẫu nhiên: hai bản viết riêng phải ra cùng lệnh mở, lãi đã chốt, số lần cắt/bán, tiền mặt.
 //  2. Gộp lệnh qua giao diện: tạo sổ (trống giá = giá hiện tại), tính lệnh, xác nhận khớp, lãi theo sàn/sổ ảo,
 //     bấm mắc trong bảng, hoàn tác, đối chiếu số lượng sàn; sổ PP5 mới báo mua phần ban đầu.
-//  3. Robot: thêm nhắc Mức giá, Mắc lưới, Theo sổ, PP6 qua form; bật robot; đẩy giá giả qua WebSocket rồi xem
+//  3. Robot: thêm nhắc Mức giá, Mắc lưới, Theo sổ, PP6 qua form (mã không có trên Binance, mã đã ngừng giao dịch thì từ chối); bật robot; đẩy giá giả qua WebSocket rồi xem
 //     nhắc đúng lúc, đúng số (khối lượng PP6 tính lại độc lập), Telegram nhận tin, nhật ký lệnh PP6, nút “Mở sổ & tính lệnh”.
 //  4. Robot khi gián đoạn (đồng hồ giả của Playwright để tua thời gian): ẩn rồi mở lại app → nhắc bù giá đã chạm lúc ẩn, không nhắc trùng;
 //     mất WebSocket vài phút rồi tự kết nối lại → nhắc bù phần giá bị lỡ (lúc mất mạng báo vàng “tự kết nối lại”, chưa từng có giá thì báo đỏ
@@ -19,7 +19,7 @@ const vn=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.').replace('−
 const gan=(a,b,e=1e-6)=>Math.abs(a-b)<=e*Math.max(1,Math.abs(b));
 
 /* Giá giả lập của từng mã (đổi khi đẩy giá, để lần tải lại nến 1 phút không kéo giá về chỗ cũ) */
-const PX={BTCUSDT:100,ETHUSDT:2000,SOLUSDT:100},TG=[],SPIKE={};let TGFAIL=false,NETDOWN=false;/* NETDOWN: mạng đứt thật, cả tải giá Binance cũng lỗi */
+const PX={BTCUSDT:100,ETHUSDT:2000,SOLUSDT:100,OLDUSDT:50},OLD={OLDUSDT:400*864e5}/* mã đã ngừng giao dịch: Binance vẫn trả giá và nến cũ */,TG=[],SPIKE={};let TGFAIL=false,NETDOWN=false;/* NETDOWN: mạng đứt thật, cả tải giá Binance cũng lỗi */
 const INT={'1m':6e4,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
 async function binance(r){const u=new URL(r.request().url()),q=u.searchParams,s=q.get('symbol'),J=o=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(o)});
  if(s&&!(s in PX))return r.fulfill({status:400,contentType:'application/json',body:'{"code":-1121,"msg":"Invalid symbol."}'});
@@ -29,7 +29,8 @@ async function binance(r){const u=new URL(r.request().url()),q=u.searchParams,s=
   if(ms==6e4){const now=Math.floor(NOW()/6e4)*6e4,st=+q.get('startTime'),p=String(PX[s]),B=[],z=SPIKE[s];
    for(let t=st?Math.ceil(st/6e4)*6e4:now-6e4;t<=now&&B.length<1000;t+=6e4){const x=z&&z.t==t;B.push([t,p,String(x&&z.h||PX[s]),String(x&&z.l||PX[s]),p,'1',t+6e4-1])}return J(B)}
   /* Nến đã đóng đi ngang: đỉnh 105, đáy 95, mở = đóng = 100 → kênh 95–105, ATR 20 = 10 */
-  const op=(+q.get('endTime')||Date.now())+1,n=Math.min(+q.get('limit')||500,1000),B=[];
+  /* Theo đồng hồ của trang (đã tua) như nến 1 phút, không thì nến mới nhất trông như mã đã ngừng giao dịch */
+  const op=(+q.get('endTime')||NOW()-(OLD[s]||0))+1,n=Math.min(+q.get('limit')||500,1000),B=[];
   for(let i=n;i>=1;i--){const t=Math.floor(op/ms)*ms-i*ms;B.push([t,'100','105','95','100','1',t+ms-1])}return J(B)}
  return r.abort()}
 
@@ -128,6 +129,8 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  const them=async(loai,o)=>{await $(`#r_typS [data-t=${loai}]`).click();for(const [id,v] of Object.entries(o)){const e=$('#r_'+id);if(await e.evaluate(x=>x.tagName)=='SELECT')await e.selectOption(v);else await e.fill(v)}
   await $('#r_add').click();await pg.waitForFunction(()=>!document.getElementById('r_add').disabled&&document.getElementById('r_err1').textContent);return txt('#r_err1')};
  t=await them('px',{sym:'NOPEUSDT',x:'5'});ok('Mã không có trên Binance: báo không tìm thấy',/Không tìm thấy mã NOPEUSDT/.test(t),t);
+ {const nR=async()=>{await pg.waitForTimeout(400);return pg.evaluate(()=>(JSON.parse(localStorage.getItem('tl_bot')||'{}').rules||[]).length)},n0=await nR();t=await them('px',{sym:'OLDUSDT',x:'60'});const n1=await nR();
+  ok('Mã đã ngừng giao dịch (Binance vẫn trả giá cũ): không thêm nhắc, báo ngày ngừng',/OLDUSDT đã ngừng giao dịch trên Binance từ \d\d\/\d\d\/\d{4}/.test(t)&&n1==n0,t+' · số nhắc '+n0+' → '+n1)}
  t=await them('px',{sym:'BTCUSDT',x:'105',dir:'0',rp:'0'});ok('Mức giá 105 (giá 98): tự nhận chiều “lên tới”',/lên tới 105/.test(t),t);
  t=await them('grid',{sym:'ETHUSDT',a:'',st:'1'});ok('Mắc lưới trống giá = giá hiện tại 2.000',/quanh giá 2\.000/.test(t),t);
  t=await them('book',{bk:bookBTC,sym:'BTCUSDT'});ok('Theo sổ BTCUSDT · PP1',/Đã thêm/.test(t),t);

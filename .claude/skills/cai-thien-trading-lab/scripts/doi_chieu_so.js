@@ -8,6 +8,7 @@
 //   · tính chất bắt buộc của dòng Spot (tiền mặt không âm; một sản phẩm, rủi ro nhỏ thì trùng PP6 thường).
 // Phần 2 (trình duyệt, nến Binance giả lập): Danh mục chạy thật trong app → số hiện trên màn hình khớp phép tính độc lập
 //   (gộp tài khoản, phần lưới, dò rủi ro cho Robot); Tối ưu Riêng PP6 → số hiện khớp sim, “Áp vào Lab” điền đúng thông số và giả định.
+//   Mã đã ngừng giao dịch (Binance vẫn trả nến cũ): Tối ưu bỏ qua và ghi ngày ngừng, Danh mục dừng và nhắc bỏ mã.
 // Dùng: node doi_chieu_so.js /đường/dẫn/index.html   → thoát mã 1 nếu có chỗ lệch
 const fs=require('fs'),path=require('path');const {loadMethods,feedBars}=require('./methods.js');
 const HTML=path.resolve(process.argv[2]||'index.html'),SRC=fs.readFileSync(HTML,'utf8'),M=loadMethods(HTML);
@@ -148,7 +149,8 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
  const now=Date.now(),H1=36e5,N1=Math.floor(2.6*YR/H1),t1=Math.floor((now-2.6*YR)/H4)*H4;
  /* Nến H1 giả lập cho từng mã, gộp lên H4, D1 như Binance (nến đang chạy bị bỏ vì chưa đóng) */
  const H={},gop=(A,ms)=>{const R=[];for(const b of A){const t=Math.floor(b.t/ms)*ms,z=R[R.length-1];if(z&&z.t==t){z.h=Math.max(z.h,b.h);z.l=Math.min(z.l,b.l);z.c=b.c}else R.push({...b,t})}return R};
- [['BTCUSDT',7,30000],['ETHUSDT',19,2000],['SOLUSDT',31,40]].forEach(([s,sd,p])=>{const A=nen(sd,N1,p,t1,H1).map(b=>({...b,h:Math.max(b.h,b.o,b.c),l:Math.min(b.l,b.o,b.c)}));H[s]={'1h':A,'4h':gop(A,H4),'1d':gop(A,DAY),'15m':[]}});
+ /* OLDUSDT: mã đã ngừng giao dịch, nến cuối cách đây 400 ngày (Binance vẫn trả nến cũ) */
+ [['BTCUSDT',7,30000],['ETHUSDT',19,2000],['SOLUSDT',31,40],['OLDUSDT',43,5,400*DAY]].forEach(([s,sd,p,lui=0])=>{const A=nen(sd,N1,p,t1-lui,H1).map(b=>({...b,h:Math.max(b.h,b.o,b.c),l:Math.min(b.l,b.o,b.c)}));H[s]={'1h':A,'4h':gop(A,H4),'1d':gop(A,DAY),'15m':[]}});
  const route=async r=>{const u=new URL(r.request().url()),q=u.searchParams;if(u.protocol==='file:')return r.continue();
   if(!u.host.includes('binance')||u.pathname!=='/api/v3/klines'||!H[q.get('symbol')])return r.abort();
   const A=H[q.get('symbol')][q.get('interval')]||[],ms={'15m':9e5,'1h':H1,'4h':H4,'1d':DAY}[q.get('interval')],st=+q.get('startTime')||0,n=Math.min(+q.get('limit')||500,1000);
@@ -204,7 +206,7 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
    for(const i of [R.best,0,Math.floor(R.P.length/2),R.P.length-1]){const p=R.P[i],q=thuong('donch');Object.assign(q,M.donch.opt.fix,p);const{E:Eq,N}=labTK('donch',q,B),X=chiSoTK(B,Eq,N,q.capital,tS);
     for(const k of ['cI','dI','rO','dO'])if(!gan(R[k][i],Math.round(X[k]*1000)/1000,1e-9))sai.push(`bộ ${JSON.stringify(p)} ${k}: lưu ${R[k][i]} ≠ Lab ${X[k].toFixed(3)}`)}
    /* Số hiện trên thẻ kết quả của bộ đề xuất */
-   const txt=await pg.$eval('#o_resC',e=>e.innerText),pc=v=>(v>0?'+':'')+(Math.round(v*100)+'').replace('-','−')+'%';
+   const txt=await pg.$eval('#o_resC',e=>e.innerText),pc=v=>{const r=Math.round(v*100);return(r>0?'+':'')+(r+'').replace('-','−')+'%'};
    for(const k of ['cI','rO'])if(!txt.replace(/-/g,'−').includes(pc(R[k][R.best]).replace(/-/g,'−')))sai.push(`thẻ kết quả không có ${k} = ${pc(R[k][R.best])}`)}
   ok(`Tối ưu Riêng ETHUSDT H4: lãi/năm, sụt giảm (trong mẫu, 12 tháng cuối) đã lưu và hiện khớp Lab chạy lại${kind=='one'?'':' (chưa chọn được cách Riêng: '+kind+')'}`,!err&&!sai.length&&kind=='one',err||sai.slice(0,4).join(' | '));
   if(R){await pg.click('#o_lab');await pg.waitForTimeout(400);
@@ -213,5 +215,20 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
    if(v.m!=='donch')sai2.push('phương pháp '+v.m);if(v.sym!=='ETHUSDT'||v.tf!=='4h')sai2.push('dữ liệu '+v.sym+' '+v.tf);
    ok('“Áp vào Lab” điền đúng bộ thông số, giả định khi tối ưu (chỉ mua, lệnh chờ, rủi ro, chi phí) và sản phẩm · khung',!sai2.length,sai2.join(' | '))}
   ok('Tối ưu không lỗi JS',!E.length,E.join(' | '));await pg.close()}
+
+ console.log('— Mã đã ngừng giao dịch ở Tối ưu và Danh mục');
+ {const [pg,E]=await mo(),A=H.OLDUSDT['4h'],d=new Date(A[A.length-1].t),q=v=>String(v).padStart(2,'0'),ng=q(d.getDate())+'/'+q(d.getMonth()+1)+'/'+d.getFullYear();
+  await pg.click('#tbLoc');await pg.click('#f_seg [data-m=opt]');
+  await pg.evaluate(()=>{const S=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change'));e.dispatchEvent(new Event('input'))};
+   S('o_m','donch');const k=document.querySelector('#o_kind [data-k=one],[data-kind=one]');if(k)k.click();S('o_sym','OLDUSDT');S('o_tf','4h')});
+  await pg.click('#o_run');await pg.waitForFunction(()=>document.getElementById('o_err').textContent||/Xong/.test(document.getElementById('o_stat').textContent),null,{timeout:60000});
+  const oe=await pg.$eval('#o_err',e=>e.textContent);
+  ok('Tối ưu Riêng OLDUSDT H4: không tối ưu trên nến cũ, ghi “Bỏ qua: OLDUSDT H4 (ngừng giao dịch từ '+ng+')”',oe.includes(`Bỏ qua: OLDUSDT H4 (ngừng giao dịch từ ${ng})`),oe||'không báo lỗi');
+  await pg.click('#f_seg [data-m=dm]');
+  await pg.evaluate(S=>{for(const [k,v] of Object.entries(S)){const e=document.getElementById('m_'+k);e.value=v;e.dispatchEvent(new Event('change'))}},{d:'BTCUSDT, OLDUSDT',g:'SOLUSDT',gm:'buyrb'});
+  await pg.click('#m_run');await pg.waitForFunction(()=>document.getElementById('m_err').textContent||!document.getElementById('m_res').hidden,null,{timeout:120000});
+  const me=await pg.$eval('#m_err',e=>e.textContent);
+  ok('Danh mục có OLDUSDT: dừng và nhắc bỏ mã đã ngừng giao dịch từ '+ng,me.includes(`OLDUSDT đã ngừng giao dịch từ ${ng}. Hãy bỏ khỏi danh sách.`),me||'không báo lỗi');
+  ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
  await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});

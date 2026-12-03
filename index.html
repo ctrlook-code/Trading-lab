@@ -782,6 +782,10 @@ async function bnGet(path){let e;for(const b of BN_REST){try{const r=await fetch
   if(!r.ok){const t=await r.text().catch(()=>'');let m='';try{m=JSON.parse(t).msg||''}catch(x){}
    const x=Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':m?' – '+m:''));x.code=r.status;throw x}
   return await r.json()}catch(x){e=x;if(x.code==400)break}}throw e}
+/* Mã đã ngừng giao dịch (Binance vẫn trả nến cũ, ví dụ XMRUSDT tới 02/2024): nến mới nhất (giờ mở t, khung tf) cũ hơn 2 nến
+   so với bây giờ thì trả ngày của nến đó (dd/mm/yyyy), không thì '' */
+const BN_MS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'2h':72e5,'4h':144e5,'6h':216e5,'8h':288e5,'12h':432e5,'1d':864e5,'3d':2592e5,'1w':6048e5,'1M':27e8};
+function bnStop(t,tf){const ms=BN_MS[tf];if(!ms||!(t+2*ms<Date.now()))return'';const d=new Date(t),q=v=>String(v).padStart(2,'0');return q(d.getDate())+'/'+q(d.getMonth()+1)+'/'+d.getFullYear()}
 /* Sản phẩm và khung nến của tab Giá trực tuyến, dùng chung cho mục tải dữ liệu của Lab */
 /* Mỗi sản phẩm: [mã Binance, tên, lĩnh vực]; lĩnh vực: [mã, tên đầy đủ, tên ngắn trên bản đồ tương quan] */
 const LIVE_GR=[['top','Vốn hóa lớn','Vốn hóa lớn'],['l1','Nền tảng (lớp 1)','Lớp 1'],['defi','Tài chính phi tập trung (DeFi)','DeFi'],['ai','Trí tuệ nhân tạo (AI)','AI'],['meme','Meme','Meme'],['gold','Token vàng','Vàng']];
@@ -1895,7 +1899,7 @@ function msg(t){const s=$('stat');s.hidden=!t;s.textContent=t||''}
 const keyB=()=>[B.sym,B.tf,B.rg,B.rg=='d'?B.from+'~'+B.to:Math.max(10,Math.min(CAP,Math.round(B.n)||500))].join('|');
 window.tlLabKey=()=>{readB();return keyB()};window.tlLabLoad=()=>load();
 async function load(){readB();const g=++gen;$('err').textContent='';
- const sym=B.sym,tf=B.tf,base=`/api/v3/klines?symbol=${sym}&interval=${tf}`;let out=[],cut=false;
+ const sym=B.sym,tf=B.tf,base=`/api/v3/klines?symbol=${sym}&interval=${tf}`;let out=[],cut=false,stop2='';
  try{
   if(B.rg=='d'){
    const f=new Date(B.from+'T00:00').getTime(),t=Math.min(Date.now(),new Date(B.to+'T00:00').getTime()+DAY-1);
@@ -1913,7 +1917,8 @@ async function load(){readB();const g=++gen;$('err').textContent='';
     if(!k.length)break;out=kl(k).concat(out);end=k[0][0]-1;msg('Đang tải '+sym+' khung '+TFN(tf)+'… '+out.length+'/'+n+' nến');
     if(k.length<lim)break}}
   out=out.filter(b=>b.o>0&&b.h>0&&b.l>0&&b.c>0);
-  if(out.length<2)throw Error('Binance không có đủ nến cho sản phẩm và khoảng thời gian này.')}
+  if(out.length<2)throw Error('Binance không có đủ nến cho sản phẩm và khoảng thời gian này.');
+  if(B.rg!='d'){const d=bnStop(out[out.length-1].t,tf);if(d)stop2=d}}
  catch(e){if(g!==gen)return false;$('load').disabled=false;msg('');window.tlLoadedKey=null;
   $('err').textContent='Không tải được dữ liệu. '+(e instanceof TypeError?'Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng. ':'')+'Chi tiết: '+e.message;return false}
  $('load').disabled=false;
@@ -1922,9 +1927,9 @@ async function load(){readB();const g=++gen;$('err').textContent='';
  D('mode').value='auto';D('mode').onchange();if(window.tlSetSrc&&D('src_bn').hidden)tlSetSrc('bn');
  const a=out[0].o,z=out[out.length-1],c=dp(a);let hi=-Infinity,lo=Infinity;for(const b of out){if(b.h>hi)hi=b.h;if(b.l<lo)lo=b.l}
  const ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
- msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+(ch>0?'+':'')+fmt(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+'\nNến cuối có thể chưa đóng (đang chạy).');
+ msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+(ch>0?'+':'')+fmt(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+(stop2?'\n'+sym+' đã ngừng giao dịch từ '+stop2+': chỉ có nến tới ngày đó.':'\nNến cuối có thể chưa đóng (đang chạy).'));
  $('stat').style.whiteSpace='pre-line';
- reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf);if(window.tlLabSum)tlLabSum();window.tlLoadedKey=keyB();window.tlSrcFrom='lab';return true}
+ reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf)+(stop2?' · ngừng giao dịch từ '+stop2:'');if(window.tlLabSum)tlLabSum();window.tlLoadedKey=keyB();window.tlSrcFrom='lab';return true}
 $('tf').innerHTML=LIVE_TF.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
 opts();$('tf').value=B.tf;if(!$('tf').value)$('tf').value='1h';$('rg').value=B.rg=='d'?'d':'n';$('n').value=B.n||500;$('from').value=B.from;$('to').value=B.to;rg();
 $('rg').onchange=()=>{rg();readB()};
@@ -2245,6 +2250,8 @@ async function start(){readF();const g=++run;$('err').textContent='';
  const work=async()=>{while(i<L.length&&g===run){const it=L[i++];
   try{const k=await getJ(`/api/v3/klines?symbol=${it.sym}&interval=${meta.tf}&limit=${n}`);if(g!==run)return;
    const B=kl(k);
+   /* Mã đã ngừng giao dịch: không xếp hạng theo nến cũ */
+   const d0=B.length?bnStop(B[B.length-1].t,meta.tf):'';if(d0)throw Error('ngừng giao dịch từ '+d0);
    if(B.length<30)throw Error('chỉ có '+B.length+' nến');
    if(it.vol==null){try{const t=await getJ('/api/v3/ticker/24hr?type=MINI&symbol='+it.sym);it.vol=+t.quoteVolume}catch(e){}}
    if(g!==run)return;const r={sym:it.sym,vol:it.vol,B};calc(r,step);R.push(r)}
@@ -2284,7 +2291,7 @@ function render(){const C=$('resC');if(!R.length){C.hidden=true;$('detC').hidden
    `<div class="bar"><i class="${rc<0?'neg':'pos'}" style="width:${rc==null?0:Math.min(100,Math.abs(rc)/mx*100)}%"></i></div>`+
    `<div class="mt"><span>${note(r)}</span>${hv(r)}<span>Giá ${pct(s.chg)}</span><span>Chạm mắc ${fmt(s.tc,2)}/nến</span><span>Biến động ${fmt(s.vo,2)}%</span><span>Sụt giảm ${fmt(s.dd,1)}%</span>${r.vol!=null&&isFinite(r.vol)?'<span>GD 24h '+fmt(r.vol/1e6,1)+' tr</span>':''}</div></div>`}).join('')
   :'<p class="st">Không có sản phẩm nào đạt bộ lọc. Hãy nới bộ lọc hoặc bật “Hiện cả sản phẩm không đạt bộ lọc”.</p>';
- $('fail').textContent=meta&&meta.fail.length?'Không tải được: '+meta.fail.join(', '):'';
+ $('fail').textContent=meta&&meta.fail.length?'Không tải được: '+meta.fail.join(' · '):'';
  detail();anRender()}
 function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=true;return}C.hidden=false;const s=r.s,B=r.B,dc=s.a>=1000?2:s.a>=10?3:s.a>=1?4:6;
  $('detT').textContent='Chi tiết · '+r.sym;
@@ -2605,9 +2612,10 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
    let B;try{B=await candles(sym,tf,g,n=>msg(lb+' '+n+' nến'))}catch(e){if(e===STOP)throw e;
     if(e instanceof TypeError)throw Error('Không tải được dữ liệu. '+NET);skip.push(sym+' '+TFN[tf]+' (lỗi tải: '+e.message+')');continue}
    /* Cần ít nhất 1 năm trong mẫu và đủ 12 tháng kiểm tra */
+   const d0=B.length?bnStop(B[B.length-1].t,tf):'';if(d0){skip.push(sym+' '+TFN[tf]+' (ngừng giao dịch từ '+d0+')');continue}
    if(!B.length||B[0].t>tS-YR||B[B.length-1].t<tS+TEST*0.9){skip.push(sym+' '+TFN[tf]+' (chưa đủ 2 năm dữ liệu)');continue}
    C.push({sym,tf,B});MEM[sym+'|'+tf]=B}
-  if(!C.length)throw Error('Không có sản phẩm nào đủ dữ liệu (cần ít nhất 2 năm).'+(skip.length?' Bỏ qua: '+skip.join('; ')+'.':''));
+  if(!C.length)throw Error('Không có sản phẩm nào đủ dữ liệu (cần ít nhất 2 năm).'+(skip.length?' Bỏ qua: '+skip.join(' · ')+'.':''));
   /* 2) Chạy thử mọi bộ thông số trên mọi ô */
   const{ks,L}=grid(k),N=L.length,X=L.map(()=>[]),o=m.opt,sk=o.scale;
   /* Các bộ chỉ khác nhau ở thông số vốn được chạy chung một lần */
@@ -2633,7 +2641,7 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
    const c2=cand.filter(i=>top.has(pkey(ks,L[i])));if(c2.length){cand=c2;R.ctl=ch.key}}
   R.cand=cand;R.best=cand.reduce((b,i)=>sm[i]>sm[b]?i:b,cand[0]);R.sel=R.best;
   R.key=keyOf(k,R);RES[R.key]=R;keepR();U.cur=R.key;keepU();LK={};
-  msg(`Xong: ${N} bộ thông số × ${C.length} ô trong ${R.sec<60?R.sec+' giây':Math.round(R.sec/60)+' phút'}.`+(skip.length?' Bỏ qua: '+skip.join('; ')+'.':''));
+  msg(`Xong: ${N} bộ thông số × ${C.length} ô trong ${R.sec<60?R.sec+' giây':Math.round(R.sec/60)+' phút'}.`+(skip.length?' Bỏ qua: '+skip.join(' · ')+'.':''));
   savedOpts();show();$('resC').scrollIntoView({behavior:'smooth',block:'start'});
   const done=$('stat').textContent;try{const z=await sensRun(R,R.best,g);msg(done+(z?` Độ nhạy với đường đi trong nến: ${SL[z.lvl]}.`:''));show()}catch(e){if(e===STOP)throw e;msg(done+' Không kiểm tra được độ nhạy: '+e.message)}}
  catch(e){if(e===STOP){msg('Đã dừng.');}else{msg('');$('err').textContent=(e instanceof TypeError?'Không tải được dữ liệu. '+NET:e.message)}}
@@ -2912,6 +2920,7 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
   const all=[...new Set([...D,...(w>0?G:[])])],B={};let j=0;
   for(const s of all){j++;const lb=`Đang tải ${s} H4 (${j}/${all.length})…`;msg(lb);
    try{B[s]=await candles(s,g,n=>msg(lb+' '+n+' nến'))}catch(e){if(e===STOP)throw e;if(e instanceof TypeError)throw Error(NET);throw Error('Không tải được '+s+': '+e.message)}
+   const d0=B[s].length?bnStop(B[s][B[s].length-1].t,'4h'):'';if(d0)throw Error(s+' đã ngừng giao dịch từ '+d0+'. Hãy bỏ khỏi danh sách.');
    if(B[s].length<500)throw Error(s+' có quá ít dữ liệu (cần ít nhất khoảng 3 tháng).')}
   msg('Đang chạy thử…');await new Promise(r=>setTimeout(r,0));
   const RD={},RG={};for(const s of D)RD[s]=pp6(B[s],set.p,risk);if(w>0)for(const s of G)RG[s]=grid(B[s],M.gm,M.gst,M.gmx,(M.gstop||0)/100);if(g!==gen)throw STOP;
@@ -3016,7 +3025,9 @@ async function load(){
  stat('Đang tải dữ liệu…','warn');ui();paint();
  try{const k=await getJ(`/api/v3/klines?symbol=${L.sym}&interval=${L.tf}&limit=500`);if(g!==L.gen)return;
   L.c=k.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));
-  const z=L.c[L.c.length-1];if(z)price(z.c);paint()}
+  const z=L.c[L.c.length-1];if(z)price(z.c);paint();
+  /* Mã đã ngừng giao dịch: chỉ có nến cũ, không kết nối giá trực tiếp */
+  const d0=z?bnStop(z.t,L.tf):'';if(d0){stat('Đã ngừng giao dịch','bad');$('lerr').textContent=L.sym+' đã ngừng giao dịch trên Binance từ '+d0+': biểu đồ chỉ có nến cũ, không có giá trực tiếp.';return}}
  catch(e){if(g!==L.gen)return;stat('Không tải được dữ liệu','bad');
   $('lerr').textContent='Không lấy được giá. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng hoặc mã sản phẩm (ví dụ BTCUSDT). Chi tiết: '+e.message;return}
  try{const t=await getJ(`/api/v3/ticker/24hr?symbol=${L.sym}`);if(g===L.gen)tick({c:+t.lastPrice,o:+t.openPrice,h:+t.highPrice,l:+t.lowPrice})}catch(e){}
@@ -3338,14 +3349,17 @@ async function corr(useCache){const g=++K.gen;K.done=true;K.sel=null;$('lcerr').
  const got=await Promise.all(need.map(s=>getJ(`/api/v3/klines?symbol=${s}&interval=${K.tf}&limit=${K.n}`).then(k=>k.map(r=>({t:r[0],c:+r[4]})),e=>null)));
  if(g!==K.gen)return;K.busy=false;need.forEach((s,i)=>{if(got[i])K.cache.set(key(s),got[i])});
  const res=syms.map(s=>K.cache.get(key(s))||null);
- const ok=[],R=[],bad=[];syms.forEach((s,i)=>{if(res[i]&&res[i].length>11){ok.push(s);R.push(rets(res[i]))}else bad.push(s)});
+ /* Bỏ mã không tải được, mã đã ngừng giao dịch (nến cũ, không trùng giờ với mã khác) và mã mới niêm yết chưa đủ nến */
+ const ok=[],R=[],bad=[],note=[];syms.forEach((s,i)=>{const k=res[i],d0=k&&k.length?bnStop(k[k.length-1].t,K.tf):'';
+  if(!k)bad.push(s);else if(d0)note.push(s+' đã ngừng giao dịch từ '+d0+', đã bỏ khỏi bản đồ.');else if(k.length<=11)note.push(s+' mới niêm yết, chưa đủ 12 nến '+tfn+', đã bỏ khỏi bản đồ.');else{ok.push(s);R.push(rets(k))}});
  if(ok.length<2){K.M=null;$('lcm').innerHTML='';$('lcleg').hidden=true;st.hidden=false;st.textContent='Không tính được tương quan.';
+  if(!bad.length&&note.length){$('lcerr').textContent=note.join(' ');return}
   $('lcerr').textContent='Không lấy được đủ dữ liệu từ Binance. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages; nếu không, hãy kiểm tra mạng.';K.done=false;return}
  const n=ok.length,M=[],N=[];for(let i=0;i<n;i++){M.push([]);N.push([])}
  for(let i=0;i<n;i++){M[i][i]=1;N[i][i]=R[i].size;for(let j=i+1;j<n;j++){const[r,c]=pear(R[i],R[j]);M[i][j]=M[j][i]=r;N[i][j]=N[j][i]=c}}
  K.syms=ok;K.M=M;K.N=N;drawM();
  st.hidden=true;
- if(bad.length)$('lcerr').textContent='Không lấy được dữ liệu của: '+bad.join(', ')+' (mã không có trên Binance hoặc lỗi mạng), đã bỏ khỏi bản đồ.'}
+ $('lcerr').textContent=[...(bad.length?['Không lấy được dữ liệu của: '+bad.join(', ')+' (mã không có trên Binance hoặc lỗi mạng), đã bỏ khỏi bản đồ.']:[]),...note].join(' ')}
 function drawM(){const{syms:S2,M,N}=K;if(!M)return;const n=S2.length,gs=S2.map(grp),st=i=>i>0&&gs[i]!=gs[i-1],sl=K.sel||[];
  /* Hàng đầu (ghim): mã sản phẩm; các nhóm lĩnh vực cách nhau bằng khe trống */
  let h='<tr class="hs"><th class="r"></th>'+S2.map((s,j)=>`<th class="${st(j)?'g':''}${sl[1]==j?' hl':''}">${short(s)}</th>`).join('')+'</tr>';
@@ -3410,10 +3424,12 @@ async function trend(useCache){const g=++XS.gen;XS.done=true;XS.sel=null;$('lter
   const got=await Promise.all(part.map(([s,tf])=>getJ(`/api/v3/klines?symbol=${s}&interval=${tf}&limit=${lim}`).then(k=>k.map(r=>({t:r[0],h:+r[2],l:+r[3],c:+r[4]})).filter(b=>b.c>0&&b.l>0),e=>null)));
   if(g!==XS.gen)return;part.forEach(([s,tf],j)=>{if(got[j])XS.cache.set(s+'|'+tf+'|'+XS.n,got[j]);else bad.add(s)})}
  $('ltgo').disabled=false;st.hidden=true;
- const ok=syms.filter(s=>XT.some(([tf])=>XS.cache.has(s+'|'+tf+'|'+XS.n)));
+ /* Mã đã ngừng giao dịch (nến H1 mới nhất đã cũ): bỏ khỏi bảng, không so xu hướng cũ với hiện tại */
+ const stop=[],off=new Set();for(const s of syms){const B=XS.cache.get(s+'|1h|'+XS.n),d0=B&&B.length?bnStop(B[B.length-1].t,'1h'):'';if(d0){off.add(s);stop.push(s+' đã ngừng giao dịch từ '+d0+', đã bỏ khỏi bảng.')}}
+ const ok=syms.filter(s=>!off.has(s)&&XT.some(([tf])=>XS.cache.has(s+'|'+tf+'|'+XS.n)));
  if(ok.length<2){XS.R=null;$('ltm').innerHTML='';$('ltleg').hidden=true;$('lterr').textContent='Không lấy được đủ dữ liệu từ Binance. Bản lưu trong claude.ai không kết nối ra ngoài được, hãy mở bản trên GitHub Pages; nếu không, hãy kiểm tra mạng.';XS.done=false;return}
  XS.syms=ok;xCalc();
- if(bad.size)$('lterr').textContent='Thiếu dữ liệu của: '+[...bad].map(short).join(', ')+' (mã không có trên Binance hoặc lỗi mạng).'}
+ $('lterr').textContent=[...(bad.size?['Thiếu dữ liệu của: '+[...bad].map(short).join(', ')+' (mã không có trên Binance hoặc lỗi mạng).']:[]),...stop].join(' ')}
 $('ltm').onclick=e=>{const th=e.target.closest('th[data-c]');if(th){XS.sort=+th.dataset.c;keepX();xDraw();return}
  const td=e.target.closest('td[data-i]');if(!td||!XS.R)return;const i=+td.dataset.i,j=+td.dataset.j;
  if(XS.sel&&XS.sel[0]==i&&XS.sel[1]==j){XS.sel=null;$('ltinfo').textContent='';xDraw();return}
@@ -3760,6 +3776,9 @@ async function add(){const t=$b('typ').value,f=parseFloat,s=$b('sym').value.trim
  const r={id:'r'+Date.now(),t,sym:s,on:true,since:Date.now()};
  $b('add').disabled=true;let now=null,nerr=null;try{now=+(await getJ('/api/v3/ticker/price?symbol='+s)).price}catch(e){nerr=e}$b('add').disabled=false;
  if(nerr&&nerr.code==400)return er('Không tìm thấy mã '+s+' trên Binance.');
+ /* Mã đã ngừng giao dịch: Binance vẫn trả giá cũ nhưng không còn nến mới để nhắc */
+ if(now>0){$b('add').disabled=true;let d0='';try{const k=await getJ('/api/v3/klines?symbol='+s+'&interval=1h&limit=1');d0=k.length?bnStop(k[0][0],'1h'):''}catch(e){}$b('add').disabled=false;
+  if(d0)return er(s+' đã ngừng giao dịch trên Binance từ '+d0+': robot sẽ không có giá để nhắc.')}
  if(t=='book'){const G=window.tlGop,b=G&&G.books()[$b('bk').value];if(!b)return er('Chưa có sổ. Hãy tạo sổ ở tab Trợ lý gộp lệnh trước.');
   if(C.rules.some(x=>x.t=='book'&&x.book==b.id&&x.sym==s))return er('Sổ này đã có nhắc với mã '+s+'.');r.book=b.id}
  else if(t=='grid'){r.a=f($b('a').value);if(!$b('a').value.trim()&&now>0)r.a=+now.toPrecision(8);r.step=f($b('st').value);if(!(r.a>0))return er(nerr?'Chưa lấy được giá hiện tại: hãy nhập giá khởi tạo.':'Hãy nhập giá khởi tạo lớn hơn 0.');if(!(r.step>0))return er('Khoảng cách lưới phải lớn hơn 0.')}
@@ -4662,6 +4681,20 @@ const TR=[
 ["Khối lượng","Volume","成交量"],
 ["Khối lượng 3.64","Volume 3.64","成交量 3.64"],
 ["Khối lượng {}","Volume {}","成交量 {}"],
+["BTCUSDT đã ngừng giao dịch từ 20/02/2024, đã bỏ khỏi bảng.","BTCUSDT has not traded since 20/02/2024, removed from the table.","BTCUSDT 自 20/02/2024 起停止交易，已从表中移除。"],
+["BTCUSDT đã ngừng giao dịch từ 20/02/2024, đã bỏ khỏi bản đồ.","BTCUSDT has not traded since 20/02/2024, removed from the map.","BTCUSDT 自 20/02/2024 起停止交易，已从图中移除。"],
+["BTCUSDT mới niêm yết, chưa đủ 12 nến H4, đã bỏ khỏi bản đồ.","BTCUSDT is newly listed, fewer than 12 H4 candles, removed from the map.","BTCUSDT 新上市，H4 K 线不足 12 根，已从图中移除。"],
+["{} (ngừng giao dịch từ {#}/{#}/{#})","{} (no trades since {}/{}/{})","{}（自 {}/{}/{} 起停止交易）"],
+["{} (chỉ có {#} nến)","{} (only {} candles)","{}（只有 {} 根 K 线）"],
+["{} (ngừng giao dịch từ {#}/{#}/{#}).","{} (no trades since {}/{}/{}).","{}（自 {}/{}/{} 起停止交易）。"],
+["BTCUSDT đã ngừng giao dịch từ 20/02/2024. Hãy bỏ khỏi danh sách.","BTCUSDT has not traded since 20/02/2024. Remove it from the list.","BTCUSDT 自 20/02/2024 起停止交易。请从列表中移除。"],
+["BTCUSDT đã ngừng giao dịch trên Binance từ 20/02/2024: robot sẽ không có giá để nhắc.","BTCUSDT has not traded on Binance since 20/02/2024: the robot would get no prices to alert on.","BTCUSDT 自 20/02/2024 起已在 Binance 停止交易：机器人将没有价格可用于提醒。"],
+["BTCUSDT đã ngừng giao dịch trên Binance từ 20/02/2024: biểu đồ chỉ có nến cũ, không có giá trực tiếp.","BTCUSDT has not traded on Binance since 20/02/2024: the chart only has old candles, no live price.","BTCUSDT 自 20/02/2024 起已在 Binance 停止交易：图表只有旧 K 线，没有实时价格。"],
+["Đã ngừng giao dịch","Trading stopped","已停止交易"],
+["Không tải được","Couldn't load","无法加载"],
+["Bỏ qua","Skipped","已跳过"],
+["ngừng giao dịch từ 20/02/2024","no trades since 20/02/2024","自 20/02/2024 起停止交易"],
+["BTCUSDT đã ngừng giao dịch từ 20/02/2024: chỉ có nến tới ngày đó.","BTCUSDT has not traded since 20/02/2024: candles only up to that day.","BTCUSDT 自 20/02/2024 起停止交易：K 线只到那一天。"],
 ["giá tham khảo 1","reference price 1","参考价 1"],
 ["Chung","General","通用"],
 ["Riêng","Specific","单独"],
