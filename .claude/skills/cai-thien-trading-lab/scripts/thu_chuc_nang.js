@@ -1,0 +1,165 @@
+// Thử chức năng Trading Lab bằng trình duyệt thật, không cần mạng (giá Binance, WebSocket và Telegram đều giả lập):
+//  1. Gộp lệnh: hàm plan của sổ ảo đối chiếu với code mô phỏng của Lab (PP1 ↔ buygrid, PP4 ↔ buyrb, PP5 (khóa pp2) ↔ infinity)
+//     trên nhiều đường giá ngẫu nhiên: hai bản viết riêng phải ra cùng lệnh mở, lãi đã chốt, số lần cắt/bán, tiền mặt.
+//  2. Gộp lệnh qua giao diện: tạo sổ (trống giá = giá hiện tại), tính lệnh, xác nhận khớp, lãi theo sàn/sổ ảo,
+//     bấm mắc trong bảng, hoàn tác, đối chiếu số lượng sàn; sổ PP5 mới báo mua phần ban đầu.
+//  3. Robot: thêm nhắc Mức giá, Mắc lưới, Theo sổ, PP6 qua form; bật robot; đẩy giá giả qua WebSocket rồi xem
+//     nhắc đúng lúc, đúng số (khối lượng PP6 tính lại độc lập), Telegram nhận tin, nhật ký lệnh PP6, nút “Mở sổ & tính lệnh”.
+// Dùng: node thu_chuc_nang.js /đường/dẫn/index.html   (thoát mã 1 nếu có mục sai)
+const {chromium}=require('playwright');const path=require('path');
+const HTML=path.resolve(process.argv[2]||'index.html');
+let nOk=0,nBad=0;
+const ok=(ten,dk,ct)=>{if(dk)nOk++;else nBad++;console.log((dk?'✓ ':'✗ ')+ten+(dk||ct==null?'':' · '+ct))};
+const vn=s=>parseFloat(String(s).replace(/\./g,'').replace(',','.').replace('−','-'));/* số viết kiểu vi-VN → số */
+const gan=(a,b,e=1e-6)=>Math.abs(a-b)<=e*Math.max(1,Math.abs(b));
+
+/* Giá giả lập của từng mã (đổi khi đẩy giá, để lần tải lại nến 1 phút không kéo giá về chỗ cũ) */
+const PX={BTCUSDT:100,ETHUSDT:2000,SOLUSDT:100},TG=[];
+const INT={'1m':6e4,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
+async function binance(r){const u=new URL(r.request().url()),q=u.searchParams,s=q.get('symbol'),J=o=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(o)});
+ if(s&&!(s in PX))return r.fulfill({status:400,contentType:'application/json',body:'{"code":-1121,"msg":"Invalid symbol."}'});
+ if(u.pathname=='/api/v3/ticker/price')return J({symbol:s,price:String(PX[s])});
+ if(u.pathname=='/api/v3/klines'){const ms=INT[q.get('interval')]||144e5;
+  if(ms==6e4){const t=Math.floor(Date.now()/6e4)*6e4-6e4,p=String(PX[s]);return J([[t,p,p,p,p,'1',t+6e4-1]])}
+  /* Nến đã đóng đi ngang: đỉnh 105, đáy 95, mở = đóng = 100 → kênh 95–105, ATR 20 = 10 */
+  const op=(+q.get('endTime')||Date.now())+1,n=Math.min(+q.get('limit')||500,1000),B=[];
+  for(let i=n;i>=1;i--){const t=Math.floor(op/ms)*ms-i*ms;B.push([t,'100','105','95','100','1',t+ms-1])}return J(B)}
+ return r.abort()}
+
+(async()=>{const br=await chromium.launch(),pg=await br.newPage({viewport:{width:390,height:800}});const errs=[];
+ pg.on('pageerror',e=>errs.push(e.message));
+ /* WebSocket giả: robot nhận nến 1 phút do bài thử đẩy vào */
+ await pg.addInitScript(()=>{window.__ws=[];class FW{constructor(u){this.url=u;this.readyState=0;__ws.push(this);setTimeout(()=>{if(this.readyState)return;this.readyState=1;this.onopen&&this.onopen({})},5)}send(){}close(){this.readyState=3}}
+  FW.CONNECTING=0;FW.OPEN=1;FW.CLOSING=2;FW.CLOSED=3;window.WebSocket=FW;
+  window.__push=(s,t,p)=>{const w=__ws.filter(x=>x.readyState==1&&x.onmessage&&x.url.includes(s.toLowerCase()+'@kline_1m')).pop();if(!w)return false;
+   const v=String(p);w.onmessage({data:JSON.stringify({stream:s.toLowerCase()+'@kline_1m',data:{e:'kline',s,k:{t,o:v,h:v,l:v,c:v}}})});return true}});
+ await pg.route('**/*',r=>{const u=new URL(r.request().url());
+  if(u.protocol==='file:')return r.continue();
+  if(u.host.includes('binance'))return binance(r);
+  if(u.host=='api.telegram.org'){TG.push(r.request().postData()||'');return r.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"result":{"message_id":1}}'})}
+  return r.abort()});
+ await pg.goto('file://'+HTML);await pg.waitForTimeout(500);
+ const $=s=>pg.locator(s),txt=s=>pg.locator(s).innerText(),W=ms=>pg.waitForTimeout(ms);
+
+ /* ===== 1. Đối chiếu sổ ảo của Gộp lệnh với mô phỏng của Lab ===== */
+ console.log('— Gộp lệnh: đối chiếu với mô phỏng của Lab');
+ const doiChieu=await pg.evaluate(()=>{const G=window.tlGop,out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const CF=[['pp1','buygrid',{mode:'abs',step:1,qty:10,max:0,cap:0},100],['pp1','buygrid',{mode:'pct',step:1.5,qty:3,max:4,cap:0},37.3],
+   ['pp4','buyrb',{mode:'abs',step:1,qty:10,max:0,cap:0},100],['pp4','buyrb',{mode:'pct',step:0.7,qty:2,max:3,cap:0},2.468],
+   ['pp2','infinity',{mode:'abs',step:1,capital:10000,split:70},100],['pp2','infinity',{mode:'pct',step:2,capital:5000,split:40},55.5],
+   ['pp2','infinity',{mode:'abs',step:1,capital:10000,split:95},100]/* tiền mặt chỉ 5%: cạn sau vài mắc, kiểm phần “hết tiền mặt chỉ mua phần còn đủ” */];
+  for(const [m,lk,p,a] of CF){let sai=null,nAct=0;
+   for(let w=0;w<40&&!sai;w++){const st=p.mode=='pct'?a*p.step/100:p.step,V=p.capital*p.split/100;
+    const b={m,p,a,st,S:m=='pp2'?{x:a,real:0,cuts:0,lots:[],sold:[],cash:p.capital-V,qty:V/a}:{x:a,real:0,cuts:0,lots:[]}};
+    const s=METHODS[lk].make(p,a);let k=0;
+    for(let i=0;i<60&&!sai;i++){k+=Math.round((rnd()-0.5)*7);k=Math.max(-25,Math.min(25,k));const f=[0,0,0.3,-0.4,0.999][Math.floor(rnd()*5)],y=a+st*(k+f);if(!(y>0))continue;
+     const r=G.plan(b,y);b.S=r.s;nAct+=r.acts.length;s.feed(y);
+     const A=b.S.lots.map(l=>[l.k,l.e,l.q]).sort((u,v)=>u[0]-v[0]),L=[...s.open.entries()].map(([kk,o])=>[kk,o.e,o.q??p.qty]).sort((u,v)=>u[0]-v[0]),E=1e-9*Math.max(1,a);
+     const dk=[A.length==L.length&&A.every((x,j)=>x[0]==L[j][0]&&Math.abs(x[1]-L[j][1])<E&&Math.abs(x[2]-L[j][2])<1e-9*Math.max(1,x[2])||'lệnh mở'),
+      Math.abs(b.S.real-s.real)<1e-7*Math.max(1,Math.abs(s.real))||'lãi đã chốt',b.S.cuts==s.cyc||'số lần cắt/bán',
+      m!='pp2'||Math.abs(b.S.cash-s.cash)<1e-7*p.capital&&Math.abs(b.S.qty-s.qty)<1e-9*Math.max(1,s.qty)||'tiền mặt / số lượng'].find(x=>x!==true);
+     if(dk)sai=`${dk} lệch ở giá ${y} (đường thứ ${w+1}, bước ${i+1}): sổ ảo ${JSON.stringify(A)} · Lab ${JSON.stringify(L)} · lãi ${b.S.real} / ${s.real}`}}
+   out.push({ten:`${G.name(m).split(':')[0]} ↔ Lab ${lk} (${p.mode=='pct'?p.step+'%':'bước '+p.step}${p.max?', tối đa '+p.max:''}${p.split?', '+p.split+'% sản phẩm':''}): 40 đường × 60 giá, ${nAct} hành động`,sai})}
+  return out});
+ for(const x of doiChieu)ok(x.ten,!x.sai,x.sai);
+
+ /* ===== 2. Gộp lệnh qua giao diện ===== */
+ console.log('— Gộp lệnh: giao diện');
+ const mt=async()=>Object.fromEntries(await pg.$$eval('#g_mt>div',D=>D.map(d=>[d.querySelector('span').textContent,d.querySelector('b').textContent])));
+ const tinh=async y=>{await $('#g_px').fill(String(y));await $('#g_calcB').click();await W(80);return txt('#g_todo')};
+ const xacNhan=async(px)=>{if(px!=null)await $('#g_fp').fill(String(px));await $('#g_okB').click();await W(80)};
+ await $('#tbGop').click();await $('#g_newB').click();await $('#g_nm').selectOption('pp1');
+ await $('#g_nProd').fill('BTCUSDT');await W(900);
+ ok('Mã Binance hiện giá hiện tại',/Giá hiện tại 100/.test(await txt('#g_nPx')),await txt('#g_nPx'));
+ await $('#g_q_step').fill('1');await $('#g_q_qty').fill('10');await $('#g_mkB').click();await W(100);
+ ok('Tạo sổ PP1, để trống giá khởi tạo = giá hiện tại 100',/BTCUSDT · PP1/.test(await txt('#g_bkInfo'))&&/Giá khởi tạo 100\b/.test(await txt('#g_bkInfo')),await txt('#g_bkInfo'));
+ let t=await tinh(97);
+ ok('Giá 100 → 97: mua 3 mắc, lệnh sàn MUA 30',/MUA 30\b/.test(t)&&(t.match(/: Mua /g)||[]).length==3,t);
+ await xacNhan(97);let M=await mt();
+ ok('Xác nhận khớp: số lượng thực tế 30, sổ ảo 30',vn(M['Số lượng thực tế (đã khớp)'])==30&&vn(M['Số lượng theo sổ ảo'])==30,JSON.stringify(M));
+ t=await tinh(98);ok('Giá 97 → 98: chưa cắt được (tổng chưa dương), không có lệnh',/chưa chạm mắc lưới mới/.test(t),t);
+ t=await tinh(96);ok('Giá → 96: MUA 10',/MUA 10\b/.test(t),t);await xacNhan(96);
+ t=await tinh(98);ok('Giá 96 → 98: cắt lệnh 96 + 99, BÁN 20, lãi theo sổ 10',/BÁN 20\b/.test(t)&&/Cắt/.test(t)&&/lãi theo sổ 10\b/.test(t),t);
+ await xacNhan(98.2);M=await mt();
+ /* Giá vốn TB như sàn theo giá khớp thật: 30 khớp ở 97, 10 ở 96 → 3.870 ÷ 40 = 96,75; bán 20 ở 98,2 → lãi 20 × 1,45 = 29.
+    Sổ ảo tính theo giá mắc: cắt 96 + 99 ở 98 → (98−96 + 98−99) × 10 = 10 */
+ ok('Lãi theo sổ ảo 10 (giá mắc), theo sàn 29 (giá vốn TB 96,75, bán ở 98,2)',vn(M['Lãi đã chốt theo sổ ảo'])==10&&vn(M['Lãi đã chốt theo sàn'])==29&&vn(M['Giá vốn TB (như sàn)'])==96.75,JSON.stringify(M));
+ const lad=await pg.$$eval('#g_lad .lr[data-y]',R=>R.map(r=>[+r.dataset.y,r.querySelector('em').textContent]));
+ const up1=lad.find(x=>x[0]==99);ok('Bảng “Lệnh nên đặt sẵn”: mắc 99 ghi Mua 10',up1&&/Mua 10/.test(up1[1]),JSON.stringify(lad));
+ await $('#g_lad .lr[data-y="99"]').click();await W(100);t=await txt('#g_todo');
+ ok('Bấm mắc 99 trong bảng: điền giá và tính lệnh MUA 10',(await $('#g_px').inputValue())=='99'&&/MUA 10\b/.test(t),t);
+ await xacNhan(99);M=await mt();const q1=vn(M['Số lượng thực tế (đã khớp)']);
+await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.contains(document.getElementById('g_undoB')))d.open=true}));
+ await $('#g_undoB').click();await W(80);M=await mt();
+ ok('Hoàn tác: số lượng thực tế 30 → về 20',q1==30&&vn(M['Số lượng thực tế (đã khớp)'])==20,q1+' → '+M['Số lượng thực tế (đã khớp)']);
+ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.contains(document.getElementById('g_exQ')))d.open=true}));
+ await $('#g_exQ').fill('20');await $('#g_chkB').click();ok('Đối chiếu sàn 20: báo Khớp',/Khớp/.test(await txt('#g_chk')),await txt('#g_chk'));
+ await $('#g_exQ').fill('25');await $('#g_chkB').click();ok('Đối chiếu sàn 25: báo Lệch 5',/Lệch 5\b/.test(await txt('#g_chk')),await txt('#g_chk'));
+ const bookBTC=await pg.evaluate(()=>Object.keys(tlGop.books())[0]);
+ /* Sổ PP5: lúc tạo phải báo mua phần ban đầu V ÷ giá = 5.000 ÷ 100 = 50 */
+ await $('#g_newB').click();await $('#g_nm').selectOption('pp2');await $('#g_nProd').fill('FPT');await $('#g_nA').fill('100');
+ await $('#g_q_step').fill('1');await $('#g_q_capital').fill('10000');await $('#g_q_split').fill('50');await $('#g_nLot').evaluate(e=>e.closest('details').open=true);await $('#g_nLot').fill('0.0001');await $('#g_mkB').click();await W(100);
+ t=await txt('#g_todo');ok('Sổ PP5 mới (vốn 10.000, 50%): báo mua phần ban đầu 50',/phần sản phẩm ban đầu/.test(t)&&/MUA 50\b/.test(t),t);
+ await xacNhan(100);t=await tinh(99);
+ ok('PP5 giá 100 → 99: mua 1 lô 5.000 × (1/99 − 1/100) = 0,50505…, làm tròn bước 0,0001 → MUA 0,5051',/MUA 0,5051\b/.test(t)&&/Mua 0,50505051/.test(t),t);
+ await $('#g_bk').selectOption(bookBTC);await W(80);
+
+ /* ===== 3. Robot nhắc lệnh ===== */
+ console.log('— Robot nhắc lệnh (giá đẩy qua WebSocket giả)');
+ PX.BTCUSDT=98;
+ await $('#tbBot').click();await W(100);
+ await pg.evaluate(()=>{const d=document.getElementById('r_addD');d.open=true;
+  const s=(id,v)=>{const e=document.getElementById(id);if(e.type=='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('change'))};s('r_tk','123:ABC');s('r_chat','42');s('r_tgOn',true)});
+ const them=async(loai,o)=>{await $(`#r_typS [data-t=${loai}]`).click();for(const [id,v] of Object.entries(o)){const e=$('#r_'+id);if(await e.evaluate(x=>x.tagName)=='SELECT')await e.selectOption(v);else await e.fill(v)}
+  await $('#r_add').click();await pg.waitForFunction(()=>!document.getElementById('r_add').disabled&&document.getElementById('r_err1').textContent);return txt('#r_err1')};
+ t=await them('px',{sym:'NOPEUSDT',x:'5'});ok('Mã không có trên Binance: báo không tìm thấy',/Không tìm thấy mã NOPEUSDT/.test(t),t);
+ t=await them('px',{sym:'BTCUSDT',x:'105',dir:'0',rp:'0'});ok('Mức giá 105 (giá 98): tự nhận chiều “lên tới”',/lên tới 105/.test(t),t);
+ t=await them('grid',{sym:'ETHUSDT',a:'',st:'1'});ok('Mắc lưới trống giá = giá hiện tại 2.000',/quanh giá 2\.000/.test(t),t);
+ t=await them('book',{bk:bookBTC,sym:'BTCUSDT'});ok('Theo sổ BTCUSDT · PP1',/Đã thêm/.test(t),t);
+ await $('#r_typS [data-t=don]').click();await $('#r_dpD').evaluate(d=>d.open=true);
+ const D=await pg.evaluate(()=>({n:+r_dn.value,x:+r_dx.value,atr:+r_da.value,rr:+r_dr.value}));
+ t=await them('don',{sym:'SOLUSDT',tf:'4h'});ok(`PP6 SOLUSDT H4 (kênh ${D.n}/${D.x}, ${D.atr} ATR, chốt ${D.rr}R)`,/Đã thêm/.test(t),t);
+ await pg.evaluate(()=>{for(const [k,v] of [['r_cap',1000],['r_rk',1],['r_rmax',4]]){const e=document.getElementById(k);e.value=v;e.dispatchEvent(new Event('change'))}});
+ await $('#r_on').click();
+ await pg.waitForFunction(()=>__ws.some(w=>w.readyState==1&&['btcusdt','ethusdt','solusdt'].every(s=>w.url.includes(s+'@kline_1m'))),null,{timeout:5000}).catch(()=>{});
+ await W(300);
+ const nLog=()=>pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).log.length);
+ const tin=()=>pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).log.map(e=>e.title+'\n'+e.body));
+ let T0=Math.floor(Date.now()/6e4)*6e4+6e4;
+ const day=async(s,p)=>{PX[s]=p;T0+=6e4;const r=await pg.evaluate(([s,t,p])=>__push(s,t,p),[s,T0,p]);await W(450);return r};
+ ok('Robot bật: kết nối giá (WebSocket giả) gồm 3 mã',await day('BTCUSDT',98),'không có WebSocket nào đang mở');
+ const L0=await nLog();
+ await day('BTCUSDT',98.5);await day('ETHUSDT',1990);await day('SOLUSDT',101);
+ ok('Giá đi trong vùng chưa chạm mức nào: không nhắc',(await nLog())==L0,(await tin()).slice(0,(await nLog())-L0).join(' | '));
+ await day('BTCUSDT',99);let G=await tin();
+ ok('Theo sổ: giá lên 99 → nhắc “BTCUSDT · PP1: MUA 10”',/BTCUSDT · PP1: MUA 10\b/.test(G[0])&&/lên chạm mắc -1/.test(G[0]),G[0]);
+ await pg.waitForSelector('#botTo',{timeout:2000}).catch(()=>{});
+ if(await $('#botTo').count()){await $('#botTo').click();await W(200);t=await txt('#g_todo');ok('Nút “Mở sổ & tính lệnh”: Gộp lệnh ra cùng lệnh MUA 10',/MUA 10\b/.test(t),t);await $('#tbBot').click();await W(100)}
+ else ok('Nút “Mở sổ & tính lệnh” trong khung nhắc',false,'không thấy nút');
+ let n=await nLog();await day('BTCUSDT',104.9);G=await tin();
+ ok('Mức giá: 104,9 chưa tới 105, không nhắc mức giá',!G.slice(0,(await nLog())-n).some(x=>/lên tới 105/.test(x)));
+ n=await nLog();await day('BTCUSDT',105.2);G=await tin();const gp=G.slice(0,(await nLog())-n);
+ ok('Mức giá: 105,2 → nhắc “BTCUSDT lên tới 105”, nhắc tự tắt',gp.some(x=>/BTCUSDT lên tới 105\b/.test(x)&&/tự tắt/.test(x)),gp.join(' | '));
+ ok('Nhắc đã tắt thì không nhắc lại',await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).rules.find(r=>r.t=='px'&&r.sym=='BTCUSDT').on===false));
+ n=await nLog();await day('ETHUSDT',1979);G=await tin();
+ ok('Mắc lưới: 2.000 → 1.979 nhắc “xuống chạm mắc lưới -1”',/ETHUSDT xuống chạm mắc lưới -1\b/.test(G[0]),G[0]);
+ n=await nLog();await day('ETHUSDT',1985);ok('Mắc lưới: 1.985 nằm giữa hai mắc, không nhắc',(await nLog())==n);
+ await day('ETHUSDT',2021);G=await tin();
+ ok('Mắc lưới: lên 2.021 nhắc chạm mắc 0 và 1',/lên chạm mắc lưới 1\b/.test(G[0])&&/chạm mắc 0 /.test(G[0])&&/chạm mắc 1 /.test(G[0]),G[0]);
+ /* PP6: kênh 95–105, ATR 10. Giá 106 phá đỉnh → cắt lỗ, chốt lời, khối lượng tính lại độc lập */
+ n=await nLog();await day('SOLUSDT',104);ok('PP6: 104 chưa phá đỉnh kênh 105, không nhắc',(await nLog())==n);
+ await day('SOLUSDT',106);G=await tin();
+ const sl=D.atr>0?106-D.atr*10:95,rk=106-sl,tp=D.rr>0?106+D.rr*rk:null,q=Math.min(1000*0.01/rk,1000/106);
+ const m1=/Cắt lỗ ([\d.,]+)/.exec(G[0]),m2=/chốt lời ([\d.,]+)/.exec(G[0]),m3=/\): ([\d.,]+) sản phẩm/.exec(G[0]);
+ ok('PP6: 106 phá đỉnh → nhắc MUA',/SOLUSDT H4: PP6 → MUA/.test(G[0]),G[0]);
+ ok(`PP6: cắt lỗ ${sl}, chốt lời ${tp}, khối lượng ${q.toFixed(6)} (vốn 1.000, rủi ro 1%)`,m1&&gan(vn(m1[1]),sl,1e-4)&&(tp==null||m2&&gan(vn(m2[1]),tp,1e-4))&&m3&&gan(vn(m3[1]),q,1e-5),G[0]);
+ ok('PP6: Telegram nhận tin mua',TG.some(x=>decodeURIComponent(x.replace(/\+/g,' ')).includes('PP6 → MUA')),TG.length+' tin');
+ ok('PP6: nhật ký lệnh ghi lệnh đang mở, thẻ Rủi ro PP6 đang mở hiện',/SOLUSDT H4 · MUA · đang mở/.test(await txt('#r_j'))&&!(await $('#r_rkC').isHidden()));
+ await day('SOLUSDT',sl-0.5);G=await tin();
+ ok('PP6: thủng cắt lỗ → nhắc THOÁT, kết quả -1R',/THOÁT lệnh MUA · cắt lỗ/.test(G[0])&&/-1R/.test(G[0]),G[0]);
+ ok('PP6: nhật ký lệnh chuyển “đã đóng”, -1R theo tín hiệu',/đã đóng/.test(await txt('#r_j'))&&/-1R/.test(await txt('#r_j')));
+ n=await nLog();await day('SOLUSDT',106.5);
+ ok('PP6: vừa thoát trong cùng nến H4 thì không vào lại ngay',(await nLog())==n,(await tin())[0]);
+
+ ok('Không có lỗi JS',!errs.length,errs.join(' | '));
+ console.log(`\n${nOk} đạt, ${nBad} sai`);await br.close();process.exit(nBad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
