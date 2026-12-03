@@ -2200,8 +2200,9 @@ function test(k,B,step){try{const m=METHODS[k],o=m.opt||{},p=params(k,step),a=B[
   for(let i=0;i<B.length&&!dead&&!over;i++){s.cb=i+1;for(const y of PTS(B[i])){if(Math.abs(y-s.x)>1e-12)s.feed(y);
    if(ext&&s.log)for(;nl<s.log.length;nl++)fee+=(s.log[nl].q||0)*s.log[nl].x*FEE;
    e=eq(s.real+s.fl-fee);if(e<=0){dead=true;e=0;dd=1;break}
-   /* Hết tiền mặt (tổng giá vào các lệnh đang mở vượt vốn): dừng ở mức hiện tại */
-   if(sl&&(s.not||0)>sl*e){over=true;break}if(e>pk)pk=e;else dd=Math.max(dd,1-e/pk)}}
+   if(e>pk)pk=e;else dd=Math.max(dd,1-e/pk);
+   /* Hết tiền mặt (tổng giá vào các lệnh đang mở vượt vốn): dừng ở mức hiện tại (sụt giảm tính cả đoạn giá vừa làm hết vốn) */
+   if(sl&&(s.not||0)>sl*e){over=true;break}}}
   const f=v=>(eq(v)-1)*100;
   return{rc:(e-1)*100,re:f(s.real-fee),fl:f(s.fl),dd:dd*100,mo:s.maxOpen,cy:s.cyc,burn:dead,over}}
  catch(e){return{e:e.message}}}
