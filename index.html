@@ -1020,24 +1020,29 @@ METHODS.donch={name:'Donchian Breakout',tag:'Phá kênh giá kiểu Turtle · th
  {k:'risk',l:'Rủi ro mỗi lệnh (% số dư)',v:2},
  {k:'cost',l:'Chi phí mỗi lệnh (% giá vào)',v:0}]};
 METHODS.donch.notes=['Chạy thử 12 sản phẩm, 2018–2026, phí 0,1%: có lợi thế rõ nhưng chỉ thắng 30–40%, lãi dồn vào ít lệnh lớn, có năm gần như không lãi. Nên dùng khung H4 và bộ “Đề xuất chung H4” (30 · 15 · 1,5 ATR · chốt 1:3).','Kênh = đỉnh, đáy của N nến trước (không tính nến đang chạy); cần ít nhất N nến mới có tín hiệu.','Lệnh chờ: mua ngay khi giá chạm đỉnh kênh (giá mở đã vượt thì mua ở giá mở). Theo giá đóng: chờ nến đóng vượt đỉnh rồi mua ở nến sau, ít phá vỡ giả hơn nhưng giá vào xa hơn.','Cắt lỗ chỉ dời theo hướng có lợi; hệ số ATR = 0 thì cắt lỗ ban đầu là đáy kênh thoát. Chốt lời = 0 thì gồng đến khi thủng kênh thoát.','Mỗi chiều tối đa 1 lệnh. Chiều bán làm ngược lại (chạm đáy kênh thì bán) và cần bán khống.'];
-/* ===== PP7: CRT – Candle Range Theory (mô hình 3 nến; cần dữ liệu nến O/H/L/C) =====
-   Nến 1 (nến vùng) cho đỉnh, đáy. Nến 2 (nến quét) có râu vượt qua đỉnh hoặc đáy của nến 1 nhưng giá đóng quay lại trong vùng.
-   Nến 3: vào lệnh ngược chiều cú quét (quét đáy → mua, quét đỉnh → bán); chốt lời ở đầu bên kia (hoặc mức 50%) của vùng nến 1,
-   cắt lỗ ở râu nến quét. Nến vùng có thể gộp từ nhiều nến dữ liệu (ví dụ 4 nến H1 = 1 nến H4); cắt lỗ, chốt lời vẫn xét trên từng nến dữ liệu. */
-/* Thân nến 1 tối thiểu = CRT_BODY × ATR 14 (Wilder) của các nến vùng trước nó. Chọn qua chạy thử 12 sản phẩm × H1/H4/D1 (11/2026):
-   0,25 bỏ nến doji, thân quá nhỏ mà gần như không làm giảm kết quả; mức cao hơn làm kết quả kém đi. Robot nhắc CRT dùng cùng mức này. */
-const CRT_BODY=0.25;
-/* Cấu hình mặc định (chọn qua chạy thử 12 sản phẩm, nến vùng H4 dựng từ H1 theo giờ UTC, 11/2026): nến vùng H4, lọc xu hướng EMA 200,
-   không lọc râu nến 1. Robot nhắc CRT dùng cùng các điều kiện. */
+/* ===== PP7: CRT – mẫu 2 nến (cần dữ liệu nến O/H/L/C) =====
+   Nến 1 (nến vùng) cho đỉnh, đáy, thân và râu. Nến 2 (vừa đóng) xét theo phía đỉnh (đáy làm đối xứng):
+   - Quét râu: râu nến 2 vượt đỉnh nến 1 rồi giá đóng nằm trong thân nến 1 → bán; cắt lỗ ở đỉnh nến 2.
+   - Phá vỡ: giá đóng nến 2 nằm trên đỉnh nến 1 → mua; cắt lỗ ở đáy nến 2.
+   Thân nến 2 phải đủ lớn: ≥ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy).
+   Vào lệnh ở giá đóng nến 2; chốt lời = giá vào ± R lần khoảng cắt lỗ. Màu nến 1, nến 2 không bắt buộc.
+   Nến vùng có thể gộp từ nhiều nến dữ liệu (ví dụ 4 nến H1 = 1 nến H4); cắt lỗ, chốt lời vẫn xét trên từng nến dữ liệu. */
 function makeCRT(p,a){
- const TFZ={'1h':36e5,'4h':144e5,'1d':864e5}[p.tfz]||0,ef=Math.round(p.ema||0),mrr=p.minrr||0,hold=Math.round(p.hold||0),rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL',mid=p.tp=='mid';
+ /* W1 tính từ thứ Hai 0h UTC như Binance (mốc 1/1/1970 là thứ Năm nên lùi 4 ngày) */
+ const TFZ={'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5}[p.tfz]||0,OFS=p.tfz=='1w'?3456e5:0;
+ const ef=Math.round(p.ema||0),hold=Math.round(p.hold||0),rk=p.risk/100,cf=(p.cost||0)/100,E=1e-12,W=d=>d>0?'BUY':'SELL';
+ const rr=p.rr,b1=p.b1||0,wk=p.cond=='wick',b2=wk?p.b2w:p.b2p/100,pat=p.pat||'both';
  if(!(p.capital>0))throw Error('Vốn tài khoản phải lớn hơn 0.');
  if(!(p.risk>0)||p.risk>100)throw Error('Rủi ro mỗi lệnh phải trong khoảng 0–100%.');
+ if(!(rr>0))throw Error('Chốt lời phải lớn hơn 0 lần khoảng cắt lỗ.');
+ if(!(b1>=0)||!(b2>=0))throw Error('Điều kiện thân nến 1, thân nến 2 không được âm.');
  if(!(ef>=0&&ef<=1000))throw Error('Số nến EMA lọc xu hướng phải từ 0 (tắt) đến 1000.');
- if(!(mrr>=0)||!(hold>=0))throw Error('Tỷ lệ lời/lỗ tối thiểu và số nến giữ lệnh không được âm.');
+ if(!(hold>=0))throw Error('Số nến giữ lệnh không được âm.');
  if(!(cf>=0))throw Error('Chi phí không được âm.');
  const s={a,st:a,p:{...p,cap:p.capital},x:a,open:new Map(),pr:[],eq:[],rl:[],ev:[],real:0,cyc:0,peak:0,dd:0,maxOpen:0,maxNot:0,not:0,worst:0,fl:0,noLad:1,cb:0};
- let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,nB=0,nS=0,fe=0,sb=0,mm=0,two=0,skip=0,tx=0,HB=[],HI=[],H0=[],HS=null,HN=-1,gm='',EM=null,AT=[],ATX=null;
+ let id=0,cur=-1,win=0,loss=0,gw=0,gl=0,fe=0,sb=0,s2=0,two=0,skip=0,tx=0,HB=[],HI=[],H0=[],HS=null,HN=-1,gm='',EM=null,AT=[],ATX=null;
+ /* Thống kê theo mẫu: số tín hiệu mua / bán, số lệnh đã đóng, tổng R */
+ const ST={sw:{b:0,s:0,n:0,r:0},bo:{b:0,s:0,n:0,r:0}};
  const BB=()=>s.B||bars,flP=(P,x)=>(x-P.e)*P.d*P.q-P.q*P.e*cf,okS=d=>!(p.side=='buy'&&d<0)&&!(p.side=='sell'&&d>0);
  const upd=x=>{let f=0;for(const P of s.open.values())f+=flP(P,x);s.fl=f;const e=s.real+f;
   s.peak=Math.max(s.peak,e);s.dd=Math.max(s.dd,s.peak-e);s.worst=Math.min(s.worst,f);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,s.not);return e};
@@ -1048,7 +1053,7 @@ function makeCRT(p,a){
  const H=()=>{const B=BB();if(HS!==B||HN!==B.length){HS=B;HN=B.length;HB=[];HI=[];H0=[];EM=null;
    let dt=Infinity;for(let i=1;i<Math.min(B.length,60);i++){const u=tm(B[i-1]),v=tm(B[i]);if(u!=null&&v!=null&&v>u)dt=Math.min(dt,v-u)}
    const by=TFZ>0&&isFinite(dt)&&dt<TFZ&&B.every(b=>tm(b)!=null);gm=!TFZ?'data':!isFinite(dt)?'notime':by?'grp':'same';
-   for(let i=0;i<B.length;i++){const b=B[i],key=by?Math.floor(tm(b)/TFZ):i,L=HB[HB.length-1];
+   for(let i=0;i<B.length;i++){const b=B[i],key=by?Math.floor((tm(b)-OFS)/TFZ):i,L=HB[HB.length-1];
     if(L&&L.key===key){L.h=Math.max(L.h,b.h);L.l=Math.min(L.l,b.l);L.c=b.c}else{HB.push({key,o:b.o,h:b.h,l:b.l,c:b.c});H0.push(i)}HI.push(HB.length-1)}}return HB};
  /* ATR 14 (làm mượt Wilder) của nến vùng: AT[k] dùng dữ liệu tới hết nến vùng k */
  const atrAt=k=>{const X=H();if(ATX!==X){ATX=X;AT=[];let v=null,sm=0;
@@ -1057,80 +1062,89 @@ function makeCRT(p,a){
  const emaAt=k=>{const X=H();if(!EM){EM=[];const m=2/(ef+1);let sm=0,e=null;
    for(let i=0;i<X.length;i++){const c=X[i].c;if(e==null){sm+=c;if(i==ef-1)e=sm/ef}else e=c*m+e*(1-m);EM.push(e)}}return EM[k]};
  const no=(d,e,t,i)=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t})};
- /* Vào lệnh ở giá e theo mẫu T (vùng nến 1, cắt lỗ, chốt lời); khối lượng theo % rủi ro của số dư */
- const open=(d,e,T,c,i)=>{const r=(e-T.sl)*d,w=(T.tp-e)*d,bal=p.capital+s.real;
-  if(!(r>E*e))return no(d,e,'giá vào đã vượt mức cắt lỗ ('+(d>0?'đáy':'đỉnh')+' nến 2)',i);
-  if(!(w>E*e))return no(d,e,'giá vào đã vượt mục tiêu chốt lời',i);
-  if(mrr>0&&w/r<mrr-1e-9)return no(d,e,'tỷ lệ lời/lỗ '+fmt(w/r,2)+' thấp hơn mức tối thiểu '+fmt(mrr,2),i);
+ const NM={sw:'quét râu',bo:'phá vỡ'};
+ /* Vào lệnh ở giá đóng nến 2; khối lượng theo % rủi ro của số dư */
+ const open=(d,e,T,c,i)=>{const r=(e-T.sl)*d,bal=p.capital+s.real;
+  if(!(r>E*e))return no(d,e,'giá đóng nến 2 trùng mức cắt lỗ',i);
   if(p.max>0&&s.open.size>=p.max)return no(d,e,'đã đủ '+p.max+' lệnh mở',i);
   if(!(bal>0))return no(d,e,'số dư tài khoản không còn dương',i);
-  const R=bal*rk,q=R/r;id++;s.open.set(id,{e,d,q,sl:T.sl,tp:T.tp,R,ce:c});s.not+=q*e;s.ev.push({i,x:e,o:d>0?1:0});
-  LG(s,{i,t:W(d),x:e,q,n:'#'+id+' · vùng '+fmt(T.l,6)+' – '+fmt(T.h,6)+' · cắt lỗ '+fmt(T.sl,6)+' · chốt lời '+fmt(T.tp,6)+' · rủi ro '+fmt(R)})};
+  const R=bal*rk,q=R/r,tp=e+d*rr*r;id++;s.open.set(id,{e,d,q,sl:T.sl,tp,R,ce:c,t:T.t});s.not+=q*e;s.ev.push({i,x:e,o:d>0?1:0});
+  LG(s,{i,t:W(d),x:e,q,n:'#'+id+' · '+NM[T.t]+' · nến 1 '+fmt(T.l,6)+' – '+fmt(T.h,6)+' · cắt lỗ '+fmt(T.sl,6)+' · chốt lời '+fmt(tp,6)+' · rủi ro '+fmt(R)})};
  const shut=(k,P,y,t,i)=>{const pl=flP(P,y);s.real+=pl;s.cyc++;s.not-=P.q*P.e;s.open.delete(k);
-  if(pl>0){win++;gw+=pl}else{loss++;gl-=pl}s.ev.push({i,x:y,o:P.d>0?0:1});
+  if(pl>0){win++;gw+=pl}else{loss++;gl-=pl}ST[P.t].n++;ST[P.t].r+=pl/P.R;s.ev.push({i,x:y,o:P.d>0?0:1});
   LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)+' · '+(pl>=0?'+':'')+fmt(pl/P.R,2)+'R'});upd(y)};
  /* Giá đi liên tục giữa hai điểm, nên chỉ cần xét điểm cuối: chạm mức nào thì khớp đúng tại mức đó */
  const exits=(x,i)=>{for(const [k,P] of [...s.open]){const hs=P.d>0?x<=P.sl:x>=P.sl,ht=P.d>0?x>=P.tp:x<=P.tp;if(!hs&&!ht)continue;
   shut(k,P,hs?P.sl:P.tp,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}};
- /* Đầu nến dữ liệu c (giá mở o): nếu một nến vùng vừa đóng thì đó là nến quét k, xét mẫu CRT với nến vùng k−1 */
- const check=(c,o,i)=>{const X=H(),q=HI[c];if(H0[q]!==c)return;const k=q-1;if(k<1||!X[k])return;
-  const r=X[k-1],w=X[k],up=w.h>r.h&&w.c<r.h&&w.c>r.l,dn=w.l<r.l&&w.c>r.l&&w.c<r.h;
-  if(up&&dn){two++;return}
-  const d=dn?1:up?-1:0;if(!d||!okS(d))return;
-  /* Màu nến 1 phải khớp chiều cú quét: nến 1 tăng + quét đỉnh → bán; nến 1 giảm + quét đáy → mua */
-  if(d>0?!(r.c<r.o):!(r.c>r.o)){mm++;return}
-  /* Thân nến 1 phải ≥ CRT_BODY × ATR 14 tính tới nến ngay trước nến 1 (chưa đủ 14 nến vùng thì chưa xét) */
-  const at=atrAt(k-2);if(!(at>0))return;if(!(Math.abs(r.c-r.o)>=CRT_BODY*at)){sb++;return}
-  /* Lọc xu hướng: mua khi giá đóng nến quét trên EMA, bán khi dưới EMA */
+ /* Đầu nến dữ liệu c: nếu một nến vùng vừa đóng thì đó là nến 2 (k), nến 1 là nến vùng k−1 */
+ const check=(c,i)=>{const X=H(),q=HI[c];if(H0[q]!==c)return;const k=q-1;if(k<1||!X[k])return;
+  const r=X[k-1],w=X[k],bt=Math.max(r.o,r.c),bb=Math.min(r.o,r.c),inB=w.c>=bb&&w.c<=bt;
+  const sU=w.h>r.h&&inB,sD=w.l<r.l&&inB;
+  if(sU&&sD){two++;return}
+  /* Phía đỉnh: quét → bán, phá vỡ → mua. Phía đáy: quét → mua, phá vỡ → bán */
+  const [d,t,top]=sU?[-1,'sw',1]:sD?[1,'sw',0]:w.c>r.h?[1,'bo',1]:w.c<r.l?[-1,'bo',0]:[0];
+  if(!d||(pat!='both'&&pat!=t)||!okS(d))return;
+  /* Thân nến 1 ≥ b1 × ATR 14 tính tới nến ngay trước nến 1 (chưa đủ 14 nến vùng thì chưa xét) */
+  if(b1>0){const at=atrAt(k-2);if(!(at>0))return;if(!(bt-bb>=b1*at)){sb++;return}}
+  /* Thân nến 2 đủ lớn so với thân nến 1 hoặc với râu nến 1 ở phía đang xét */
+  const B2=Math.abs(w.c-w.o),ref=wk?(top?r.h-bt:bb-r.l):bt-bb;if(!(B2>0&&B2>=b2*ref-E*w.c)){s2++;return}
+  /* Lọc xu hướng: mua khi giá đóng nến 2 trên EMA, bán khi dưới EMA */
   if(ef>0){const e=emaAt(k);if(e==null||(d>0?!(w.c>e):!(w.c<e))){fe++;return}}
-  if(d>0)nB++;else nS++;
-  /* Cắt lỗ ở râu nến quét (đỉnh nến 2 khi bán, đáy nến 2 khi mua); chốt lời ở đầu bên kia nến 1 (hoặc mức 50%) */
-  const T={d,h:r.h,l:r.l,sl:d>0?w.l:w.h,tp:mid?(r.h+r.l)/2:d>0?r.h:r.l};
-  open(d,o,T,c,i)};
+  ST[t][d>0?'b':'s']++;
+  open(d,w.c,{t,h:r.h,l:r.l,sl:d>0?w.l:w.h},c,i)};
  s.feed=x=>{const i=s.pr.length;
   if(i){if(!s.cb)throw Error('PP7 cần dữ liệu nến: chọn nguồn “Nến Binance” hoặc nhập CSV có giá mở, cao, thấp, đóng.');
    const c=s.cb-1,B=BB();
    if(c>cur){H();
-    for(let j=cur+1;j<=c;j++){const o=B[j].o;
+    for(let j=cur+1;j<=c;j++){
      /* Thoát theo thời gian: lệnh đã giữ đủ số nến vùng thì đóng ở giá hiện tại (giá đóng nến dữ liệu trước) */
      if(hold>0)for(const [k,P] of [...s.open])if(HI[j]>=HI[P.ce]+hold){tx++;shut(k,P,s.x,'Hết thời gian '+W(P.d),i)}
-     if(j==c){
-      /* Giá mở nhảy qua mức cắt lỗ / chốt lời thì khớp ở giá mở (xét trước khi vào lệnh mới) */
-      for(const [k,P] of [...s.open]){const hs=P.d>0?o<=P.sl:o>=P.sl,ht=P.d>0?o>=P.tp:o<=P.tp;if(hs||ht)shut(k,P,o,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}}
-     check(j,o,i)}
+     check(j,i);
+     /* Giá mở nhảy qua mức cắt lỗ / chốt lời thì khớp ở giá mở */
+     if(j==c){const o=B[j].o;for(const [k,P] of [...s.open]){const hs=P.d>0?o<=P.sl:o>=P.sl,ht=P.d>0?o>=P.tp:o<=P.tp;if(hs||ht)shut(k,P,o,(hs?'Cắt lỗ ':'Chốt lời ')+W(P.d),i)}}}
     cur=c}
    exits(x,i)}
   const e=upd(x);s.x=x;s.pr.push(x);s.eq.push(e);s.rl.push(s.real)};
- s.extra=()=>{const t=win+loss,X=H(),zl=({'1h':'H1','4h':'H4','1d':'D1'})[p.tfz];return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],
-  ['Nến vùng',(gm=='grp'?zl+' gộp từ nến dữ liệu theo giờ UTC':gm=='same'?'chính nến dữ liệu (khung dữ liệu đã ≥ '+zl+')':gm=='notime'?'chính nến dữ liệu (dữ liệu không có thời gian nên không gộp được)':'chính nến dữ liệu')+' · '+fmt(X.length,0)+' nến',''],
-  ...(ef>0&&X.length<ef+3?[['Lọc EMA '+ef,'chưa đủ '+ef+' nến vùng để tính EMA nên chưa có tín hiệu. Hãy tải thêm dữ liệu.','neg']]:[]),['Mẫu CRT (mua / bán)',fmt(nB+nS,0)+' ('+nB+' / '+nS+')',''],['Bị loại vì thân nến 1 nhỏ (< '+fmt(CRT_BODY,2)+' × ATR)',fmt(sb,0),''],['Bị lọc xu hướng EMA',ef>0?fmt(fe,0):'tắt',''],['Bị loại vì màu nến 1 ngược chiều cú quét',fmt(mm,0),''],['Nến quét cả đỉnh lẫn đáy (bỏ qua)',fmt(two,0),''],['Bỏ qua khi vào lệnh',fmt(skip,0),''],
+ s.extra=()=>{const t=win+loss,X=H(),zl=({'15m':'M15','1h':'H1','4h':'H4','1d':'D1','1w':'W1'})[p.tfz],R=v=>(v>0?'+':'')+fmt(v,1)+'R';
+  const row=(k,l)=>[l+' (mua / bán)',fmt(ST[k].b+ST[k].s,0)+' ('+ST[k].b+' / '+ST[k].s+')'+(ST[k].n?' · '+ST[k].n+' lệnh đã đóng · '+R(ST[k].r):''),cls(ST[k].r)];
+  return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],
+  ['Khung nến',(gm=='grp'?zl+' gộp từ nến dữ liệu theo giờ UTC':gm=='same'?'chính nến dữ liệu (khung dữ liệu đã ≥ '+zl+')':gm=='notime'?'chính nến dữ liệu (dữ liệu không có thời gian nên không gộp được)':'chính nến dữ liệu')+' · '+fmt(X.length,0)+' nến',''],
+  ...(ef>0&&X.length<ef+3?[['Lọc EMA '+ef,'chưa đủ '+ef+' nến để tính EMA nên chưa có tín hiệu. Hãy tải thêm dữ liệu.','neg']]:[]),
+  ...(pat!='bo'?[row('sw','Quét râu')]:[]),...(pat!='sw'?[row('bo','Phá vỡ')]:[]),
+  ['Bị loại vì thân nến 1 nhỏ (< '+fmt(b1,2)+' × ATR)',b1>0?fmt(sb,0):'tắt',''],['Bị loại vì thân nến 2 nhỏ',fmt(s2,0),''],['Bị lọc xu hướng EMA',ef>0?fmt(fe,0):'tắt',''],['Nến 2 quét cả đỉnh lẫn đáy (bỏ qua)',fmt(two,0),''],['Bỏ qua khi vào lệnh',fmt(skip,0),''],
   ['Đóng do hết thời gian',hold>0?fmt(tx,0):'tắt',''],['Lệnh đã đóng (thắng / thua)',fmt(t,0)+' ('+win+' / '+loss+')',''],['Tỷ lệ thắng',t?fmt(win/t*100,1)+'%':'–',''],
   ['Lãi TB lệnh thắng / lỗ TB lệnh thua',win&&loss?fmt(gw/win/(gl/loss),2)+' lần':'–',''],['Hệ số lợi nhuận (lãi ÷ lỗ)',gl>0?fmt(gw/gl,2):gw>0?'∞':'–',''],['Lãi/lỗ theo % vốn ban đầu',fmt((s.real+s.fl)/p.capital*100,2)+'%',cls(s.real+s.fl)]]};
  const rows=()=>[...s.open].sort((u,v)=>v[0]-u[0]).slice(0,40);
- /* Nến vùng gần nhất đã đóng: nến đang chạy quét qua nó rồi đóng cửa trở lại trong vùng là có tín hiệu */
+ /* Nến vùng gần nhất đã đóng = nến 1 của nến đang chạy */
  const lastR=()=>{if(!s.cb)return null;const X=H(),q=HI[s.cb-1]-1;return q>=0&&X[q]?X[q]:null};
- s.ladHTML=()=>{const r=lastR(),L=rows();
-  return(r?`<div class="lr ini"><span>Đỉnh vùng</span><b>${fmt(r.h,6)}</b><em>${p.side!='buy'&&r.c>r.o?'nến tăng: quét lên rồi đóng dưới mức này → bán':''}</em></div><div class="lr ini"><span>50% vùng</span><b>${fmt((r.h+r.l)/2,6)}</b><em></em></div>`:'')+
+ s.ladHTML=()=>{const r=lastR(),L=rows(),bt=r&&Math.max(r.o,r.c),bb=r&&Math.min(r.o,r.c),sw=pat!='bo',bo=pat!='sw',sl=p.side!='buy',by=p.side!='sell';
+  const hiT=[sw&&sl?'quét lên rồi đóng trong thân → bán':'',bo&&by?'đóng trên → mua':''].filter(Boolean).join(' · '),
+   loT=[sw&&by?'quét xuống rồi đóng trong thân → mua':'',bo&&sl?'đóng dưới → bán':''].filter(Boolean).join(' · ');
+  return(r?`<div class="lr ini"><span>Đỉnh nến 1</span><b>${fmt(r.h,6)}</b><em>${hiT}</em></div><div class="lr ini"><span>Thân nến 1</span><b>${fmt(bt,6)}</b><em>– ${fmt(bb,6)}</em></div>`:'')+
   `<div class="lr now"><span>▶ Giá hiện tại</span><b>${fmt(s.x,6)}</b><em>${L.length} lệnh đang mở</em></div>`+
-  L.map(([k,P])=>{const f=flP(P,s.x);return`<div class="lr op"><span>#${k} ${W(P.d)}</span><b>${fmt(P.e,6)}</b><em>cắt lỗ ${fmt(P.sl,6)} · chốt lời ${fmt(P.tp,6)} · <i class="${cls(f)}" style="font-style:normal">${fmt(f)}</i></em></div>`}).join('')+
-  (r?`<div class="lr ini"><span>Đáy vùng</span><b>${fmt(r.l,6)}</b><em>${p.side!='sell'&&r.c<r.o?'nến giảm: quét xuống rồi đóng trên mức này → mua':''}</em></div>`:'')};
- s.openHTML=()=>{const L=rows();return L.length?'<table><tr><th>Lệnh</th><th>Giá vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Số lượng</th><th>Thả nổi</th></tr>'+L.map(([k,P])=>{const f=flP(P,s.x);return`<tr><td>#${k} ${W(P.d)}</td><td>${fmt(P.e,6)}</td><td>${fmt(P.sl,6)}</td><td>${fmt(P.tp,6)}</td><td>${fmt(P.q,4)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>'};
+  L.map(([k,P])=>{const f=flP(P,s.x);return`<div class="lr op"><span>#${k} ${W(P.d)}</span><b>${fmt(P.e,6)}</b><em>${NM[P.t]} · cắt lỗ ${fmt(P.sl,6)} · chốt lời ${fmt(P.tp,6)} · <i class="${cls(f)}" style="font-style:normal">${fmt(f)}</i></em></div>`}).join('')+
+  (r?`<div class="lr ini"><span>Đáy nến 1</span><b>${fmt(r.l,6)}</b><em>${loT}</em></div>`:'')};
+ s.openHTML=()=>{const L=rows();return L.length?'<table><tr><th>Lệnh</th><th>Mẫu</th><th>Giá vào</th><th>Cắt lỗ</th><th>Chốt lời</th><th>Số lượng</th><th>Thả nổi</th></tr>'+L.map(([k,P])=>{const f=flP(P,s.x);return`<tr><td>#${k} ${W(P.d)}</td><td>${NM[P.t]}</td><td>${fmt(P.e,6)}</td><td>${fmt(P.sl,6)}</td><td>${fmt(P.tp,6)}</td><td>${fmt(P.q,4)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>'};
  s.feed(a);return s}
-METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 3 nến · quét đỉnh/đáy rồi quay lại vùng · cần dữ liệu nến',spot:false,
- desc:'Nến 1 tăng, nến 2 quét qua đỉnh nến 1 rồi đóng lại trong vùng → bán ở giá mở nến 3 (ngược lại: nến 1 giảm, quét đáy → mua). Cắt lỗ ở râu nến 2, chốt lời ở đầu kia nến 1. Lọc: thân nến 1 ≥ 0,25 ATR, theo xu hướng EMA 200.',
- make:makeCRT,lbl:p=>({'1h':'vùng H1','4h':'vùng H4','1d':'vùng D1'}[p.tfz]||'nến dữ liệu')+' · vào nến 3'+(p.tp=='mid'?' · chốt 50%':' · chốt đầu kia')+(p.minrr>0?' · lời/lỗ ≥ '+p.minrr:'')+(p.ema>0?' · EMA'+p.ema:'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến vùng':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='both'?(p.side=='buy'?' · chỉ mua':' · chỉ bán'):''),params:[
- {k:'side',l:'Chiều giao dịch',t:'sel',o:[['both','Mua và bán'],['buy','Chỉ mua (nến 1 giảm, nến 2 quét đáy)'],['sell','Chỉ bán (nến 1 tăng, nến 2 quét đỉnh)']],v:'both'},
- {k:'tfz',l:'Khung nến vùng',t:'sel',o:[['4h','H4'],['1d','D1'],['1h','H1'],['data','Dùng chính nến dữ liệu']],v:'4h'},
- {k:'tp',l:'Chốt lời ở',t:'sel',o:[['far','Đầu bên kia của vùng nến 1'],['mid','Mức 50% của vùng nến 1']],v:'far'},
- {k:'minrr',l:'Lời/lỗ tối thiểu (0 = không lọc)',v:1},
- {k:'ema',l:'Lọc xu hướng EMA (số nến vùng; 0 = tắt)',v:200},
- {k:'hold',l:'Thoát sau số nến vùng (0 = tắt)',v:0},
+METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 2 nến · quét râu hoặc phá vỡ nến 1 · cần dữ liệu nến',spot:false,
+ desc:'Nến 2 quét râu qua đỉnh nến 1 rồi đóng trong thân nến 1 → bán; nến 2 đóng trên đỉnh nến 1 (phá vỡ) → mua. Phía đáy làm ngược lại. Vào lệnh ở giá đóng nến 2, cắt lỗ ở đầu bên kia của nến 2 (đỉnh khi bán, đáy khi mua), chốt lời bằng R lần khoảng cắt lỗ. Lọc: thân nến 1 ≥ k × ATR, thân nến 2 đủ lớn so với thân hoặc râu nến 1.',
+ make:makeCRT,lbl:p=>({'15m':'nến M15','1h':'nến H1','4h':'nến H4','1d':'nến D1','1w':'nến W1'}[p.tfz]||'nến dữ liệu')+({sw:' · quét râu',bo:' · phá vỡ'}[p.pat]||' · quét râu + phá vỡ')+' · thân 2 ≥ '+(p.cond=='wick'?fmt(p.b2w,2)+' × râu 1':fmt(p.b2p,0)+'% thân 1')+' · chốt '+fmt(p.rr,2)+'R'+(p.b1>0?' · thân 1 ≥ '+fmt(p.b1,2)+' ATR':'')+(p.ema>0?' · EMA'+p.ema:'')+(p.hold>0?' · giữ ≤ '+p.hold+' nến':'')+' · rủi ro '+p.risk+'%'+(p.cost>0?' · phí '+p.cost+'%':'')+(p.side!='both'?(p.side=='buy'?' · chỉ mua':' · chỉ bán'):''),params:[
+ {k:'pat',l:'Mẫu',t:'sel',o:[['both','Quét râu và phá vỡ'],['sw','Chỉ quét râu'],['bo','Chỉ phá vỡ']],v:'both'},
+ {k:'side',l:'Chiều giao dịch',t:'sel',o:[['both','Mua và bán'],['buy','Chỉ mua'],['sell','Chỉ bán']],v:'both'},
+ {k:'tfz',l:'Khung nến',t:'sel',o:[['4h','H4'],['1d','D1'],['1h','H1'],['15m','M15'],['1w','W1'],['data','Dùng chính nến dữ liệu']],v:'4h'},
+ {k:'cond',l:'Điều kiện thân nến 2',t:'sel',o:[['pct','% thân nến 1'],['wick','Số lần râu nến 1']],v:'pct'},
+ {k:'b2p',l:'Thân nến 2 ≥ % thân nến 1',v:50,on:['cond','pct']},
+ {k:'b2w',l:'Thân nến 2 ≥ số lần râu nến 1',v:1,on:['cond','wick']},
+ {k:'rr',l:'Chốt lời (lần khoảng cắt lỗ)',v:2},
+ {k:'b1',l:'Thân nến 1 ≥ số lần ATR 14 (0 = tắt)',v:0.25},
+ {k:'ema',l:'Lọc xu hướng EMA (số nến; 0 = tắt)',v:0},
+ {k:'hold',l:'Thoát sau số nến (0 = tắt)',v:0},
  {k:'capital',l:'Vốn tài khoản ban đầu',v:10000},
  {k:'risk',l:'Rủi ro mỗi lệnh (% số dư)',v:2},
  {k:'max',l:'Tối đa lệnh mở (0 = không giới hạn)',v:0},
  {k:'cost',l:'Chi phí mỗi lệnh (% giá vào)',v:0}]};
-METHODS.crt.warn='Chưa có lợi thế: chạy thử trên 12 sản phẩm, mọi cách (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ sau phí 0,1%. Chỉ để nghiên cứu.';METHODS.crt.warnS='chưa có lợi thế';
-METHODS.crt.notes=['Nến vùng mặc định H4 gộp từ dữ liệu H1 theo giờ UTC (dữ liệu đã từ H4 trở lên thì dùng chính nến dữ liệu); nên tải 2000–6000 nến H1 cho đủ EMA 200.','Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy, đóng ra ngoài vùng, giá mở nến 3 đã qua cắt lỗ, hoặc lời/lỗ tại giá vào dưới mức tối thiểu.','Thoát theo thời gian = 1: đóng lệnh ở cuối nến 3 nếu chưa chạm cắt lỗ hay chốt lời. Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.','Chưa có: xác nhận ở khung nhỏ, mẫu 2 nến, lọc theo giờ trong ngày.'];
+METHODS.crt.warn='Chưa có lợi thế với mặc định: chạy thử 12 sản phẩm H4, D1 (2019–2026, phí 0,1%), mẫu quét râu lỗ ở mọi bộ thông số. Chỉ mẫu phá vỡ kèm lọc EMA 200 và thân nến lớn (bộ “Đề xuất chung”) có lãi nhỏ, vẫn kém PP6.';METHODS.crt.warnS='chưa có lợi thế';
+METHODS.crt.notes=['Phía đỉnh nến 1: quét râu (râu nến 2 vượt đỉnh, giá đóng nằm trong thân nến 1) → bán, cắt lỗ ở đỉnh nến 2; phá vỡ (giá đóng nến 2 trên đỉnh nến 1) → mua, cắt lỗ ở đáy nến 2. Phía đáy làm ngược lại.','Thân nến 2 đủ lớn theo một trong hai cách: ≥ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy). Màu nến không bắt buộc.','Vào lệnh ở giá đóng nến 2; chốt lời = R lần khoảng cắt lỗ. Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau.','Khung nến khác khung dữ liệu thì gộp từ nến dữ liệu theo giờ UTC (W1 từ thứ Hai). Lọc EMA: mua khi giá đóng nến 2 trên EMA, bán khi dưới; EMA 200 khung H4 cần hơn 800 nến H1.','Chạy thử (phí 0,1%): quét râu khoảng −0,1R mỗi lệnh, không phí cũng chỉ hòa; phá vỡ + EMA 200 + thân nến 2 ≥ 100% thân nến 1 + thân nến 1 ≥ 0,5 ATR + chốt 3R: +0,13R mỗi lệnh ở H4, 12 tháng cuối cũng +0,13R. Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.'];
 const NO=k=>Object.keys(METHODS).indexOf(k)+1;
 /* ===== Khai báo cho bộ tối ưu thông số (tab Lọc & tối ưu, chế độ Tối ưu) =====
    opt: thông số được dò và các giá trị thử (grid), điều kiện hợp lệ (ok), thông số cố định khi chạy thử (fix),
@@ -1150,9 +1164,10 @@ METHODS.donch.opt={grid:{n:[10,20,30,40,55],x:[5,10,15,20,30],atr:[1.5,2,3],rr:[
  METHODS.buygrid.opt=G('giảm');METHODS.buyrb.opt=G('giảm');METHODS.sellgrid.opt=G('tăng',false,true);METHODS.bothgrid.opt=G('lên hoặc xuống',true,true);
  METHODS.infinity.opt={win:90,grid:{step:GS,split:[30,50,70,90]},fix:{mode:'pct',capital:10000},cost:0.1,tfs:['4h','1h'],tfAll:['4h'],
   lbl:{step:'Lưới',split:'Tỷ lệ cho sản phẩm'},fv:{step:fvG.step,split:v=>v+'% vốn'},def:{step:1,split:70}};
- /* PP7: dùng chính nến dữ liệu làm nến vùng (H4 hoặc D1), vào lệnh ở giá mở nến kế tiếp */
- METHODS.crt.opt={grid:{tp:['far','mid'],minrr:[0,1,1.5],ema:[0,50,200],hold:[0,1,2]},fix:{tfz:'data',side:'both',capital:10000,risk:2,cost:0.1},tfs:['4h','1d','1h'],tfAll:['4h','1d'],
-  lbl:{tp:'Chốt lời',minrr:'Lời/lỗ tối thiểu',ema:'Lọc xu hướng',hold:'Giữ tối đa'},fv:{tp:v=>v=='mid'?'50% vùng':'đầu kia vùng',minrr:v=>v?'≥ '+fmt(v,1):'không lọc',ema:v=>v?'EMA '+v:'tắt',hold:v=>v?v+' nến':'không giới hạn'}};}
+ /* PP7: dùng chính nến dữ liệu (H4 hoặc D1), vào lệnh ở giá đóng nến 2; điều kiện thân nến 2 dò theo % thân nến 1 */
+ METHODS.crt.opt={grid:{pat:['both','bo','sw'],b2p:[50,100],rr:[1.5,2,3],b1:[0.25,0.5],ema:[0,200]},fix:{tfz:'data',side:'both',cond:'pct',hold:0,capital:10000,risk:2,cost:0.1},tfs:['4h','1d','1h'],tfAll:['4h','1d'],
+  lbl:{pat:'Mẫu',b2p:'Thân nến 2',rr:'Chốt lời',b1:'Thân nến 1',ema:'Lọc xu hướng'},fv:{pat:v=>({sw:'quét râu',bo:'phá vỡ'}[v]||'cả hai'),b2p:v=>'≥ '+v+'% thân 1',rr:v=>fmt(v,1)+'R',b1:v=>'≥ '+fmt(v,2)+' ATR',ema:v=>v?'EMA '+v:'tắt'},
+  ref:{pat:'bo',cond:'pct',b2p:100,rr:3,b1:0.5,ema:200},refL:'Đề xuất chung: phá vỡ (chạy thử 12 sản phẩm H4, D1 2019–2026)'};}
 
 const COMMON=['Spot: không đòn bẩy, không bán khống.','Trong một nến, giá giả định đi Mở → Thấp → Cao → Đóng (nến tăng) hoặc Mở → Cao → Thấp → Đóng (nến giảm). Giá nhảy qua nhiều mắc thì xử lý lần lượt từng mắc; giá nằm giữa hai mắc thì chỉ cập nhật thả nổi.','Phương pháp có cắt lỗ: khối lượng = số dư × % rủi ro ÷ khoảng cắt lỗ; lệnh khớp đúng mức cắt lỗ, chốt lời (giá mở nhảy qua thì khớp ở giá mở).','Lab không tính phí, trượt giá (trừ ô “Chi phí” của PP6, PP7, trừ một lần khi đóng lệnh); lưới có thêm dòng “Phí ước tính”. Vốn chiếm dụng = giá vào × số lượng các lệnh đang mở. “Vốn tài khoản”: tài khoản về 0 thì báo cháy và dừng.','Bấm tay: mỗi lần bấm giá đi đúng một mắc lưới; hoàn tác lùi một bước. Tải giá Binance chỉ chạy ở bản trên GitHub Pages.','Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
 METHODS.buygrid.notes=['Lệnh mua và lệnh cắt khớp đúng giá mắc. Lúc bắt đầu chưa mua.','Cắt: lệnh cao nhất đang lỗ cùng càng ít lệnh thấp nhất (lãi nhiều nhất) càng tốt sao cho tổng dương; lặp đến khi hết cắt được.','“Tối đa lệnh mở”: đủ thì ngừng mua. Rủi ro: giá giảm kéo dài thì ôm nhiều lệnh lỗ.','Chưa xác nhận: giới hạn số lệnh hoặc vốn trong phương pháp gốc.'];
@@ -1161,13 +1176,15 @@ function renderNotes(){const m=METHODS[$('method').value];$('notesT').textConten
 
 
 /* ===== Điều khiển ===== */
-const ADVK={_:['mode','max','cap'],infinity:['mode','split'],donch:['side','ent','hold','capital','risk','cost'],crt:['side','tfz','hold','capital','risk','max','cost']};
+const ADVK={_:['mode','max','cap'],infinity:['mode','split'],donch:['side','ent','hold','capital','risk','cost'],crt:['side','tfz','b1','ema','hold','capital','risk','max','cost']};
 function renderParams(){const m=METHODS[$('method').value],V=PM[$('method').value]||{},val=q=>{const v=V[q.k];return v==null||Number.isNaN(v)?q.v:v};
  /* Thông số ít chỉnh thu vào mục “Thông số khác” (chỉ đổi cách hiện, không đổi thông số) */
- const k=$('method').value,adv=ADVK[k]||ADVK._,one=q=>`<label>${q.l}${q.t=='sel'?`<select id="p_${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==val(q)?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="p_${q.k}" type="number" step="any" value="${val(q)}">`}</label>`;
+ const k=$('method').value,adv=ADVK[k]||ADVK._,one=q=>`<label${q.on?` data-on="${q.on.join(':')}"`:''}>${q.l}${q.t=='sel'?`<select id="p_${q.k}">${q.o.map(o=>`<option value="${o[0]}"${o[0]==val(q)?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input id="p_${q.k}" type="number" step="any" value="${val(q)}">`}</label>`;
  const A=m.params.filter(q=>adv.includes(q.k)),Mn=m.params.filter(q=>!adv.includes(q.k));
  $('params').innerHTML=(m.opt?`<label id="p__sw">Bộ thông số<select id="p__set"></select></label><div class="row" id="p__dw" hidden style="margin-top:0"><button type="button" class="s sm" id="p__def">↺ Về mặc định</button></div>`:'')+Mn.map(one).join('')+(A.length?`<details class="more" style="grid-column:1/-1;margin-top:0"><summary>Thông số khác (${A.length})</summary><div class="grid" style="margin-top:8px">${A.map(one).join('')}</div></details>`:'');
- if(m.opt)presetFill()}
+ if(m.opt)presetFill();paramOn()}
+/* Ô có data-on="khóa:giá trị" chỉ hiện khi ô chọn khóa đang ở giá trị đó (ví dụ PP7: điều kiện thân nến 2) */
+function paramOn(){$('params').querySelectorAll('[data-on]').forEach(l=>{const [k,v]=l.dataset.on.split(':'),e=$('p_'+k);l.hidden=!!e&&e.value!==v})}
 /* Bộ thông số có sẵn cho phương pháp có khai báo tối ưu: mặc định, đề xuất chung, và các kết quả đã tính ở tab Lọc & tối ưu */
 function presets(k){const m=METHODS[k],o=m.opt,d={},has=q=>m.params.some(z=>z.k==q),only=p=>Object.fromEntries(Object.entries(p).filter(([q])=>has(q)));m.params.forEach(q=>{if(q.k in o.grid)d[q.k]=q.v});
  return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved(k):[]).map(x=>({...x,p:only(x.p)}))]}
@@ -1178,11 +1195,11 @@ function presetFill(sel){const k=$('method').value,el=$('p__set');if(!el)return;
  const rich=L.length>1;$('p__sw').hidden=!rich;$('p__dw').hidden=rich||cur=='def';
  el.innerHTML=L.map(x=>`<option value="${x.id}">${x.l}</option>`).join('')+(cur?'':'<option value="" disabled>Đã sửa tay</option>');el.value=cur||''}
 function presetApply(id){const L=presets($('method').value),x=L.find(z=>z.id==id);if(!x)return;
- for(const [q,v] of Object.entries(x.p)){const e=$('p_'+q);if(e)e.value=v}presetFill(id);labSum()}
+ for(const [q,v] of Object.entries(x.p)){const e=$('p_'+q);if(e)e.value=v}presetFill(id);paramOn();labSum()}
 window.tlPresetFill=()=>{if($('p__set'))presetFill()};
 window.tlLabPreset=(k,id)=>{if($('method').value!==k){$('method').value=k;$('method').onchange()}presetFill();presetApply(id)};
 $('params').addEventListener('click',e=>{if(e.target.closest('#p__def'))presetApply('def')});
-$('params').addEventListener('change',e=>{if(e.target.id=='p__set')presetApply(e.target.value);else if($('p__set'))presetFill()});
+$('params').addEventListener('change',e=>{if(e.target.id=='p__set')presetApply(e.target.value);else if($('p__set'))presetFill();paramOn()});
 function readP(mk){const p={};METHODS[mk||$('method').value].params.forEach(q=>{const v=$('p_'+q.k).value;p[q.k]=q.t=='sel'?v:parseFloat(v)});return p}
 const err=m=>{$('err').textContent=m||''};
 function stop(){clearInterval(timer);timer=null;ctlB()}
@@ -1340,10 +1357,10 @@ function spark(cv,d){const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H||d.lengt
 /* Chạy hết dữ liệu mà không có lệnh nào: nói lý do thay vì để trống (chỉ là chữ, không sửa logic phương pháp) */
 function noTrade(){const k=$('method').value,p=S.p,m0='Chưa có lệnh nào trong khoảng dữ liệu này.';
  if(k!='crt'||!(p.ema>0))return m0;
- const Z={'1h':36e5,'4h':144e5,'1d':864e5}[p.tfz]||0,tm=b=>b.ms!=null?b.ms:b.t>1e11?b.t:null;let dt=Infinity;
+ const Z={'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5}[p.tfz]||0,tm=b=>b.ms!=null?b.ms:b.t>1e11?b.t:null;let dt=Infinity;
  for(let i=1;i<Math.min(bars.length,60);i++){const u=tm(bars[i-1]),v=tm(bars[i]);if(u!=null&&v!=null&&v>u)dt=Math.min(dt,v-u)}
  const per=Z&&dt<Infinity&&Z>dt?Math.round(Z/dt):1,need=Math.ceil(p.ema*per);if(bars.length>need)return m0;
- return `Chưa có lệnh nào: lọc EMA${p.ema}${per>1?' vùng '+{'1h':'H1','4h':'H4','1d':'D1'}[p.tfz]:''} cần hơn ${fmt(need,0)} nến dữ liệu mới bắt đầu (đang có ${fmt(bars.length,0)}). Tăng số nến hoặc đặt EMA = 0 để tắt.`}
+ return `Chưa có lệnh nào: lọc EMA${p.ema}${per>1?' khung '+{'15m':'M15','1h':'H1','4h':'H4','1d':'D1','1w':'W1'}[p.tfz]:''} cần hơn ${fmt(need,0)} nến dữ liệu mới bắt đầu (đang có ${fmt(bars.length,0)}). Tăng số nến hoặc đặt EMA = 0 để tắt.`}
 function hero(M){const net=S.real+S.fl,sg=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
  $('h_tot').textContent=sg(net);$('h_tot').className='big '+cls(net);
  const pc=S.p.cap>0?[net/S.p.cap*100,' vốn']:S.maxNot>0?[net/S.maxNot*100,' / vốn chiếm dụng']:null;
@@ -1675,7 +1692,7 @@ const NET='Nếu bạn đang mở bản lưu trong claude.ai thì bản này kh�
 const DEF_LIST='BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT, AVAXUSDT, DOTUSDT, LTCUSDT, TRXUSDT, PAXGUSDT';
 /* Gợi ý cho từng phương pháp: loại sản phẩm hợp và bộ lọc xu hướng mặc định */
 const HINT={
- crt:{tr:'side',t:'Sản phẩm đi ngang, hay quét đỉnh/đáy cũ rồi quay đầu. ⚠ Chưa có lợi thế sau phí.'},
+ crt:{tr:'trend',t:'Sản phẩm có xu hướng, hay bứt phá mạnh khỏi nến trước. ⚠ Mẫu quét râu chưa có lợi thế sau phí.'},
  donch:{tr:'trend',t:'Sản phẩm có xu hướng rõ, chạy một chiều dài. Kém khi đi ngang giật qua lại.'},
  buygrid:{tr:'side',t:'Sản phẩm đi ngang, dao động nhiều quanh một vùng. Kém khi giá giảm kéo dài.'},
  infinity:{tr:'side',t:'Sản phẩm đi ngang, giá cuối gần giá đầu. Kém khi giảm sâu kéo dài hoặc tăng một chiều mạnh.'},
@@ -2045,6 +2062,8 @@ try{const v=JSON.parse(localStorage.getItem('tl_optui')||'{}');if(v&&typeof v=='
 if(!METHODS[U.m]||!METHODS[U.m].opt)U.m=KEYS.find(k=>METHODS[k].opt)||'donch';
 const keepU=()=>{try{localStorage.setItem('tl_optui',JSON.stringify(U))}catch(e){}};
 let RES={};try{const v=JSON.parse(localStorage.getItem('tl_opt')||'{}');if(v&&typeof v=='object')RES=v}catch(e){}
+/* PP7 đã đổi cách hoạt động (12/2026, mẫu quét râu / phá vỡ): bỏ kết quả tối ưu PP7 cũ vì thông số cũ không còn dùng được */
+for(const [q,r] of Object.entries(RES))if(r&&r.k=='crt'&&!(r.P||[]).some(p=>p&&'pat' in p))delete RES[q];
 /* Lưu kết quả; quá MAXR kết quả hoặc đầy bộ nhớ thì bỏ kết quả cũ nhất */
 function keepR(){for(;;){const ks=Object.keys(RES);if(ks.length>MAXR){delete RES[ks.sort((a,b)=>RES[a].at-RES[b].at)[0]];continue}
   try{localStorage.setItem('tl_opt',JSON.stringify(RES));return}catch(e){if(ks.length<=1)return;delete RES[ks.sort((a,b)=>RES[a].at-RES[b].at)[0]]}}}
@@ -2340,7 +2359,7 @@ $('notes').innerHTML=['Dữ liệu: khoảng 6 năm nến đã đóng từ Binan
  'Chung: mọi sản phẩm trong danh sách × khung H4 và D1, chọn theo trung vị các ô. Đáng tin nhất.',
  'Riêng: 1 sản phẩm · 1 khung. Dễ khớp quá mức, nên nếu đã có kết quả Chung thì chỉ chọn trong 25% bộ tốt nhất của Chung, luôn so với bộ chung và khuyên dùng bộ chung nếu bộ riêng không hơn.',
  'Điểm = lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%), lấy trung bình với các bộ lân cận để ưu tiên vùng ổn định.',
- 'Giả định: phí 0,1% mỗi lệnh; PP6 chỉ mua, PP7 mua và bán (nến dữ liệu làm nến vùng), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.',
+ 'Giả định: phí 0,1% mỗi lệnh; PP6 chỉ mua, PP7 mua và bán (dùng chính nến dữ liệu), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.',
  'Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: tổng giá vào các lệnh đang mở vượt vốn đang có là hết vốn, dừng chu kỳ đó (thận trọng). “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.',
  'Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy hoặc Rất nhạy: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.',
  'Độ nhạy: chạy lại bộ đề xuất trên 6 tháng gần nhất với đường đi trong nến lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch nhiều là kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy”.',
@@ -3391,7 +3410,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.11';
+const APP_VER='2026-12-03.12';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -3687,7 +3706,7 @@ const TR=[
 ["Chung: mọi sản phẩm trong danh sách × khung H4 và D1, chọn theo trung vị các ô. Đáng tin nhất.","General: every asset in the list × H4 and D1, picked by the median of the cells. Most reliable.","通用：列表中所有品种 × H4 和 D1，按各单元格中位数挑选。最可靠。"],
 ["Riêng: 1 sản phẩm · 1 khung. Dễ khớp quá mức, nên nếu đã có kết quả Chung thì chỉ chọn trong 25% bộ tốt nhất của Chung, luôn so với bộ chung và khuyên dùng bộ chung nếu bộ riêng không hơn.","Specific: 1 asset · 1 timeframe. Easy to overfit, so if a General result exists it only picks within the top 25% of General sets, always compares with the general set and recommends the general set if the specific one isn't better.","单独：1 个品种 · 1 个周期。容易过拟合，所以如果已有通用结果，只在通用结果最好的 25% 参数组中挑选，始终与通用参数组比较，若单独参数组不更好则建议使用通用参数组。"],
 ["Điểm = lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%), lấy trung bình với các bộ lân cận để ưu tiên vùng ổn định.","Score = yearly profit ÷ max drawdown (at least 5%), averaged with neighbouring sets to favour a stable region.","得分 = 年化收益 ÷ 最大回撤（至少 5%），并与相邻参数组取平均，以优先稳定区域。"],
-["Giả định: phí 0,1% mỗi lệnh; PP6 chỉ mua, PP7 mua và bán (nến dữ liệu làm nến vùng), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.","Assumptions: 0.1% fee per trade; PP6 buy only, PP7 buy and sell (data candles as range candles), risk 2%. “Apply to Lab” fills in exactly these assumptions.","假设：每笔手续费 0.1%；PP6 仅买入，PP7 买入和卖出（数据 K 线作区间 K 线），风险 2%。“应用到 Lab”会准确填入这些假设。"],
+["Giả định: phí 0,1% mỗi lệnh; PP6 chỉ mua, PP7 mua và bán (dùng chính nến dữ liệu), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.","Assumptions: 0.1% fee per trade; PP6 buy only, PP7 buy and sell (using the data candles themselves), risk 2%. “Apply to Lab” fills in exactly these assumptions.","假设：每笔手续费 0.1%；PP6 仅买入，PP7 买入和卖出（直接使用数据 K 线），风险 2%。“应用到 Lab”会准确填入这些假设。"],
 ["Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: tổng giá vào các lệnh đang mở vượt vốn đang có là hết vốn, dừng chu kỳ đó (thận trọng). “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.","Grids: run in 90-day cycles (a new grid each cycle) on H4 candles (grid results barely change vs H1, M15), limited capital, account at 0 is a blow-up; spot grids never exceed 100% of capital. Grids buy a fixed quantity, so the higher the price the more each order costs: when the total entry value of open orders exceeds the capital available it is out of capital and that cycle stops (conservative). “Capital used when fully loaded” = max orders × value per order ÷ capital. Lock “Accepted drawdown” to see only sets that don't blow up.","网格：在 H4 K 线上按 90 天周期运行（每个周期新建网格；网格结果与 H1、M15 几乎相同），资金有限，账户归零即爆仓；spot 网格不超过 100% 资金。网格买入固定数量，价格越高每单越贵：持仓单入场总值超过现有资金即资金耗尽，该周期停止（保守）。“满单时占用资金” = 最多单数 × 每单金额 ÷ 资金。锁定“可接受回撤”以只看不爆仓的参数组。"],
 ["Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy hoặc Rất nhạy: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.","Confidence (4 dots): enough trades, profitable in the test part, not worse than the default set, inside a stable region. Blow-up or Very sensitive: at most 1 dot; Slightly sensitive: minus 1 dot. Low or Medium is for reference only.","可信度（4 个点）：交易足够、检验部分盈利、不差于默认参数组、处于稳定区域。爆仓或非常敏感：最多 1 个点；略敏感：减 1 个点。低或中等仅供参考。"],
 ["Độ nhạy: chạy lại bộ đề xuất trên 6 tháng gần nhất với đường đi trong nến lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch nhiều là kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy”.","Sensitivity: reruns the suggested set on the last 6 months with the intra-candle path taken from smaller candles (D1 → H4, H4 → H1, H1 → M15). A big gap means a less reliable result. If you lock another set, tap “Check sensitivity”.","敏感度：用更小周期 K 线的 K 线内路径（D1 → H4、H4 → H1、H1 → M15）在最近 6 个月重新运行建议参数组。差异大说明结果不太可靠。锁定其他参数组时，点击“检查敏感度”。"],
@@ -3858,25 +3877,8 @@ const TR=[
 ["Giá vượt đỉnh N nến trước thì mua. Cắt lỗ ban đầu cách giá vào k × ATR, sau đó dời lên theo đáy X nến gần nhất. Khối lượng sao cho chạm cắt lỗ mất 2% số dư.","Buy when price breaks above the high of the previous N candles. Initial stop k × ATR from entry, then trailed up along the low of the last X candles. Size so that hitting the stop loses 2% of the balance.","价格突破前 N 根 K 线最高价时买入。初始止损距入场价 k × ATR，之后沿最近 X 根 K 线的最低价上移。数量使触及止损时亏损余额的 2%。"],
 ["PP6 cần nến (giá mở, cao, thấp, đóng): không dùng được bấm tay.","PP6 needs candles (open, high, low, close): manual mode can't be used.","PP6 需要 K 线（开、高、低、收）：不能使用手动模式。"],
 ["Donchian Breakout · vào 20 · ra 10 nến · cắt lỗ 2×ATR · gồng theo kênh · rủi ro 2%","Donchian Breakout · entry 20 · exit 10 candles · stop 2×ATR · ride the channel · risk 2%","Donchian Breakout · 入场 20 · 离场 10 根 K 线 · 止损 2×ATR · 沿通道持有 · 风险 2%"],
-["Chỉ mua (nến 1 giảm, nến 2 quét đáy)","Buy only (candle 1 down, candle 2 sweeps the low)","仅买入（K 线1下跌，K 线2扫低点）"],
-["Chỉ bán (nến 1 tăng, nến 2 quét đỉnh)","Sell only (candle 1 up, candle 2 sweeps the high)","仅卖出（K 线1上涨，K 线2扫高点）"],
-["Chốt lời ở","Take profit at","止盈位置"],
-["Đầu bên kia của vùng nến 1","Other end of the candle-1 range","K 线1区间的另一端"],
-["Mức 50% của vùng nến 1","50% of the candle-1 range","K 线1区间的 50%"],
-["Lời/lỗ tối thiểu (0 = không lọc)","Min reward/risk (0 = no filter)","最小盈亏比（0 = 不筛选）"],
-["Lọc xu hướng EMA (số nến vùng; 0 = tắt)","EMA trend filter (range candles; 0 = off)","EMA 趋势过滤（区间 K 线数；0 = 关闭）"],
-["Khung nến vùng","Range timeframe","区间 K 线周期"],
 ["Dùng chính nến dữ liệu","Use the data candles themselves","直接使用数据 K 线"],
-["Thoát sau số nến vùng (0 = tắt)","Exit after N range candles (0 = off)","N 根区间 K 线后离场（0 = 关闭）"],
 ["Cách hoạt động · PP7: Candle Range Theory","How it works · PP7: Candle Range Theory","运作方式 · PP7: Candle Range Theory"],
-["Nến vùng mặc định H4 gộp từ dữ liệu H1 theo giờ UTC (dữ liệu đã từ H4 trở lên thì dùng chính nến dữ liệu); nên tải 2000–6000 nến H1 cho đủ EMA 200.","Range candles default to H4 built from H1 data by UTC hour (data already H4 or higher uses the data candles themselves); load 2000–6000 H1 candles for enough EMA 200.","区间 K 线默认为由 H1 数据按 UTC 小时合成的 H4（数据已是 H4 或更大周期则直接使用数据 K 线）；建议加载 2000–6000 根 H1 K 线以满足 EMA 200。"],
-["Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy, đóng ra ngoài vùng, giá mở nến 3 đã qua cắt lỗ, hoặc lời/lỗ tại giá vào dưới mức tối thiểu.","Skipped when candle 2 sweeps both high and low, closes outside the range, candle 3 opens past the stop, or reward/risk at entry is below the minimum.","K 线2同时扫高低点、收盘在区间外、K 线3开盘已越过止损，或入场盈亏比低于最小值时跳过。"],
-["Thoát theo thời gian = 1: đóng lệnh ở cuối nến 3 nếu chưa chạm cắt lỗ hay chốt lời. Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.","Time exit = 1: close at the end of candle 3 if neither stop nor target was hit. The sell side needs short selling; for spot only choose “Buy only”.","时间离场 = 1：若未触及止损或止盈，在 K 线3结束时平仓。卖出方向需要做空；只做 spot 请选“仅买入”。"],
-["Chưa có: xác nhận ở khung nhỏ, mẫu 2 nến, lọc theo giờ trong ngày.","Not yet: lower-timeframe confirmation, 2-candle pattern, time-of-day filter.","尚未包含：小周期确认、2根 K 线形态、按时段过滤。"],
-["Mẫu 3 nến · quét đỉnh/đáy rồi quay lại vùng · cần dữ liệu nến","3-candle pattern · sweep high/low then back into the range · needs candle data","3根 K 线形态 · 扫高/低点后回到区间 · 需要 K 线数据"],
-["Nến 1 tăng, nến 2 quét qua đỉnh nến 1 rồi đóng lại trong vùng → bán ở giá mở nến 3 (ngược lại: nến 1 giảm, quét đáy → mua). Cắt lỗ ở râu nến 2, chốt lời ở đầu kia nến 1. Lọc: thân nến 1 ≥ 0,25 ATR, theo xu hướng EMA 200.","Candle 1 up, candle 2 sweeps above candle 1's high then closes back inside the range → sell at candle 3's open (mirror: candle 1 down, sweeps the low → buy). Stop at candle 2's wick, target at the other end of candle 1. Filters: candle 1 body ≥ 0.25 ATR, with the EMA 200 trend.","K 线1上涨，K 线2扫过 K 线1高点后收回区间内 → 在 K 线3开盘卖出（反之：K 线1下跌、扫低点 → 买入）。止损在 K 线2影线，止盈在 K 线1另一端。过滤：K 线1实体 ≥ 0.25 ATR，顺 EMA 200 趋势。"],
-["⚠ Chưa có lợi thế: chạy thử trên 12 sản phẩm, mọi cách (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ sau phí 0,1%. Chỉ để nghiên cứu.","⚠ No edge: backtested on 12 assets, every variant (default, FVG entry, optimized set) breaks even or loses after the 0.1% fee. For research only.","⚠ 暂无优势：在 12 个品种上回测，所有方式（默认、FVG 入场、优化参数组）扣除 0.1% 手续费后都持平或亏损。仅供研究。"],
-["Candle Range Theory · vùng H4 · vào nến 3 · chốt đầu kia · lời/lỗ ≥ 1 · EMA200 · rủi ro 2%","Candle Range Theory · range H4 · enter candle 3 · target other end · R/R ≥ 1 · EMA200 · risk 2%","Candle Range Theory · 区间 H4 · K 线3入场 · 止盈另一端 · 盈亏比 ≥ 1 · EMA200 · 风险 2%"],
 ["Đang tải dữ liệu…","Loading data…","正在加载数据…"],
 ["Đang tải BTCUSDT khung H1…","Loading BTCUSDT H1…","正在加载 BTCUSDT H1…"],
 ["Đã tải BTCUSDT · 500 nến H1 · 12/11/2026 07:00 → 03/12/2026 02:00\nGiá đầu 73,528.76 → giá mới nhất 59,319.32 (-19.33%) · cao nhất 73,696.86 · thấp nhất 55,130\nNến cuối có thể chưa đóng (đang chạy).","Loaded BTCUSDT · 500 H1 candles · 12/11/2026 07:00 → 03/12/2026 02:00\nFirst price 73,528.76 → latest 59,319.32 (-19.33%) · high 73,696.86 · low 55,130\nThe last candle may not be closed yet (running).","已加载 BTCUSDT · 500 根 H1 K 线 · 12/11/2026 07:00 → 03/12/2026 02:00\n首价 73,528.76 → 最新 59,319.32 (-19.33%) · 最高 73,696.86 · 最低 55,130\n最后一根 K 线可能尚未收盘（进行中）。"],
@@ -3974,21 +3976,10 @@ const TR=[
 ["Đỉnh kênh","Channel high","通道上沿"],
 ["giá chạm mức này thì mua","price touching this level buys","价格触及此水平即买入"],
 ["Đáy kênh","Channel low","通道下沿"],
-["Nến vùng","Range candles","区间 K 线"],
-["H4 gộp từ nến dữ liệu theo giờ UTC · 126 nến","H4 built from data candles by UTC hour · 126 candles","由数据 K 线按 UTC 小时合成 H4 · 126 根 K 线"],
+["H4 gộp từ nến dữ liệu theo giờ UTC · 126 nến","H4 built from data candles by UTC hour · 126 candles","H4（由数据 K 线按 UTC 小时合成）· 126 根 K 线"],
 ["Lọc EMA 200","EMA 200 filter","EMA 200 过滤"],
-["chưa đủ 200 nến vùng để tính EMA nên chưa có tín hiệu. Hãy tải thêm dữ liệu.","not enough range candles (200) for the EMA yet, so no signal. Load more data.","区间 K 线不足 200 根，无法计算 EMA，暂无信号。请加载更多数据。"],
-["Mẫu CRT (mua / bán)","CRT patterns (buy / sell)","CRT 形态（买 / 卖）"],
-["Bị loại vì thân nến 1 nhỏ (< 0.25 × ATR)","Rejected: small candle-1 body (< 0.25 × ATR)","被排除：K 线1实体过小（< 0.25 × ATR）"],
 ["Bị lọc xu hướng EMA","Filtered by EMA trend","被 EMA 趋势过滤"],
-["Bị loại vì màu nến 1 ngược chiều cú quét","Rejected: candle 1 colour against the sweep","被排除：K 线1颜色与扫单方向相反"],
-["Nến quét cả đỉnh lẫn đáy (bỏ qua)","Candle swept both high and low (skipped)","K 线同时扫高点和低点（跳过）"],
 ["Bỏ qua khi vào lệnh","Skipped at entry","入场时跳过"],
-["Chưa có lệnh nào: lọc EMA200 vùng H4 cần hơn 800 nến dữ liệu mới bắt đầu (đang có 500). Tăng số nến hoặc đặt EMA = 0 để tắt.","No trades: the H4-range EMA200 filter needs more than 800 data candles to start (have 500). Increase candles or set EMA = 0 to turn it off.","没有交易：H4 区间的 EMA200 过滤需要超过 800 根数据 K 线才开始（当前 500）。增加 K 线数量或将 EMA 设为 0 关闭。"],
-["Đỉnh vùng","Range high","区间高点"],
-["50% vùng","50% of zone","区间 50%"],
-["Đáy vùng","Range low","区间低点"],
-["nến giảm: quét xuống rồi đóng trên mức này → mua","down candle: swept below, then closed above this level → buy","下跌 K 线：向下扫过后收于此水平上方 → 买入"],
 ["Hồ sơ trên máy này · không cần đăng nhập","Profile on this device · no sign-in needed","本设备上的资料 · 无需登录"],
 ["Tài khoản giao dịch","Trading account","交易账户"],
 ["Vốn tài khoản","Account capital","账户资金"],
@@ -4434,43 +4425,27 @@ const TR=[
 ["Cắt lỗ (dời theo kênh)","Stop (trails the channel)","止损（随通道移动）"],
 ["ra {} nến","exit {} candles","出场 {} 根 K 线"],
 ["giữ ≤ {} nến","hold ≤ {} candles","持有 ≤ {} 根 K 线"],
-["giữ ≤ {} nến vùng","hold ≤ {} zone candles","持有 ≤ {} 根区间 K 线"],
 ["theo giá đóng","on close","按收盘价"],
 ["phí {}","fee {}","手续费 {}"],
 ["mua và bán","buy and sell","买和卖"],
 ["chỉ bán","sell only","仅卖"],
 ["chỉ mua","buy only","仅买"],
 ["Số nến EMA lọc xu hướng phải từ 0 (tắt) đến 1000.","EMA trend filter length must be 0 (off) to 1000.","EMA 趋势过滤 K 线数必须在 0（关闭）到 1000 之间。"],
-["Tỷ lệ lời/lỗ tối thiểu và số nến giữ lệnh không được âm.","Minimum reward/risk and holding candles can't be negative.","最低盈亏比和持仓 K 线数不能为负。"],
-["giá vào đã vượt mức cắt lỗ (đáy nến 2)","entry already beyond the stop (candle 2 low)","入场价已越过止损（K 线 2 低点）"],
-["giá vào đã vượt mức cắt lỗ (đỉnh nến 2)","entry already beyond the stop (candle 2 high)","入场价已越过止损（K 线 2 高点）"],
-["giá vào đã vượt mục tiêu chốt lời","entry already beyond the take-profit target","入场价已越过止盈目标"],
-["tỷ lệ lời/lỗ {} thấp hơn mức tối thiểu {}","reward/risk {} below the minimum {}","盈亏比 {} 低于最低要求 {}"],
 ["đã đủ {} lệnh mở","already {} open trades","已有 {} 笔持仓"],
-["vùng {}","zone {}","区间 {}"],
-["{} gộp từ nến dữ liệu theo giờ UTC","{} built from data candles by UTC hour","由数据 K 线按 UTC 时间合成 {}"],
+["{} gộp từ nến dữ liệu theo giờ UTC","{} built from data candles by UTC hour","{}（由数据 K 线按 UTC 时间合成）"],
 ["chính nến dữ liệu (khung dữ liệu đã ≥ {})","the data candles themselves (data timeframe already ≥ {})","数据 K 线本身（数据周期已 ≥ {}）"],
 ["chính nến dữ liệu (dữ liệu không có thời gian nên không gộp được)","the data candles themselves (no timestamps, so they can't be merged)","数据 K 线本身（数据没有时间，无法合成）"],
 ["chính nến dữ liệu","the data candles themselves","数据 K 线本身"],
 ["Lọc EMA {}","EMA filter {}","EMA 过滤 {}"],
-["chưa đủ {} nến vùng để tính EMA nên chưa có tín hiệu. Hãy tải thêm dữ liệu.","fewer than {} zone candles to compute the EMA, so no signals yet. Load more data.","区间 K 线不足 {} 根，无法计算 EMA，因此暂无信号。请加载更多数据。"],
 ["Bị loại vì thân nến 1 nhỏ (< {} × ATR)","Rejected: candle 1 body too small (< {} × ATR)","因 K 线 1 实体过小被排除（< {} × ATR）"],
 ["nến dữ liệu","data candles","数据 K 线"],
-["vào nến 3","enter on candle 3","第 3 根 K 线入场"],
-["chốt 50%","take profit at 50%","50% 处止盈"],
-["chốt đầu kia","take profit at the far end","另一端止盈"],
-["lời/lỗ ≥ {}","reward/risk ≥ {}","盈亏比 ≥ {}"],
-["Chưa có lợi thế: chạy thử trên 12 sản phẩm, mọi cách (mặc định, vào bằng FVG, bộ tối ưu) đều hòa hoặc lỗ sau phí 0,1%. Chỉ để nghiên cứu.","No edge: backtested on 12 assets, every variant (default, FVG entry, optimized set) breaks even or loses after the 0.1% fee. For research only.","暂无优势：在 12 个品种上回测，所有方式（默认、FVG 入场、优化参数组）扣除 0.1% 手续费后都持平或亏损。仅供研究。"],
 ["chưa có lợi thế","no edge yet","暂无优势"],
 ["{}% vốn","{}% of capital","{}% 资金"],
 ["Tối đa mỗi chiều","Max per side","每方向最多"],
 ["Tối đa","Max","最多"],
 ["Vốn dùng khi đủ lệnh","Capital used when fully filled","满单时使用资金"],
 ["Tỷ lệ cho sản phẩm","Asset share","品种比例"],
-["Lời/lỗ tối thiểu","Min reward/risk","最低盈亏比"],
 ["Lọc xu hướng","Trend filter","趋势过滤"],
-["Giữ tối đa","Max hold","最长持有"],
-["đầu kia vùng","far end of zone","区间另一端"],
 ["không lọc","no filter","不过滤"],
 ["không giới hạn","unlimited","不限"],
 ["Cách hoạt động","How it works","运作方式"],
@@ -4510,7 +4485,7 @@ const TR=[
 ["Số lần cắt/bán","Closes/sells","平仓/卖出次数"],
 ["Dữ liệu tự nhập","Manual data","手动输入数据"],
 ["Chưa có lệnh nào trong khoảng dữ liệu này.","No trades in this data range.","该数据范围内没有交易。"],
-["Chưa có lệnh nào: lọc EMA{} cần hơn {} nến dữ liệu mới bắt đầu (đang có {}). Tăng số nến hoặc đặt EMA = 0 để tắt.","No trades yet: the EMA{} filter needs more than {} data candles to start (have {}). Increase the candle count or set EMA = 0 to turn it off.","暂无交易：EMA{} 过滤需要超过 {} 根数据 K 线才开始（当前 {}）。请增加 K 线数量，或设 EMA = 0 关闭。"],
+["Đang tải BTCUSDT khung H4… 1000/3000 nến","Loading BTCUSDT H4… 1000/3000 candles","正在加载 BTCUSDT H4… 1000/3000 根 K 线"],
 ["{}% / vốn chiếm dụng","{}% / capital used","{}% / 占用资金"],
 ["đã chốt {}","realized {}","已实现 {}"],
 ["thả nổi {}","floating {}","浮动 {}"],
@@ -5009,11 +4984,70 @@ const TR=[
 ["{#} phút","{} minutes","{} 分钟"],
 ["{#} ngày","{} days","{} 天"],
 ["Đã điền sẵn từ tab Lọc · Tìm kiếm.","Prefilled from the Screen & Optimize tab · Scan.","已从筛选与优化标签页 · 扫描预填。"],
-["nến tăng: quét lên rồi đóng dưới mức này → bán","up candle: swept above, then closed below this level → sell","上涨 K 线：向上扫过后收于此水平下方 → 卖出"],
 ["Mua mắc {#}","Buy level {}","买入档位 {}"],
 ["Bán mắc {#}","Sell level {}","卖出档位 {}"],
 ["Cắt mắc {#}","Close level {}","平仓档位 {}"],
-["Đang kết nối lại…","Reconnecting…","正在重新连接…"]
+["Đang kết nối lại…","Reconnecting…","正在重新连接…"],
+["Mẫu 2 nến · quét râu hoặc phá vỡ nến 1 · cần dữ liệu nến", "2-candle pattern · wick sweep or breakout of candle 1 · needs candle data", "2 根 K 线形态 · 扫过或突破 K 线 1 · 需要 K 线数据"],
+["Nến 2 quét râu qua đỉnh nến 1 rồi đóng trong thân nến 1 → bán; nến 2 đóng trên đỉnh nến 1 (phá vỡ) → mua. Phía đáy làm ngược lại. Vào lệnh ở giá đóng nến 2, cắt lỗ ở đầu bên kia của nến 2 (đỉnh khi bán, đáy khi mua), chốt lời bằng R lần khoảng cắt lỗ. Lọc: thân nến 1 ≥ k × ATR, thân nến 2 đủ lớn so với thân hoặc râu nến 1.", "Candle 2's wick sweeps above candle 1's high, then it closes inside candle 1's body → sell; candle 2 closes above candle 1's high (breakout) → buy. The low side mirrors this. Entry at candle 2's close, stop at candle 2's far end (high when selling, low when buying), take profit at R times the stop distance. Filters: candle 1 body ≥ k × ATR, candle 2 body large enough versus candle 1's body or wick.", "K 线 2 的影线扫过 K 线 1 高点后收于 K 线 1 实体内 → 卖出；K 线 2 收于 K 线 1 高点之上（突破）→ 买入。低点一侧相反。以 K 线 2 收盘价入场，止损设在 K 线 2 另一端（卖出时为高点，买入时为低点），止盈为止损距离的 R 倍。过滤：K 线 1 实体 ≥ k × ATR，K 线 2 实体相对 K 线 1 的实体或影线足够大。"],
+["Mẫu", "Pattern", "形态"],
+["Quét râu và phá vỡ", "Wick sweep and breakout", "扫影线和突破"],
+["Chỉ quét râu", "Wick sweep only", "仅扫影线"],
+["Chỉ phá vỡ", "Breakout only", "仅突破"],
+["Chỉ mua", "Buy only", "仅买入"],
+["Chỉ bán", "Sell only", "仅卖出"],
+["Điều kiện thân nến 2", "Candle 2 body rule", "K 线 2 实体条件"],
+["% thân nến 1", "% of candle 1 body", "K 线 1 实体的 %"],
+["Số lần râu nến 1", "Multiple of candle 1 wick", "K 线 1 影线的倍数"],
+["Thân nến 2 ≥ % thân nến 1", "Candle 2 body ≥ % of candle 1 body", "K 线 2 实体 ≥ K 线 1 实体的 %"],
+["Thân nến 2 ≥ số lần râu nến 1", "Candle 2 body ≥ × candle 1 wick", "K 线 2 实体 ≥ K 线 1 影线的倍数"],
+["Chốt lời (lần khoảng cắt lỗ)", "Take profit (× stop distance)", "止盈（止损距离的倍数）"],
+["Thân nến 1 ≥ số lần ATR 14 (0 = tắt)", "Candle 1 body ≥ × ATR 14 (0 = off)", "K 线 1 实体 ≥ ATR 14 的倍数（0 = 关闭）"],
+["Lọc xu hướng EMA (số nến; 0 = tắt)", "EMA trend filter (candles; 0 = off)", "EMA 趋势过滤（K 线数；0 = 关闭）"],
+["Phía đỉnh nến 1: quét râu (râu nến 2 vượt đỉnh, giá đóng nằm trong thân nến 1) → bán, cắt lỗ ở đỉnh nến 2; phá vỡ (giá đóng nến 2 trên đỉnh nến 1) → mua, cắt lỗ ở đáy nến 2. Phía đáy làm ngược lại.", "At candle 1's high: wick sweep (candle 2's wick goes above the high, close inside candle 1's body) → sell, stop at candle 2's high; breakout (candle 2 closes above candle 1's high) → buy, stop at candle 2's low. The low side mirrors this.", "K 线 1 高点一侧：扫影线（K 线 2 影线越过高点，收盘价在 K 线 1 实体内）→ 卖出，止损在 K 线 2 高点；突破（K 线 2 收于 K 线 1 高点之上）→ 买入，止损在 K 线 2 低点。低点一侧相反。"],
+["Thân nến 2 đủ lớn theo một trong hai cách: ≥ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy). Màu nến không bắt buộc.", "Candle 2's body must be large enough, by one of two rules: ≥ X% of candle 1's body, or ≥ Y times candle 1's wick on the side being tested (upper wick at the high, lower wick at the low). Candle colour doesn't matter.", "K 线 2 实体须足够大，二选一：≥ K 线 1 实体的 X%，或 ≥ K 线 1 所测一侧影线的 Y 倍（测高点用上影线，测低点用下影线）。K 线颜色不限。"],
+["Vào lệnh ở giá đóng nến 2; chốt lời = R lần khoảng cắt lỗ. Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau.", "Entry at candle 2's close; take profit = R times the stop distance. Skipped when candle 2 sweeps both the high and the low. One trade per signal; trades can overlap.", "以 K 线 2 收盘价入场；止盈 = 止损距离的 R 倍。K 线 2 同时扫过高点和低点时跳过。每个信号一笔交易，交易可以重叠。"],
+["Khung nến khác khung dữ liệu thì gộp từ nến dữ liệu theo giờ UTC (W1 từ thứ Hai). Lọc EMA: mua khi giá đóng nến 2 trên EMA, bán khi dưới; EMA 200 khung H4 cần hơn 800 nến H1.", "A timeframe different from the data is built from data candles by UTC hour (W1 from Monday). EMA filter: buy when candle 2 closes above the EMA, sell when below; EMA 200 on H4 needs more than 800 H1 candles.", "所选周期与数据不同时，按 UTC 时间由数据 K 线合成（W1 从周一开始）。EMA 过滤：K 线 2 收于 EMA 之上才买入，之下才卖出；H4 的 EMA 200 需要超过 800 根 H1 K 线。"],
+["Chạy thử (phí 0,1%): quét râu khoảng −0,1R mỗi lệnh, không phí cũng chỉ hòa; phá vỡ + EMA 200 + thân nến 2 ≥ 100% thân nến 1 + thân nến 1 ≥ 0,5 ATR + chốt 3R: +0,13R mỗi lệnh ở H4, 12 tháng cuối cũng +0,13R. Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.", "Backtest (0.1% fee): wick sweep about −0.1R per trade, only breakeven even without fees; breakout + EMA 200 + candle 2 body ≥ 100% of candle 1 body + candle 1 body ≥ 0.5 ATR + 3R target: +0.13R per trade on H4, also +0.13R in the last 12 months. The sell side needs short selling; for spot-only trading choose “Buy only”.", "回测（手续费 0.1%）：扫影线每笔约 −0.1R，即使不计手续费也只是持平；突破 + EMA 200 + K 线 2 实体 ≥ K 线 1 实体的 100% + K 线 1 实体 ≥ 0.5 ATR + 3R 止盈：H4 每笔 +0.13R，最近 12 个月也是 +0.13R。卖出方向需要做空；只做 spot 请选“仅买入”。"],
+["Chưa có lợi thế với mặc định: chạy thử 12 sản phẩm H4, D1 (2019–2026, phí 0,1%), mẫu quét râu lỗ ở mọi bộ thông số. Chỉ mẫu phá vỡ kèm lọc EMA 200 và thân nến lớn (bộ “Đề xuất chung”) có lãi nhỏ, vẫn kém PP6.", "No edge with the defaults: backtested on 12 assets H4, D1 (2019–2026, 0.1% fee), the wick sweep loses with every parameter set. Only the breakout with the EMA 200 filter and large bodies (the “General suggestion” set) makes a small profit, still weaker than PP6.", "默认设置暂无优势：在 12 个品种 H4、D1 上回测（2019–2026，手续费 0.1%），扫影线在所有参数组合下都亏损。只有带 EMA 200 过滤和大实体的突破（“通用建议”参数）有小幅盈利，仍不如 PP6。"],
+["⚠ Chưa có lợi thế với mặc định: chạy thử 12 sản phẩm H4, D1 (2019–2026, phí 0,1%), mẫu quét râu lỗ ở mọi bộ thông số. Chỉ mẫu phá vỡ kèm lọc EMA 200 và thân nến lớn (bộ “Đề xuất chung”) có lãi nhỏ, vẫn kém PP6.", "⚠ No edge with the defaults: backtested on 12 assets H4, D1 (2019–2026, 0.1% fee), the wick sweep loses with every parameter set. Only the breakout with the EMA 200 filter and large bodies (the “General suggestion” set) makes a small profit, still weaker than PP6.", "⚠ 默认设置暂无优势：在 12 个品种 H4、D1 上回测（2019–2026，手续费 0.1%），扫影线在所有参数组合下都亏损。只有带 EMA 200 过滤和大实体的突破（“通用建议”参数）有小幅盈利，仍不如 PP6。"],
+["Sản phẩm có xu hướng, hay bứt phá mạnh khỏi nến trước. ⚠ Mẫu quét râu chưa có lợi thế sau phí.", "Trending assets that often break strongly out of the previous candle. ⚠ The wick sweep has no edge after fees.", "有趋势、常强势突破前一根 K 线的品种。⚠ 扫影线扣除手续费后暂无优势。"],
+["Đề xuất chung: phá vỡ (chạy thử 12 sản phẩm H4, D1 2019–2026)", "General suggestion: breakout (backtested on 12 assets H4, D1 2019–2026)", "通用建议：突破（12 个品种 H4、D1 2019–2026 回测）"],
+["nến {}", "{} candles", "{} K 线"],
+["quét râu + phá vỡ", "wick sweep + breakout", "扫影线 + 突破"],
+["quét râu", "wick sweep", "扫影线"],
+["phá vỡ", "breakout", "突破"],
+["Quét râu", "Wick sweep", "扫影线"],
+["Phá vỡ", "Breakout", "突破"],
+["cả hai", "both", "两者"],
+["thân 2 ≥ {}% thân 1", "body 2 ≥ {}% of body 1", "实体 2 ≥ 实体 1 的 {}%"],
+["thân 2 ≥ {} × râu 1", "body 2 ≥ {} × wick 1", "实体 2 ≥ {} × 影线 1"],
+["chốt {}R", "target {}R", "止盈 {}R"],
+["thân 1 ≥ {} ATR", "body 1 ≥ {} ATR", "实体 1 ≥ {} ATR"],
+["Thân nến 2", "Candle 2 body", "K 线 2 实体"],
+["Thân nến 1", "Candle 1 body", "K 线 1 实体"],
+["≥ {}% thân 1", "≥ {}% of body 1", "≥ 实体 1 的 {}%"],
+["≥ {} ATR", "≥ {} ATR", "≥ {} ATR"],
+["Quét râu (mua / bán)", "Wick sweep (buy / sell)", "扫影线（买 / 卖）"],
+["Phá vỡ (mua / bán)", "Breakout (buy / sell)", "突破（买 / 卖）"],
+["{} lệnh đã đóng", "{} closed trades", "{} 笔已平仓"],
+["Bị loại vì thân nến 2 nhỏ", "Rejected: candle 2 body too small", "因 K 线 2 实体过小被排除"],
+["Nến 2 quét cả đỉnh lẫn đáy (bỏ qua)", "Candle 2 swept both high and low (skipped)", "K 线 2 同时扫过高点和低点（跳过）"],
+["chưa đủ {} nến để tính EMA nên chưa có tín hiệu. Hãy tải thêm dữ liệu.", "fewer than {} candles to compute the EMA, so no signal yet. Load more data.", "K 线不足 {} 根，无法计算 EMA，暂无信号。请加载更多数据。"],
+["Chưa có lệnh nào: lọc EMA{} khung {} cần hơn {} nến dữ liệu mới bắt đầu (đang có {}). Tăng số nến hoặc đặt EMA = 0 để tắt.", "No trades yet: the EMA{} filter on {} needs more than {} data candles to start (now {}). Load more candles or set EMA = 0 to turn it off.", "暂无交易：{2} 的 EMA{1} 过滤需要超过 {3} 根数据 K 线才开始（当前 {4}）。请增加 K 线数或将 EMA 设为 0 关闭。"],
+["Chưa có lệnh nào: lọc EMA{} cần hơn {} nến dữ liệu mới bắt đầu (đang có {}). Tăng số nến hoặc đặt EMA = 0 để tắt.", "No trades yet: the EMA{} filter needs more than {} data candles to start (now {}). Load more candles or set EMA = 0 to turn it off.", "暂无交易：EMA{} 过滤需要超过 {} 根数据 K 线才开始（当前 {}）。请增加 K 线数或将 EMA 设为 0 关闭。"],
+["giá đóng nến 2 trùng mức cắt lỗ", "candle 2 close equals the stop level", "K 线 2 收盘价等于止损位"],
+["nến 1 {}", "candle 1 {}", "K 线 1 {}"],
+["Đỉnh nến 1", "Candle 1 high", "K 线 1 高点"],
+["Đáy nến 1", "Candle 1 low", "K 线 1 低点"],
+["quét lên rồi đóng trong thân → bán", "sweeps up, closes inside the body → sell", "向上扫后收于实体内 → 卖出"],
+["quét xuống rồi đóng trong thân → mua", "sweeps down, closes inside the body → buy", "向下扫后收于实体内 → 买入"],
+["đóng trên → mua", "close above → buy", "收于上方 → 买入"],
+["đóng dưới → bán", "close below → sell", "收于下方 → 卖出"],
+["Chốt lời {}", "Take profit {}", "止盈 {}"],
+["Chốt lời phải lớn hơn 0 lần khoảng cắt lỗ.", "Take profit must be more than 0 times the stop distance.", "止盈必须大于止损距离的 0 倍。"],
+["Điều kiện thân nến 1, thân nến 2 không được âm.", "Candle 1 and candle 2 body rules can't be negative.", "K 线 1、K 线 2 实体条件不能为负。"],
+["Số nến giữ lệnh không được âm.", "Holding candles can't be negative.", "持仓 K 线数不能为负。"],
 ];
 /* Mẫu: số và mã viết hoa (BTCUSDT, PP6, BUY…) thay bằng #, điền lại theo thứ tự */
 /* Mẫu có chỗ trống {}: phần điền vào (số, mã hay chữ) được dịch tiếp; bản dịch dùng {} theo thứ tự hoặc {1}, {2}… để đổi thứ tự */
