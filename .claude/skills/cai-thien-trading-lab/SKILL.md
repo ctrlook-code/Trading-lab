@@ -29,6 +29,7 @@ Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, ki�
 5. **Đề xuất trước, chờ đồng ý.** Liệt kê từng chỗ: vấn đề → cách sửa, xếp theo mức quan trọng; kèm phần “giữ nguyên vì có lý do”. Hỏi người dùng có làm không. Chỉ làm ngay khi người dùng đã nói “làm đi” cho đúng việc đó.
 6. **Sửa đúng quy ước:**
    - Không sửa logic các phương pháp nếu người dùng không yêu cầu (đổi chữ thông báo lỗi thì được).
+   - Đồng bộ (người dùng yêu cầu): đổi nội dung, quy tắc hay thông số một phương pháp thì đổi theo mọi phần liên quan trong cùng lần sửa — chữ giải thích, video minh hoạ (bộ tạo giá, chú thích, `expect`), bản dịch `TR`, ô thông số, bộ tối ưu, Tìm kiếm, Danh mục, Robot, `CLAUDE.md`; `grep` tên phương pháp và khóa thông số trước khi đăng.
    - Sửa bằng thay thế chuỗi có kiểm tra xuất hiện đúng một lần (Edit, hoặc Python `assert s.count(a)==1`) để không sửa nhầm chỗ.
    - Giữ id cũ khi code khác còn dùng (ẩn ô chọn cũ thay vì xóa); xóa id thì `grep` để chắc không còn ai gọi.
    - Mỗi khung một nút chính; nút chỉ hiện khi dùng được; chữ ngắn, mỗi câu một ý; giải thích vào `details`.
@@ -39,8 +40,8 @@ Là bạn đồng hành, không chỉ làm theo: nói thẳng điểm yếu, ki�
 ## Công cụ đi kèm
 
 - `scripts/ra_soat.js <đường dẫn index.html> [thư mục ảnh]` — mở app ở 390 và 320 px, đi qua 5 tab và 4 chế độ Lọc; in tràn ngang, khung có hơn một nút chính, lỗi JS; lưu ảnh toàn trang (390 px) vào thư mục ảnh. Chặn mọi mạng trừ Binance.
-- `scripts/methods.js` — `loadMethods(html)` trả về `METHODS` của app để chạy thử trong Node; `feedBars(state, bars)` đưa nến vào theo đường O→L→H→C như app; `loadDemo(html)` trả thêm `DEMO`, `demoTrace`, `demoSig`, `demoRes`, `demoAuto` của video minh hoạ.
-- `scripts/kiem_video.js <đường dẫn index.html>` — kiểm video minh hoạ khớp logic: nhật ký sự kiện khi chạy `make` trên nến dựng sẵn phải đúng `DEMO[k].expect`, kịch bản không cần lệnh mà nhật ký không có; nến ẩn `w` không tạo mẫu nào; chế độ “Thông số của tôi”: phương pháp có bộ tạo giá (`DEMO[k].gen`, hiện PP7) phải có đủ mọi tình huống thông số cho phép (mẫu × chiều × màu nến 1) hoặc lý do không thể xảy ra, đủ trường hợp bị loại của từng bộ lọc đang bật, thoát theo thời gian khi giữ lệnh > 0, mỗi chương đã chạy lại bằng `make` (khoảng 2.600 bộ thông số); phương pháp chưa có bộ tạo giá thì chạy trên nến dựng sẵn. Thoát mã 1 nếu lệch.
+- `scripts/methods.js` — `loadMethods(html)` trả về `METHODS` của app để chạy thử trong Node; `feedBars(state, bars)` đưa nến vào theo đường O→L→H→C như app; `loadDemo(html)` trả thêm `DEMO`, `demoTrace`, `demoExec`, `demoSig`, `demoGSig`, `demoRes`, `demoAuto` và các bộ tạo giá (`demoGenCRT`, `demoGenGrid`, `gridAuto`, `demoGenDon`, `donAuto`) của video minh hoạ.
+- `scripts/kiem_video.js <đường dẫn index.html>` — kiểm video minh hoạ khớp logic: nhật ký sự kiện khi chạy `make` trên nến dựng sẵn phải đúng `DEMO[k].expect`, kịch bản không cần lệnh mà nhật ký không có; nến ẩn `w` không tạo mẫu nào; chế độ “Thông số của tôi”: PP7 phải có đủ mọi tình huống thông số cho phép (mẫu × chiều × màu nến 1) hoặc lý do không thể xảy ra, đủ trường hợp bị loại của từng bộ lọc đang bật, thoát theo thời gian khi giữ lệnh > 0, mỗi chương đã chạy lại bằng `make` (khoảng 2.600 bộ thông số); phương pháp chỉ có bộ tạo giá (PP1–PP6): video Ví dụ = `gen(p)` phải có chữ ký đúng `expect`, và dò nhiều bộ thông số (lưới 840 bộ, PP5 180, PP6 khoảng 3.000) không chương nào dựng hỏng (không dựng được thì phải có lý do trong `G.no`), chú thích, ghi chú, tổng kết không có undefined/NaN. Chạy khoảng 25 giây. Thoát mã 1 nếu lệch.
 
 ## Bài học đã rút ra (đừng lặp lại)
 

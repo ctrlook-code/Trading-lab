@@ -247,7 +247,7 @@ details.pk{margin:0 0 10px}details.pk>summary{color:var(--tx);font-size:14px}
 .cg>span{display:block;font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin:10px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:none;padding:6px 11px;font-size:13px;border-radius:999px;background:var(--bg);color:var(--mu);border:1px solid var(--bd)}
 .chips button.on{background:rgba(79,140,255,.15);color:var(--ac);border-color:var(--ac)}
-button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:block;width:100%;height:230px;background:var(--bg);border:1px solid var(--bd);border-radius:10px}#demoT{min-height:4.6em;margin:8px 0 0}#demo{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bd)}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
+button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:block;width:100%;height:230px;background:var(--bg);border:1px solid var(--bd);border-radius:10px}#demoT{min-height:4.6em;margin:8px 0 0}#demo{padding-top:10px}#d_txt{margin-top:2px}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
 .sumS{display:flex;gap:22px;margin-bottom:12px}.sumS div{display:flex;flex-direction:column}.sumS b{font:700 20px/1.2 var(--num)}.sumS span{font-size:11.5px;color:var(--mu)}.sumS .acc{color:var(--ac)}
 .pl{display:flex;flex-direction:column;gap:8px}
 .pc{border:1px solid var(--bd);border-radius:10px;padding:11px 12px;background:var(--bg);cursor:pointer}
@@ -751,7 +751,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 </section>
 
 <section class="card list">
-<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><div id="demo" hidden><p class="lbl" style="margin:0 0 6px">Video minh hoạ</p><div class="seg sm" id="demoM" role="tablist"><button type="button" data-m="ex" class="on">Ví dụ</button><button type="button" data-m="me">Thông số của tôi</button></div><select id="demoCh" hidden aria-label="Tình huống" style="margin:0 0 6px"></select><p class="cap" id="demoW" hidden style="color:var(--wn);margin:0 0 6px"></p><p class="cap" id="demoN" style="margin:0 0 6px"></p><canvas id="demoC"></canvas><p class="cap" id="demoT"></p><div class="row" style="margin-top:8px"><button type="button" class="sm" id="demoP">▶ Phát</button><button type="button" class="s sm" id="demoPrev" aria-label="Bước trước">⏮ Trước</button><button type="button" class="s sm" id="demoNext" aria-label="Bước sau">Sau ⏭</button><span class="cap" id="demoS" style="margin-left:auto"></span></div></div><div class="mdesc" id="notesM"></div><ul id="notes"></ul></div></details>
+<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><details class="more" id="d_txt"><summary>Giải thích bằng chữ</summary><div style="margin-top:8px"><div class="mdesc" id="notesM"></div><ul id="notes"></ul></div></details><details class="more" id="demo" hidden><summary>Video minh hoạ</summary><div style="margin-top:8px"><div class="seg sm" id="demoM" role="tablist"><button type="button" data-m="ex" class="on">Ví dụ</button><button type="button" data-m="me">Thông số của tôi</button></div><select id="demoCh" hidden aria-label="Tình huống" style="margin:0 0 6px"></select><p class="cap" id="demoW" hidden style="color:var(--wn);margin:0 0 6px"></p><p class="cap" id="demoN" style="margin:0 0 6px"></p><canvas id="demoC"></canvas><p class="cap" id="demoT"></p><div class="row" style="margin-top:8px"><button type="button" class="sm" id="demoP">▶ Phát</button><button type="button" class="s sm" id="demoPrev" aria-label="Bước trước">⏮ Trước</button><button type="button" class="s sm" id="demoNext" aria-label="Bước sau">Sau ⏭</button><span class="cap" id="demoS" style="margin-left:auto"></span></div></div></details></div></details>
 </section>
 </div>
 </main>
@@ -830,14 +830,17 @@ function makeBuyGrid(p,a,rb){
  const s={a,st,p,x:a,open:new Map(),pr:[],eq:[],rl:[],ev:[],real:0,cyc:0,peak:0,dd:0,maxOpen:0,maxNot:0,not:0,worst:0,fl:0};
  const upd=x=>{let fl=0;for(const P of s.open.values())fl+=(x-P.e)*p.qty;s.fl=fl;const e=s.real+fl;
   s.peak=Math.max(s.peak,e);s.dd=Math.max(s.dd,s.peak-e);s.worst=Math.min(s.worst,fl);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,s.not);return e};
+ /* Nhật ký cho video minh hoạ (chỉ ghi khi s.trace được bật, không đổi logic): c = nến đang chạy */
+ const TRC=o=>{if(s.trace)s.trace.push({...o,c:s.cb-1})};
  const step=(k,i,d)=>{const pv=a+k*st;
-  if(!(rb&&d<0)&&!s.open.has(k)&&!(p.max>0&&s.open.size>=p.max)){s.open.set(k,{e:pv});s.not+=pv*p.qty;s.ev.push({i,x:pv,o:1});LG(s,{i,t:'Mua',x:pv,q:p.qty,n:'mắc '+k})}
+  if(!(rb&&d<0)&&!s.open.has(k)&&!(p.max>0&&s.open.size>=p.max)){s.open.set(k,{e:pv});s.not+=pv*p.qty;s.ev.push({i,x:pv,o:1});LG(s,{i,t:'Mua',x:pv,q:p.qty,n:'mắc '+k});TRC({k:'in',d:1,lv:k,x:pv})}
+  else if(!s.open.has(k))TRC({k:'skip',why:rb&&d<0?'down':'max',d:1,lv:k,x:pv});
   for(;;){const ks=[...s.open.keys()].sort((u,v)=>u-v);if(ks.length<2)break;
    const kt=ks[ks.length-1],lt=pv-s.open.get(kt).e;if(!(lt<-eps))break;
    let sum=lt,ch=[];
    for(let j=0;j<ks.length-1;j++){const pr=pv-s.open.get(ks[j]).e;if(!(pr>eps))break;sum+=pr;ch.push(ks[j]);if(sum>eps)break}
    if(!(sum>eps))break;
-   ch.push(kt);LG(s,{i,t:'Cắt',x:pv,q:ch.length*p.qty,pl:sum*p.qty,n:'lệnh vào ở '+ch.map(q=>fmt(s.open.get(q).e,5)).join(', ')});ch.forEach(q=>{s.not-=s.open.get(q).e*p.qty;s.open.delete(q)});
+   ch.push(kt);LG(s,{i,t:'Cắt',x:pv,q:ch.length*p.qty,pl:sum*p.qty,n:'lệnh vào ở '+ch.map(q=>fmt(s.open.get(q).e,5)).join(', ')});TRC({k:'cut',d:1,x:pv,lv:ch.slice(),e:ch.map(q=>s.open.get(q).e),pl:sum*p.qty});ch.forEach(q=>{s.not-=s.open.get(q).e*p.qty;s.open.delete(q)});
    s.real+=sum*p.qty;s.cyc++;s.ev.push({i,x:pv,o:0})}
   upd(pv)};
  s.feed=x=>{const i=s.pr.length;
@@ -855,16 +858,18 @@ function makeInfinity(p,a){
  const V=p.capital*p.split/100,pp={...p,cap:p.capital,qty:1};
  const s={a,st,p:pp,x:a,V,open:new Map(),sold:new Set(),pr:[],eq:[],rl:[],ev:[],real:0,cyc:0,peak:0,dd:0,maxOpen:0,maxNot:0,worst:0,fl:0,cash:p.capital-V,qty:V/a};
  const px=k=>a+k*st,lay=k=>V*(1/px(k)-1/px(k+1));
+ /* Nhật ký cho video minh hoạ (chỉ ghi khi s.trace được bật, không đổi logic) */
+ const TRC=o=>{if(s.trace)s.trace.push({...o,c:s.cb-1})};
  s.extra=()=>{let ex=0;for(const L of s.open.values())ex+=L.q;return[['Số lượng ban đầu (mua ở giá khởi tạo)',fmt(V/a),''],['Số lượng đang giữ',fmt(s.qty),''],['· Phần ban đầu còn giữ',fmt(s.qty-ex),''],['· Phần mua thêm đang giữ',fmt(ex),''],['Tiền mặt',fmt(s.cash),''],['Giá trị sản phẩm',fmt(s.qty*s.x),''],['Tổng nguồn vốn',fmt(s.cash+s.qty*s.x),'']]};
  const upd=x=>{const net=s.cash+s.qty*x-p.capital;s.fl=net-s.real;s.peak=Math.max(s.peak,net);s.dd=Math.max(s.dd,s.peak-net);s.worst=Math.min(s.worst,s.fl);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,p.capital-s.cash);return net};
  const down=(k,i)=>{if(s.open.has(k)||(k>=0&&!s.sold.has(k)))return;
-  const x=px(k);let q=lay(k);const c=s.cash/x;if(q>c)q=c;if(!(q>1e-12))return;
-  s.cash-=q*x;s.qty+=q;s.open.set(k,{e:x,q});s.ev.push({i,x,o:1});LG(s,{i,t:'Mua',x,q,n:'lô mắc '+k})};
+  const x=px(k);let q=lay(k);const c=s.cash/x;if(q>c)q=c;if(!(q>1e-12)){TRC({k:'skip',why:'cash',d:1,lv:k,x});return}
+  s.cash-=q*x;s.qty+=q;s.open.set(k,{e:x,q});s.ev.push({i,x,o:1});LG(s,{i,t:'Mua',x,q,n:'lô mắc '+k});TRC({k:'in',d:1,lv:k,x,q,part:q<lay(k)*(1-1e-9),cash:s.cash})};
  const up=(j,i)=>{const k=j-1,x=px(j),L=s.open.get(k);let q,e;
   if(L){q=L.q;e=L.e;s.open.delete(k)}
   else if(k>=0&&!s.sold.has(k)){q=Math.min(lay(k),s.qty);e=a;s.sold.add(k)}
   else return;
-  s.cash+=q*x;s.qty-=q;s.real+=q*(x-e);s.cyc++;s.ev.push({i,x,o:0});LG(s,{i,t:'Bán',x,q,pl:q*(x-e),n:'lô mắc '+k+(L?'':' (lô ban đầu)')})};
+  s.cash+=q*x;s.qty-=q;s.real+=q*(x-e);s.cyc++;s.ev.push({i,x,o:0});LG(s,{i,t:'Bán',x,q,pl:q*(x-e),n:'lô mắc '+k+(L?'':' (lô ban đầu)')});TRC({k:'sell',lv:k,x,q,e,pl:q*(x-e),init:!L})};
  s.feed=x=>{const i=s.pr.length;
   if(i){const p0=s.x;
    if(Math.abs(x-p0)/st>5000)throw Error('Quá nhiều mức lưới (>5000). Hãy tăng khoảng cách lưới.');
@@ -893,6 +898,8 @@ function makeSideGrid(p,a,sides){
  if(!(q>0))throw Error('Số lượng mỗi lệnh phải lớn hơn 0.');
  const s={a,st,p,x:a,open:new Map(),pr:[],eq:[],rl:[],ev:[],real:0,cyc:0,peak:0,dd:0,maxOpen:0,maxNot:0,not:0,worst:0,fl:0};
  const B={'1':new Map(),'-1':new Map()},W=d=>d>0?'BUY':'SELL',id=(k,d)=>two?2*k+(d>0?1:0):k;
+ /* Nhật ký cho video minh hoạ (chỉ ghi khi s.trace được bật, không đổi logic) */
+ const TRC=o=>{if(s.trace)s.trace.push({...o,c:s.cb-1})};
  const upd=x=>{let fl=0;for(const P of s.open.values())fl+=(x-P.e)*P.d*q;s.fl=fl;const e=s.real+fl;
   s.peak=Math.max(s.peak,e);s.dd=Math.max(s.dd,s.peak-e);s.worst=Math.min(s.worst,fl);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,s.not);return e};
  /* Cắt theo quy tắc PP1, soi gương cho SELL: lệnh tệ nhất (BUY ở mắc cao nhất / SELL ở mắc thấp nhất) đang lỗ
@@ -903,12 +910,13 @@ function makeSideGrid(p,a,sides){
    let sum=lt,ch=[];
    for(let j=0;j<ks.length-1;j++){const r=pl(ks[j]);if(!(r>eps))break;sum+=r;ch.push(ks[j]);if(sum>eps)break}
    if(!(sum>eps))break;
-   ch.push(kt);LG(s,{i,t:'Cắt '+W(d),x:pv,q:ch.length*q,pl:sum*q,n:'lệnh '+W(d)+' vào ở '+ch.map(k=>fmt(M.get(k),5)).join(', ')});
+   ch.push(kt);LG(s,{i,t:'Cắt '+W(d),x:pv,q:ch.length*q,pl:sum*q,n:'lệnh '+W(d)+' vào ở '+ch.map(k=>fmt(M.get(k),5)).join(', ')});TRC({k:'cut',d,x:pv,lv:ch.slice(),e:ch.map(k=>M.get(k)),pl:sum*q});
    ch.forEach(k=>{s.not-=M.get(k)*q;M.delete(k);s.open.delete(id(k,d))});
    s.real+=sum*q;s.cyc++;s.ev.push({i,x:pv,o:d>0?0:1})}};
  const step=(k,i)=>{const pv=a+k*st;
   for(const d of sides){const M=B[d];
-   if(!M.has(k)&&!(p.max>0&&M.size>=p.max)){M.set(k,pv);s.open.set(id(k,d),{e:pv,k,d});s.not+=pv*q;s.ev.push({i,x:pv,o:d>0?1:0});LG(s,{i,t:W(d),x:pv,q,n:'mắc '+k})}}
+   if(!M.has(k)&&!(p.max>0&&M.size>=p.max)){M.set(k,pv);s.open.set(id(k,d),{e:pv,k,d});s.not+=pv*q;s.ev.push({i,x:pv,o:d>0?1:0});LG(s,{i,t:W(d),x:pv,q,n:'mắc '+k});TRC({k:'in',d,lv:k,x:pv})}
+   else if(!M.has(k))TRC({k:'skip',why:'max',d,lv:k,x:pv})}
   for(const d of sides)cut(d,pv,i);
   upd(pv)};
  s.lvKeys=()=>[...new Set([...B['1'].keys(),...B['-1'].keys()])];
@@ -956,14 +964,18 @@ function makeDonchian(p,a){
   for(let i=1;i<=Math.min(X,c);i++){xh=Math.max(xh,B[c-i].h);xl=Math.min(xl,B[c-i].l)}
   return{hi,lo,xh,xl,atr:atrAt(c-1)}};
  const has=d=>{for(const P of s.open.values())if(P.d==d)return true;return false};
- const enter=(d,e,c,i)=>{sig++;const no=t=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t})};
+ /* Nhật ký cho video minh hoạ (chỉ ghi khi s.trace được bật, không đổi logic). nt: tín hiệu không vào lệnh (đang có lệnh cùng chiều, chiều không chọn), mỗi nến ghi một lần */
+ const TRC=o=>{if(s.trace)s.trace.push({...o,c:s.cb-1})},nt=(d,why)=>{if(s.trace&&!s.trace.some(z=>z.k=='skip'&&z.c==s.cb-1&&z.d==d&&z.why==why))TRC({k:'skip',d,why})};
+ const enter=(d,e,c,i)=>{sig++;const no=t=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t});TRC({k:'skip',d,why:/ATR/.test(t)?'noatr':/cắt lỗ/.test(t)?'past':'bal',e})};
   let sl;if(ak>0){if(!(ch.atr>0))return no('chưa đủ '+AN+' nến để tính ATR');sl=e-d*ak*ch.atr}else sl=d>0?ch.xl:ch.xh;
   const r=(e-sl)*d,bal=p.capital+s.real;
   if(!(r>E*e))return no('giá vào đã vượt qua mức cắt lỗ');
   if(!(bal>0))return no('số dư tài khoản không còn dương');
   const R=bal*rk,q=R/r,tp=rr>0?e+d*rr*r:null;id++;s.open.set(id,{e,d,q,sl,s0:sl,tp,R,ce:c});s.not+=q*e;s.ev.push({i,x:e,o:d>0?1:0});
+  TRC({k:'in',id,d,e,sl,tp,a:ch.atr,hi:ch.hi,lo:ch.lo,m:byC?'close':(d>0?e>ch.hi:e<ch.lo)?'gap':'touch'});
   LG(s,{i,t:W(d),x:e,q,n:'#'+id+' · cắt lỗ '+fmt(sl,6)+(tp!=null?' · chốt lời '+fmt(tp,6):' · không chốt lời cố định')+' · rủi ro '+fmt(R)})};
  const shut=(k,P,y,t,i)=>{const pl=flP(P,y);s.real+=pl;s.cyc++;s.not-=P.q*P.e;s.open.delete(k);
+  TRC({k:'out',id:k,y,r:pl/P.R,why:/^Cắt/.test(t)?'sl':/^Thoát/.test(t)?'ch':/^Chốt/.test(t)?'tp':'time'});
   if(pl>0){win++;gw+=pl}else{loss++;gl-=pl}const rm=pl/P.R;if(bigR==null||rm>bigR)bigR=rm;s.ev.push({i,x:y,o:P.d>0?0:1});
   LG(s,{i,t,x:y,q:P.q,pl,n:'#'+k+' · vào '+fmt(P.e,6)+' · '+(rm>=0?'+':'')+fmt(rm,2)+'R'});upd(y)};
  s.feed=x=>{const i=s.pr.length;
@@ -974,7 +986,7 @@ function makeDonchian(p,a){
     if(hold>0)for(const [k,P] of [...s.open])if(c>=P.ce+hold){tx++;shut(k,P,s.x,'Hết thời gian '+W(P.d),i)}
     ch=chan(c);eB=eS=false;
     /* Dời cắt lỗ theo kênh thoát (chỉ dời theo hướng có lợi) */
-    if(ch)for(const P of s.open.values())P.sl=P.d>0?Math.max(P.sl,ch.xl):Math.min(P.sl,ch.xh);
+    if(ch)for(const [k,P] of s.open){const o=P.sl;P.sl=P.d>0?Math.max(P.sl,ch.xl):Math.min(P.sl,ch.xh);if(P.sl!==o)TRC({k:'mv',id:k,sl:P.sl})}
     /* Giá mở lấy thẳng từ nến (điểm giá mở có thể bị bỏ qua khi bằng giá đóng nến trước) */
     const o=B[c].o;
     /* Giá mở nhảy qua mức cắt lỗ / chốt lời thì khớp ở giá mở */
@@ -982,7 +994,8 @@ function makeDonchian(p,a){
      else if(P.tp!=null&&(P.d>0?o>=P.tp:o<=P.tp))shut(k,P,o,'Chốt lời '+W(P.d),i)}
     /* Vào theo giá đóng: nến trước đóng vượt kênh của nó → vào ở giá mở nến này */
     if(byC&&ch&&c>=1){const pc=chan(c-1),b=B[c-1];
-     if(pc){if(ok(1)&&!has(1)&&b.c>pc.hi){eB=true;enter(1,o,c,i)}if(ok(-1)&&!has(-1)&&b.c<pc.lo){eS=true;enter(-1,o,c,i)}}}
+     if(pc){if(ok(1)&&!has(1)&&b.c>pc.hi){eB=true;enter(1,o,c,i)}if(ok(-1)&&!has(-1)&&b.c<pc.lo){eS=true;enter(-1,o,c,i)}
+      if(s.trace)for(const d of [1,-1])if(d>0?b.c>pc.hi:b.c<pc.lo){if(!ok(d))nt(d,'side');else if(!(d>0?eB:eS)&&has(d))nt(d,'has')}}}
     /* Vào theo lệnh chờ: giá mở đã vượt đỉnh/đáy kênh thì vào ở giá mở */
     if(!byC&&ch){if(ok(1)&&!has(1)&&o>=ch.hi){eB=true;enter(1,o,c,i)}if(ok(-1)&&!has(-1)&&o<=ch.lo){eS=true;enter(-1,o,c,i)}}
     cur=c;y0=o}
@@ -993,7 +1006,8 @@ function makeDonchian(p,a){
    /* Vào theo lệnh chờ: giá chạm đỉnh/đáy kênh trong nến thì vào đúng tại mức đó */
    if(!byC&&ch){
     if(ok(1)&&!eB&&!has(1)&&x>=ch.hi&&y0<ch.hi){eB=true;enter(1,ch.hi,c,i)}
-    if(ok(-1)&&!eS&&!has(-1)&&x<=ch.lo&&y0>ch.lo){eS=true;enter(-1,ch.lo,c,i)}}}
+    if(ok(-1)&&!eS&&!has(-1)&&x<=ch.lo&&y0>ch.lo){eS=true;enter(-1,ch.lo,c,i)}
+    if(s.trace)for(const d of [1,-1])if(d>0?x>=ch.hi&&(y0<ch.hi||nc&&B[c].o>=ch.hi):x<=ch.lo&&(y0>ch.lo||nc&&B[c].o<=ch.lo)){if(!ok(d))nt(d,'side');else if(!(d>0?eB:eS)&&has(d))nt(d,'has')}}}
   const e=upd(x);s.x=x;s.pr.push(x);s.eq.push(e);s.rl.push(s.real)};
  s.extra=()=>{const t=win+loss;return[['Số dư tài khoản',fmt(p.capital+s.real),cls(s.real)],['Tín hiệu',fmt(sig,0),''],['Bỏ qua tín hiệu',fmt(skip,0),''],['Đóng do hết thời gian',hold>0?fmt(tx,0):'tắt',''],
   ['Lệnh đã đóng (thắng / thua)',fmt(t,0)+' ('+win+' / '+loss+')',''],['Tỷ lệ thắng',t?fmt(win/t*100,1)+'%':'–',''],['Lãi TB lệnh thắng / lỗ TB lệnh thua',win&&loss?fmt(gw/win/(gl/loss),2)+' lần':'–',''],
@@ -1217,10 +1231,13 @@ function demoTrace(k,p){const d=DEMO[k],q={};METHODS[k].params.forEach(z=>q[z.k]
 function demoExec(k,q,w,b){const m=METHODS[k],W=w.length;
  const B=[...w,...b].map((x,i)=>({o:x[0],h:x[1],l:x[2],c:x[3],ms:i*36e5})),z=B[B.length-1].c;B.push({o:z,h:z*(1+1e-9),l:z,c:z,ms:B.length*36e5});
  const s=m.make(q,B[0].o);s.B=B;s.trace=[];
- B.forEach((x,i)=>{s.cb=i+1;for(const v of x.c>=x.o?[x.o,x.l,x.h,x.c]:[x.o,x.h,x.l,x.c])if(Math.abs(v-s.x)>1e-12)s.feed(v)});
+ /* Báo cháy như Lab (lớp bọc trackTouch): lãi/lỗ cả thả nổi làm tài khoản về 0 thì dừng */
+ B.forEach((x,i)=>{s.cb=i+1;if(s.dead)return;for(const v of x.c>=x.o?[x.o,x.l,x.h,x.c]:[x.o,x.h,x.l,x.c])if(!s.dead&&Math.abs(v-s.x)>1e-12){s.feed(v);
+  if(s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap){s.dead=1;s.trace.push({k:'burn',c:i,x:v,eq:s.real+s.fl,cap:s.p.cap})}}});
+ /* Đổi số nến về thứ tự nến hiện; lệnh (id) đánh số lại theo thứ tự trong phần hiện; sự kiện nằm trong phần ẩn thì bỏ */
  const tr=[],id=new Map();
- for(const e of s.trace){if(e.k=='out'){if(id.has(e.id))tr.push({...e,id:id.get(e.id),c:e.c-W})}
-  else if(e.c2-W>=1){if(e.k=='in')id.set(e.id,id.size+1);tr.push({...e,...(e.k=='in'?{id:id.get(e.id)}:{}),c2:e.c2-W})}}
+ for(const e of s.trace){if(e.id!=null&&e.k!='in'){if(id.has(e.id))tr.push({...e,id:id.get(e.id),c:e.c-W})}
+  else if(e.c2!=null?e.c2-W>=1:e.c-W>=0){const o={...e};if(e.c2!=null)o.c2=e.c2-W;if(e.c!=null)o.c=e.c-W;if(e.k=='in'&&e.id!=null){id.set(e.id,id.size+1);o.id=id.get(e.id)}tr.push(o)}}
  return{p:q,tr,raw:s.trace,W}}
 /* ===== Chế độ “Thông số của tôi” của PP7: giá tự tạo theo thông số =====
    Mỗi tình huống mà thông số cho phép (mẫu × chiều × màu nến 1) có một đoạn giá riêng; thêm các trường hợp bị loại sát ngưỡng
@@ -1291,6 +1308,85 @@ function demoGenCRT(p){const pats=p.pat=='both'?['sw','bo']:[p.pat],sides=p.side
   if(imp.some(z=>z.rej=='pick'))no.push('Không minh hoạ được mẫu ngoài lựa chọn: mẫu đó không thể xảy ra với thông số này.')}
  return{ch,imp,no,fail,nt}}
 DEMO.crt.gen=demoGenCRT;
+DEMO.crt.sum=(G,q)=>{const NC=G.ch.length,T=G.ch.filter(c=>c.kd=='tr').flatMap(c=>c.tr.filter(e=>e.k=='out')),win=T.filter(e=>e.r>0).length,nr=G.ch.filter(c=>c.kd=='rej').length,tm=G.ch.some(c=>c.kd=='time');
+ return'Tổng kết: '+(G.nt?G.nt+' tình huống vào lệnh ('+win+' thắng, '+(T.length-win)+' thua), ':'')+nr+' trường hợp bị loại'+(tm?', 1 lần thoát theo thời gian':'')+'.'+(G.no.length?' '+G.no.join(' '):'')+(G.nt?' Thắng hay thua ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.':'')};
+/* ===== Video lưới (PP1–PP5): giá tự tạo theo mắc lưới =====
+   Đường giá viết theo đơn vị mắc (u): giá = giá khởi tạo + u × khoảng cách lưới. Nến đóng ở giữa hai mắc, râu không chạm thêm mắc
+   nào ngoài các mắc thân nến đi qua. Mỗi tình huống là một đoạn giá riêng, chạy bằng make của phương pháp; chú thích lấy từ nhật ký. */
+function gridBars(U,a,st){const K=[];let o=0;const isI=v=>Math.abs(v-Math.round(v))<1e-9;
+ for(const c of U){const hb=Math.max(o,c),lb=Math.min(o,c),up=isI(hb)?hb:Math.min(hb+0.22,Math.floor(hb)+0.92),dn=isI(lb)?lb:Math.max(lb-0.22,Math.ceil(lb)-0.92);
+  K.push([o,Math.max(hb,up),Math.min(lb,dn),c].map(u=>a+u*st));o=c}return K}
+/* Đi từ u0 tới u1, mỗi nến khoảng 1 mắc, giá đóng lệch khỏi mắc (…,3 hoặc …,7) */
+const gridGo=(u0,u1)=>{const n=Math.max(1,Math.round(Math.abs(u1-u0))),r=[];for(let j=1;j<=n;j++){let v=u0+(u1-u0)*j/n;if(Math.abs(v-Math.round(v))<0.2)v+=Math.sign(u1-u0)*0.3;r.push(+v.toFixed(2))}r[r.length-1]=u1;return r};
+/* Các bước của một đoạn lưới, tự tạo từ nhật ký: mỗi nến có sự kiện là một bước; đường ngang là lệnh đang mở */
+function gridAuto(b,q,tr,k){const inf=k=='infinity',P=v=>fmt(v,5),M=v=>(v>=0?'+':'−')+fmt(Math.abs(v),2),mx=Math.round(q.max||0),sc=[],op=new Map(),N=b.length;let real=0;
+ const V=sd=>sd.size>1?'mở 1 BUY và 1 SELL':sd.has(-1)?'bán 1 lệnh':inf?'mua 1 lô':'mua 1 lệnh';
+ const cs=[...new Set(tr.map(e=>e.c))].filter(c=>c<N).sort((u,v)=>u-v);
+ for(const c of cs){const E=tr.filter(e=>e.c==c),cap=[],ov=[];let j=0;
+  while(j<E.length){const e=E[j];
+   if(e.k=='in'&&!e.part){const L=[];while(j<E.length&&E[j].k=='in'&&!E[j].part){const z=E[j];let g=L.find(u=>u.lv==z.lv);if(!g)L.push(g={lv:z.lv,x:z.x,sd:new Set()});g.sd.add(z.d);op.set(z.d+':'+z.lv,{e:z.x,d:z.d,c0:c,q:z.q});ov.push(dvM(c,z.x,'',z.d>0?'up':'dn'));j++}
+    const v=V(L[0].sd);cap.push(L.length==1?'Giá chạm mắc '+P(L[0].x)+' → '+v+'.':'Giá đi qua '+L.length+' mắc ('+P(L[0].x)+' → '+P(L[L.length-1].x)+'): mỗi mắc '+v+'.');continue}
+   if(e.k=='in'){op.set('1:'+e.lv,{e:e.x,d:1,c0:c});ov.push(dvM(c,e.x,'','up'));cap.push('Giá chạm mắc '+P(e.x)+' → tiền mặt không đủ một lô, chỉ mua bằng số tiền mặt còn lại.');j++;continue}
+   if(e.k=='skip'){const w=e.why,L=[];while(j<E.length&&E[j].k=='skip'&&E[j].why==w){if(!L.some(u=>u.lv==E[j].lv))L.push(E[j]);ov.push(dvT(c,E[j].x,'✕','mu',2));j++}
+    const n=L.length,x=P(L[0].x);
+    cap.push(w=='max'?(n==1?'Mắc '+x+': đã đủ '+mx+' lệnh mở → không mở thêm.':'Giá đi qua '+n+' mắc nữa: đã đủ '+mx+' lệnh mở → không mở thêm.'):
+     w=='down'?(n==1?'Giá giảm qua mắc '+x+': chỉ mua khi giá đi lên → không mua.':'Giá giảm qua '+n+' mắc: chỉ mua khi giá đi lên → không mua.'):
+     (n==1?'Hết tiền mặt → không mua ở mắc '+x+'.':'Hết tiền mặt → không mua ở '+n+' mắc.'));continue}
+   if(e.k=='cut'){const hiE=e.e[e.e.length-1],m=e.e.length-1;e.lv.forEach(l=>op.delete(e.d+':'+l));real+=e.pl;ov.push(dvM(c,e.x,M(e.pl),'up'));
+    cap.push(e.d>0?'Cắt '+e.e.length+' lệnh mua ở giá '+P(e.x)+': lệnh cao nhất ('+P(hiE)+') đang lỗ, cùng '+m+' lệnh thấp nhất đang lãi → tổng '+M(e.pl)+'.':
+     'Cắt '+e.e.length+' lệnh bán ở giá '+P(e.x)+': lệnh thấp nhất ('+P(hiE)+') đang lỗ, cùng '+m+' lệnh cao nhất đang lãi → tổng '+M(e.pl)+'.');j++;continue}
+   if(e.k=='sell'){real+=e.pl;if(!e.init)op.delete('1:'+e.lv);ov.push(dvM(c,e.x,M(e.pl),'up'));
+    cap.push(e.init?'Giá lên mắc '+P(e.x)+' → bán một phần sản phẩm ban đầu (mua ở giá khởi tạo), lãi '+M(e.pl)+'.':'Giá hồi lên mắc '+P(e.x)+' → bán lô đã mua ở '+P(e.e)+', lãi '+M(e.pl)+'.');j++;continue}
+   if(e.k=='burn'){ov.push(dvM(c,e.x,'cháy','dn'));cap.push('Lãi/lỗ tính cả thả nổi chạm '+M(-e.cap)+' (Vốn tài khoản) → cháy, dừng.');j++;continue}
+   j++}
+  for(const P0 of op.values())ov.unshift(dvH(P0.e,P0.c0,N-1,P0.d>0?'up':'dn','',1));
+  sc.push({n:c+1,ov,cap:cap.join(' ')})}
+ const last=b[N-1][3];let fl=0;for(const P0 of op.values())fl+=(last-P0.e)*P0.d*(q.qty||0);
+ sc.push({n:N,ov:[...op.values()].map(P0=>dvH(P0.e,P0.c0,N-1,P0.d>0?'up':'dn','',1)),cap:!tr.length?'Đoạn giá này không có lệnh nào.':
+  inf?'Cuối đoạn: lãi đã chốt '+M(real)+'.':'Cuối đoạn: còn '+op.size+' lệnh mở, lãi đã chốt '+M(real)+', thả nổi '+M(fl)+'.'});
+ return sc}
+const GRK={buygrid:{o:-1,v:'mua 1 lệnh'},sellgrid:{o:1,v:'bán 1 lệnh'},bothgrid:{o:-1,v:'mở 1 BUY và 1 SELL'},buyrb:{o:1,v:'mua 1 lệnh'},infinity:{o:-1,v:'mua 1 lô'}};
+function demoGenGrid(k,p){const g=GRK[k],inf=k=='infinity',a=p.mode=='abs'?Math.max(100,20*p.step):100,st=p.mode=='abs'?p.step:a*p.step/100,ch=[],no=[],fail=[];
+ if(!(st>0))return{ch,no:['Khoảng cách lưới phải lớn hơn 0.'],fail};
+ const mx=Math.round(p.max||0),cap=inf?0:p.cap||0;
+ const has=(tr,kk,why)=>tr.some(e=>e.k==kk&&(!why||e.why==why)),BRN='Vốn tài khoản nhỏ so với lệnh: có đoạn cháy trước khi tới phần cần minh hoạ.';
+ const run=U=>{const b=gridBars([...U,U[U.length-1]],a,st),r=demoExec(k,p,[],b);return{b,tr:r.tr}};
+ /* Đoạn cháy trước khi tới phần cần minh hoạ (vốn tài khoản nhỏ so với lệnh) vẫn hiện, vì đó đúng là điều xảy ra */
+ const add=(name,U,ok,kd)=>{const r=run(U);if(ok&&!ok(r.tr)&&!has(r.tr,'burn'))return fail.push(name),null;if(ok&&!ok(r.tr)&&!no.includes(BRN))no.push(BRN);
+  const lo=Math.floor(Math.min(...r.b.map(x=>(x[2]-a)/st))+1e-9),hi=Math.ceil(Math.max(...r.b.map(x=>(x[1]-a)/st))-1e-9),ln=[];
+  for(let u=lo;u<=hi;u++)ln.push({y:a+u*st,c:u?'bd':'mu',l:u?fmt(a+u*st,5):'Giá khởi tạo'});ch.push({name,kd:kd||'tr',b:r.b,tr:r.tr,ln,n0:1});return r};
+
+ /* Giá giảm, giá giảm rồi hồi, giá tăng, giá tăng rồi giảm: chung cho mọi lưới, nhật ký cho biết phương pháp làm gì */
+ add('Giá giảm qua 4 mắc',[-0.4,...gridGo(-0.4,-4.3),-4.6]);
+ /* Cắt cần lệnh thấp nhất lãi nhiều hơn lệnh cao nhất lỗ: với các lệnh cách đều một mắc thì cần ít nhất 4 lệnh */
+ const cut4=!inf&&(mx==0||mx>=4);
+ add('Giá giảm rồi hồi lên',[-0.6,...gridGo(-0.6,-4.4),...gridGo(-4.4,-1.3)],inf?tr=>has(tr,'sell')||!has(tr,'in')||has(tr,'skip','cash'):cut4&&k!='buyrb'?tr=>has(tr,'cut'):null);
+ add('Giá tăng qua 4 mắc',[0.4,...gridGo(0.4,4.3),4.6]);
+ add('Giá tăng rồi giảm',[0.6,...gridGo(0.6,4.4),...gridGo(4.4,1.3)],cut4?tr=>has(tr,'cut'):null);
+ if(!inf&&mx==1)no.push('Tối đa 1 lệnh mở: không bao giờ có 2 lệnh cùng chiều nên không có lần cắt nào.');
+ else if(!inf&&mx>1&&mx<4)no.push('Tối đa '+mx+' lệnh mở: video không có lần cắt. Cắt cần lệnh thấp nhất lãi nhiều hơn lệnh cao nhất lỗ; các lệnh cách đều một mắc thì cần ít nhất 4 lệnh.');
+ /* Tối đa lệnh mở: đi theo chiều phương pháp mở lệnh, quá giới hạn 2 mắc */
+ if(!inf&&mx>0){if(mx<=10)add('Đủ '+mx+' lệnh mở',[0.4*g.o,...gridGo(0.4*g.o,g.o*(mx+2.3))],tr=>has(tr,'skip','max'),'max');
+  else no.push('Tối đa '+mx+' lệnh mở: cần giá đi hơn '+(mx+1)+' mắc một chiều mới thấy, video không dựng đoạn dài như vậy.')}
+ /* Vốn tài khoản (báo cháy) hoặc hết tiền mặt (PP5): dò số mắc cần đi theo chiều bất lợi, tối đa 14 mắc */
+ if(inf||cap>0){let done=false;
+  /* Đi thẳng một chiều, hoặc đi 4 mắc theo chiều mở lệnh rồi quay ngược (PP4 chỉ mua khi giá lên) */
+  const paths=[];for(const dir of inf?[-1]:[g.o,-g.o])for(let n=2;n<=14;n++)paths.push([0.4*dir,...gridGo(0.4*dir,dir*(n+0.3))]);
+  if(!inf)for(let n=2;n<=14;n++)paths.push([0.4*g.o,...gridGo(0.4*g.o,4.4*g.o),...gridGo(4.4*g.o,g.o*(4.4-n))]);
+  for(const U of paths){if(done)break;{const r=run(U);
+    if(inf?has(r.tr,'skip','cash')||r.tr.some(e=>e.part):has(r.tr,'burn')){add(inf?'Hết tiền mặt':'Tài khoản về 0 (cháy)',U,null,inf?'cash':'burn');done=true}}}
+  if(!done)no.push(inf?'Tiền mặt đủ mua hơn 14 lô: giá phải giảm hơn 14 mắc mới hết tiền mặt, video không dựng đoạn dài như vậy.':
+   'Vốn tài khoản '+fmt(cap,2)+': trong 14 mắc giá đi ngược, lỗ chưa tới mức này nên video không có đoạn cháy.')}
+ return{ch,no,fail,nt:ch.length}}
+const dvGs=q=>q.mode=='abs'?'khoảng cách lưới '+fmt(q.step,5)+' (giá khởi tạo trong video '+fmt(Math.max(100,20*q.step),5)+')':'khoảng cách lưới '+fmt(q.step,2)+'% giá khởi tạo (video lấy giá khởi tạo 100)';
+for(const k of ['buygrid','sellgrid','bothgrid','buyrb'])DEMO[k]={gen:q=>demoGenGrid(k,q),auto:(b,q,tr)=>gridAuto(b,q,tr,k),p:{mode:'pct',step:1,qty:1,max:5,cap:30},
+ pN:'Ví dụ dùng: khoảng cách lưới 1% giá khởi tạo 100 · mỗi lệnh 1 · tối đa 5 lệnh mở'+(k=='bothgrid'?' mỗi chiều':'')+' · vốn tài khoản 30. Không theo thông số đang nhập.',
+ pU:q=>'Theo thông số của bạn: '+dvGs(q)+' · mỗi lệnh '+fmt(q.qty,4)+(q.max>0?' · tối đa '+fmt(q.max,0)+' lệnh mở'+(k=='bothgrid'?' mỗi chiều':''):'')+(q.cap>0?' · vốn tài khoản '+fmt(q.cap,2):'')+'. Mỗi tình huống là một đoạn giá riêng, bắt đầu ở giá khởi tạo.'};
+DEMO.infinity={gen:q=>demoGenGrid('infinity',q),auto:(b,q,tr)=>gridAuto(b,q,tr,'infinity'),p:{mode:'pct',step:1,capital:100000,split:90},
+ pN:'Ví dụ dùng: khoảng cách lưới 1% giá khởi tạo 100 · nguồn vốn 100.000 · 90% cho sản phẩm. Không theo thông số đang nhập.',
+ pU:q=>'Theo thông số của bạn: '+dvGs(q)+' · nguồn vốn '+fmt(q.capital,2)+' · '+fmt(q.split,2)+'% cho sản phẩm. Mỗi tình huống là một đoạn giá riêng, bắt đầu ở giá khởi tạo.'};
+/* Chữ ký nhật ký của video dựng bằng bộ tạo giá: mỗi chương tên = các sự kiện (loại:lý do:chiều) */
+const demoGSig=G=>G.ch.map(c=>c.name+'='+c.tr.map(e=>e.k+(e.why?':'+e.why:'')+(e.d!=null?':'+e.d:'')).join(' ')).join('|');
 const demoSig=tr=>tr.map(e=>e.k=='in'?'in:'+e.c2+':'+e.d+':'+e.t:e.k=='out'?'out:'+e.id+':'+e.c+':'+e.why:'skip:'+e.c2+':'+e.why).join(',');
 /* Lớp vẽ của lệnh từ nhật ký: vùng lỗ/lãi, đường cắt lỗ, giá vào, chốt lời; x = 1 thêm điểm thoát */
 function demoTr(E,tr,p,N,x){if(!E)return[];const O=tr.find(e=>e.k=='out'&&e.id==E.id&&e.c<N),i1=x&&O?O.c:N-1;
@@ -1335,36 +1431,132 @@ function demoAuto(d,p,tr){const b=d.b,N=b.length,P=v=>fmt(v,2),sc=[],op=new Set(
  sc.push({n:N,ov:lines(),cap:!ins.length?'Với thông số này, '+N+' nến minh hoạ không có lệnh nào.'+(tr.length?' Các mẫu gặp được đều bị bỏ qua (xem các bước trên).':' Không cặp nến nào đạt điều kiện.')+' Thử chế độ Ví dụ để xem đủ các tình huống.':
   'Tổng cộng '+(done.length+left)+' lệnh: '+win+' thắng, '+(done.length-win)+' thua, tổng '+dvR(tot)+'.'+(left?' Còn '+left+' lệnh mở khi hết nến.':'')+' Video chỉ minh hoạ, giá dựng sẵn.'});
  return sc}
+/* ===== Video PP6 Donchian: giá tự tạo theo thông số =====
+   Mỗi đoạn: nến ẩn đi ngang hẹp dần (đỉnh giảm dần, đáy tăng dần nên không phá kênh; đủ nến cho kênh vào, kênh thoát và ATR 20),
+   rồi phá kênh và diễn biến theo tình huống. Dựng cho chiều mua; chiều bán lấy đối xứng giá. Mức vào lệnh, cắt lỗ, chốt lời
+   lấy từ nhật ký khi chạy make trên chính đoạn giá (không tính tay), rồi mới dựng phần sau; mỗi đoạn chạy lại để kiểm. */
+const dcAtr=(K,n)=>{let v=null,sm=0;for(let i=0;i<=n;i++){const b=K[i],t=i?Math.max(b[1]-b[2],Math.abs(b[1]-K[i-1][3]),Math.abs(b[2]-K[i-1][3])):b[1]-b[2];if(v==null){sm+=t;if(i==19)v=sm/20}else v=(v*19+t)/20}return v};
+function demoGenDon(p){const N=Math.round(p.n),X=Math.round(p.x),rr=p.rr||0,hold=Math.round(p.hold||0),byC=p.ent=='close',sides=p.side=='both'?[1,-1]:p.side=='sell'?[-1]:[1];
+ const fr=hold>0?hold-1:1e9,ch=[],no=[],fail=[],WN=Math.max(N,X)+22,v0=WN-3,mir=K=>K.map(([o,h,l,c])=>[200-o,200-l,200-h,200-c]);
+ const base=()=>{const K=[];let pc=100;for(let i=0;i<WN;i++){const h=2-1.2*i/WN,c=100+0.3*h*(i%2?1:-1);K.push([pc,100+h,100-h,c]);pc=c}return K};
+ const hiN=(K,c)=>Math.max(...K.slice(c-N,c).map(b=>b[1])),xlo=(K,c)=>Math.min(...K.slice(Math.max(0,c-X),c).map(b=>b[2]));
+ const run=(K,d)=>{const M=d>0?K:mir(K);return demoExec('donch',p,M.slice(0,v0),M.slice(v0)).tr};
+ /* Đường kênh cho từng nến hiện: kênh vào (đỉnh N nến trước) và kênh thoát (đáy X nến trước); chiều bán lấy đối xứng */
+ const lines=(K,d)=>{const up=[],xl=[];for(let c=v0;c<K.length;c++){up.push(c>=N?hiN(K,c):null);xl.push(xlo(K,c))}const m=v=>v==null?null:d>0?v:200-v;
+  return[{ys:up.map(m),c:'ac',l:(d>0?'Đỉnh kênh ':'Đáy kênh ')+N,s:1},{ys:xl.map(m),c:'wn',l:(d>0?'Đáy ':'Đỉnh ')+X+' nến'}]};
+ /* Nến phá kênh (bo: giá đóng cao hơn đỉnh kênh bao nhiêu ATR) hoặc nhảy giá qua kênh; trả về nến, ATR, chỉ số nến vào lệnh và lệnh trong nhật ký */
+ const brk=(d,bo,gap)=>{const K=base(),A=dcAtr(K,K.length-1);let c=K.length,o=K[c-1][3];
+  if(gap){const H=hiN(K,c);K.push([o,H-0.1*A,Math.min(o,H-0.2*A)-0.1*A,H-0.2*A]);c++;const H2=hiN(K,c),g=H2+0.4*A;K.push([g,g+0.3*A,g-0.05*A,g+0.25*A])}
+  else{const H=hiN(K,c);K.push([o,H+(bo+0.15)*A,Math.min(o,H)-0.1*A,H+bo*A])}
+  const tr=run(K,d),E=tr.find(e=>e.k=='in');if(!E)return null;return{K,A,E,ei:byC&&!gap?K.length:K.length-1}};
+ /* Cắt lỗ hiện tại ở đầu nến i: cắt lỗ ban đầu, dời theo đáy X nến từ nến sau nến vào lệnh */
+ const slAt=(K,i,ei,s0)=>{let s=s0;for(let j=ei+1;j<=i;j++)s=Math.max(s,xlo(K,j));return s};
+ const own=E=>({e:E.d>0?E.e:200-E.e,sl:E.d>0?E.sl:200-E.sl,tp:E.tp==null?null:E.d>0?E.tp:200-E.tp});
+ const up=(K,A,n,st,last)=>{for(let j=0;j<n;j++){const o=K[K.length-1][3],c=o+st;K.push([o,(j==n-1&&last!=null?Math.max(last,c):c)+0.1*A,o-0.15*A,c])}};
+ /* Giá quay xuống thủng cắt lỗ; nếu được thì không thủng đáy kênh N nến (để không kéo theo lệnh bán, hình đỡ rối) */
+  const drop=(K,A,ei,s0)=>{const i=K.length,cs=slAt(K,i,ei,s0),o=K[i-1][3],lN=Math.min(...K.slice(Math.max(0,i-N),i).map(b=>b[2]));let L=Math.min(o,cs)-0.3*A;if(L<=lN&&cs>lN+0.04*A)L=(cs+lN)/2;
+   const c=Math.min(o,L+0.1*A);K.push([o,o+0.1*A,L,c]);K.push([c,c+0.1*A,Math.max(c-0.1*A,L+0.005*A),c-0.05*A])};
+ const add=(name,d,build,ok,why)=>{for(const bo of [0.35,0.08]){const r=build(bo);if(!r)continue;const K=r.K||r,tr=run(K,d);if(ok(tr)){const M=d>0?K:mir(K);ch.push({name,b:M.slice(v0),tr,ln:lines(K,d),n0:3,xs:r.xs?r.xs(d):null,d});return true}}
+   /* Giữ lệnh ngắn: lệnh thoát theo thời gian trước khi kịp tới kết cục của chương → ghi lý do thay vì báo dựng hỏng */
+   if(why&&hold>0){const t='Giữ tối đa '+hold+' nến: lệnh thoát theo thời gian trước khi '+why+', video không có đoạn này.';if(!no.includes(t))no.push(t)}else fail.push(name);return false};
+ const has=(tr,f)=>tr.some(f),inD=d=>e=>e.k=='in'&&e.d==d,out=f=>e=>e.k=='out'&&f(e);
+ const DN=d=>d>0?'Phá đỉnh kênh → mua':'Phá đáy kênh → bán';
+ for(const d of sides){
+  /* Lãi: chạm chốt lời; không có chốt lời thì gồng theo kênh rồi thủng kênh thoát */
+  if(rr>0)add(DN(d)+' → chạm chốt lời',d,bo=>{const B=brk(d,bo);if(!B)return null;const{K,A}=B,z=own(B.E),dist=z.tp+0.3*A-K[K.length-1][3];if(!(dist>0))return K;
+   const n=Math.min(14,fr,Math.max(2,Math.ceil(dist/(0.9*A))));if(n<1)return null;up(K,A,n,dist/n,z.tp+0.35*A);const c=K[K.length-1][3];K.push([c,c+0.1*A,c-0.1*A,c+0.02*A]);return K},tr=>has(tr,inD(d))&&has(tr,out(e=>e.why=='tp')),'giá kịp tới chốt lời');
+  else add(DN(d)+' → gồng theo kênh',d,bo=>{const B=brk(d,bo);if(!B)return null;const{K,A}=B,z=own(B.E);const m=Math.min(14,X+3,fr-1);if(m<1)return null;up(K,A,m,0.7*A);drop(K,A,B.ei,z.sl);return K},tr=>has(tr,inD(d))&&has(tr,out(e=>e.why=='ch'||e.why=='sl')),'giá kịp đi tiếp rồi thủng kênh thoát');
+  /* Lỗ: giá quay đầu ngay, chạm cắt lỗ (hoặc kênh thoát nếu cắt lỗ đã dời) */
+  add(DN(d)+' → giá quay đầu',d,bo=>{const B=brk(d,bo);if(!B)return null;const{K,A}=B,z=own(B.E);if(fr<1)return null;drop(K,A,B.ei,z.sl);return K},tr=>has(tr,inD(d))&&has(tr,out(e=>e.r<0)),'giá kịp chạm cắt lỗ')}
+ const d0=sides[0];
+ /* Giá tăng đủ lâu (hơn X nến) để kênh thoát dời lên, nhưng chưa tới chốt lời, rồi quay xuống */
+ if(rr>0)add('Thoát theo kênh trước khi chạm chốt lời',d0,bo=>{const B=brk(d0,bo);if(!B)return null;const{K,A}=B,z=own(B.E),m=Math.min(X+3,14,fr-1),st=Math.min(0.7*A,(z.tp-0.6*A-K[K.length-1][3])/m);if(m<1||!(st>0.05*A))return null;up(K,A,m,st);drop(K,A,B.ei,z.sl);return K},
+  tr=>has(tr,inD(d0))&&has(tr,out(e=>e.why=='ch')),hold>0&&fr<X+4?'kênh thoát kịp dời lên':null)||(hold>0&&fr<X+4||(fail.pop(),no.push('Chốt lời gần ('+fmt(rr,2)+' lần khoảng cắt lỗ): giá chạm chốt lời trước khi kênh thoát kịp dời lên, video không có đoạn thoát theo kênh.')));
+ if(hold>0){if(hold<=14)add('Thoát sau '+hold+' nến',d0,bo=>{const B=brk(d0,bo);if(!B)return null;const{K,A}=B;for(let j=0;j<=hold;j++){const o=K[K.length-1][3];K.push([o,o+0.12*A,o-0.12*A,o+0.02*A])}return K},tr=>has(tr,inD(d0))&&has(tr,out(e=>e.why=='time')))||(fail.pop(),no.push('Chốt lời gần: lệnh chạm chốt lời trước khi hết '+hold+' nến giữ lệnh, video không có đoạn thoát theo thời gian.'));
+  else no.push('Giữ tối đa '+hold+' nến: video không dựng đoạn dài như vậy.')}
+ /* Suýt phá kênh: lệnh chờ thì giá lên sát đỉnh kênh; theo giá đóng thì giá vượt trong nến nhưng đóng dưới đỉnh */
+ add(byC?(d0>0?'Giá vượt đỉnh kênh nhưng đóng dưới':'Giá thủng đáy kênh nhưng đóng trên'):(d0>0?'Giá lên sát đỉnh kênh nhưng chưa chạm':'Giá xuống sát đáy kênh nhưng chưa chạm'),d0,()=>{const K=base(),A=dcAtr(K,K.length-1),c=K.length,H=hiN(K,c),o=K[c-1][3];
+  K.push(byC?[o,H+0.4*A,o-0.1*A,H-0.2*A]:[o,H-0.15*A,o-0.1*A,H-0.4*A]);const z=K[c][3],lw=Math.max(z-0.4*A,K[c][2]+0.02*A);K.push([z,z+0.05*A,lw,Math.max(z-0.3*A,lw+0.01*A)]);
+  return{K,xs:d=>[{n:4,cap:byC?(d>0?'Giá vượt đỉnh kênh '+N+' nến ('+fmt(H,2)+') trong nến nhưng đóng dưới → chưa có tín hiệu, không mua.':'Giá thủng đáy kênh '+N+' nến ('+fmt(200-H,2)+') trong nến nhưng đóng trên → chưa có tín hiệu, không bán.'):
+   (d>0?'Đỉnh nến chỉ tới '+fmt(H-0.15*A,2)+', chưa chạm đỉnh kênh '+N+' nến ('+fmt(H,2)+') → không mua.':'Đáy nến chỉ tới '+fmt(200-H+0.15*A,2)+', chưa chạm đáy kênh '+N+' nến ('+fmt(200-H,2)+') → không bán.')}]}},tr=>!has(tr,e=>e.k=='in'));
+ /* Nhảy giá qua kênh (chỉ với lệnh chờ): vào ở giá mở */
+ if(!byC)add(d0>0?'Giá mở vượt đỉnh kênh (nhảy giá)':'Giá mở dưới đáy kênh (nhảy giá)',d0,()=>{const B=brk(d0,0,true);if(!B)return null;up(B.K,B.A,2,0.4*B.A);return B.K},tr=>has(tr,e=>e.k=='in'&&e.m=='gap'));
+ /* Chiều không chọn */
+ for(const d of [1,-1])if(!sides.includes(d))add(d>0?'Phá đỉnh kênh khi chỉ chọn bán':'Phá đáy kênh khi chỉ chọn mua',d,bo=>{const K=base(),A=dcAtr(K,K.length-1),c=K.length,H=hiN(K,c),o=K[c-1][3];K.push([o,H+(bo+0.15)*A,Math.min(o,H)-0.1*A,H+bo*A]);up(K,A,1,0.3*A);return K},
+  tr=>has(tr,e=>e.k=='skip'&&e.why=='side')&&!has(tr,e=>e.k=='in'));
+ return{ch,no,fail,nt:ch.length}}
+/* Các bước của một đoạn PP6, tự tạo từ nhật ký; các nến chỉ dời cắt lỗ gộp thành một bước */
+function donAuto(b,q,tr,C){const P=v=>fmt(v,2),N=Math.round(q.n),X=Math.round(q.x),k=q.atr||0,sc=[],ins=tr.filter(e=>e.k=='in'),Nb=b.length;let cur=null,hs=false;
+ const R=r=>(r>=0?'lãi ':'lỗ ')+fmt(Math.abs(r),2)+'R'+(q.cost>0?' (đã trừ chi phí)':'');
+ const lines=(c,x)=>{if(!cur)return[];const E=cur,o=[dvH(E.sl0,E.c,c,'dn','Cắt lỗ'),dvH(E.e,E.c,c,'ac','Giá vào '+(E.d>0?'BUY':'SELL')),dvM(E.c,E.e,'',E.d>0?'up':'dn')];if(E.cs!==E.sl0)o[0]=dvH(E.cs,E.c,c,'dn','Cắt lỗ (đã dời)');if(E.tp!=null)o.push(dvH(E.tp,E.c,c,'up','Chốt lời'));return o};
+ const cs=[...new Set(tr.map(e=>e.c).concat((C&&C.xs||[]).map(x=>x.n-1)))].filter(c=>c<Nb).sort((u,v)=>u-v);let mv=null;
+ const flush=()=>{if(mv){sc.push({n:mv.c+1,ov:lines(mv.c),cap:(cur.d>0?'Giá đi tiếp. Cắt lỗ dời lên theo đáy '+X+' nến gần nhất: ':'Giá đi tiếp. Cắt lỗ dời xuống theo đỉnh '+X+' nến gần nhất: ')+P(cur.cs)+'.'});mv=null}};
+ for(const c of cs){const E=tr.filter(e=>e.c==c),cap=[],ov=[];
+  /* Nến có chuyện cần nói (không chỉ dời cắt lỗ): nói các nến chỉ dời cắt lỗ trước */
+  if(E.some(e=>e.k!='mv'&&!(e.k=='skip'&&e.why=='has'&&hs))||(C&&C.xs||[]).some(x=>x.n-1==c))flush();
+  for(const x of (C&&C.xs||[]).filter(x=>x.n-1==c))cap.push(x.cap);
+  for(const e of E){
+   if(e.k=='mv'&&cur){cur.cs=e.sl;continue}
+   if(e.k=='in'){cur={...e,sl0:e.sl,cs:e.sl};const s=e.d>0;
+    cap.push((e.m=='gap'?'Giá mở '+P(e.e)+' đã '+(s?'vượt đỉnh':'dưới đáy')+' kênh '+N+' nến ('+P(s?e.hi:e.lo)+') → '+(s?'mua':'bán')+' ở giá mở.':
+     e.m=='close'?'Nến trước đóng '+(s?'trên đỉnh':'dưới đáy')+' kênh '+N+' nến → '+(s?'mua':'bán')+' ở giá mở nến này ('+P(e.e)+').':
+     'Giá chạm '+(s?'đỉnh':'đáy')+' kênh '+N+' nến ('+P(e.e)+') → '+(s?'mua':'bán')+' ngay tại mức này.')+
+     (k>0?' Cắt lỗ ban đầu '+P(e.sl)+' (giá vào '+(s?'−':'+')+' '+fmt(k,2)+' × ATR '+P(e.a)+').':' Cắt lỗ ban đầu '+P(e.sl)+' ('+(s?'đáy':'đỉnh')+' kênh thoát '+X+' nến).')+
+     (e.tp!=null?' Chốt lời '+P(e.tp)+' ('+fmt(q.rr,2)+' lần khoảng cắt lỗ).':' Không chốt lời cố định: gồng theo kênh thoát.')+' Khối lượng: chạm cắt lỗ thì mất '+fmt(q.risk,2)+'% số dư.');continue}
+   if(e.k=='out'&&cur){const o=e.why=='sl'?'Giá chạm cắt lỗ '+P(e.y)+' → đóng lệnh, '+R(e.r)+'.':e.why=='ch'?(cur.d>0?'Giá thủng kênh thoát (cắt lỗ đã dời tới '+P(e.y)+') → đóng lệnh, ':'Giá vượt kênh thoát (cắt lỗ đã dời tới '+P(e.y)+') → đóng lệnh, ')+R(e.r)+'.':
+     e.why=='tp'?'Giá chạm chốt lời '+P(e.y)+' → đóng lệnh, '+R(e.r)+'.':'Đủ '+fmt(q.hold,0)+' nến giữ lệnh → đóng ở giá '+P(e.y)+', '+R(e.r)+'.';
+    cap.push(o);ov.push(...lines(c),dvM(c,e.y,dvR(e.r),e.r>=0?'up':'dn'));cur=null;continue}
+   if(e.k=='skip'){if(e.why=='side')cap.push(e.d>0?'Giá phá đỉnh kênh nhưng bạn chỉ chọn bán → không mua.':'Giá phá đáy kênh nhưng bạn chỉ chọn mua → không bán.');
+    else if(e.why=='has'){if(!hs)cap.push(e.d>0?'Giá lại vượt đỉnh kênh mới nhưng đang giữ lệnh mua → không mua thêm (mỗi chiều tối đa 1 lệnh).':'Giá lại thủng đáy kênh mới nhưng đang giữ lệnh bán → không bán thêm (mỗi chiều tối đa 1 lệnh).');hs=true}
+    else cap.push(e.why=='noatr'?'Có tín hiệu nhưng chưa đủ 20 nến để tính ATR → bỏ qua.':e.why=='past'?'Có tín hiệu nhưng giá vào đã vượt qua mức cắt lỗ → bỏ qua.':'Có tín hiệu nhưng số dư không còn dương → bỏ qua.')}}
+  if(!cap.length){if(cur)mv={c};continue}
+  flush();sc.push({n:c+1,ov:ov.length?(cur&&cur.c==c?ov.concat(lines(c)):ov):lines(c),cap:cap.join(' ')})}
+ if(cur){const m=mv;mv=null;sc.push({n:Nb,ov:lines(Nb-1),cap:(m?(cur.d>0?'Giá đi tiếp. Cắt lỗ dời lên theo đáy '+X+' nến gần nhất: ':'Giá đi tiếp. Cắt lỗ dời xuống theo đỉnh '+X+' nến gần nhất: ')+P(cur.cs)+'. ':'')+'Lệnh vẫn đang mở khi hết đoạn giá.'})}else flush();
+ return sc}
+DEMO.donch={gen:demoGenDon,auto:donAuto,p:{side:'both',ent:'stop',n:20,x:10,atr:2,rr:3,hold:0,capital:10000,risk:2,cost:0},
+ pN:'Ví dụ dùng: mua và bán · lệnh chờ · kênh vào 20 nến · kênh thoát 10 nến · cắt lỗ 2 × ATR · chốt lời 3 lần khoảng cắt lỗ · rủi ro 2%. Không theo thông số đang nhập.',
+ pU:q=>'Theo thông số của bạn: '+({buy:'chỉ mua',both:'mua và bán',sell:'chỉ bán'})[q.side]+' · '+(q.ent=='close'?'vào theo giá đóng':'lệnh chờ')+' · kênh vào '+fmt(q.n,0)+' nến · kênh thoát '+fmt(q.x,0)+' nến · '+(q.atr>0?'cắt lỗ '+fmt(q.atr,2)+' × ATR':'cắt lỗ ở kênh thoát')+' · '+(q.rr>0?'chốt lời '+fmt(q.rr,2)+' lần khoảng cắt lỗ':'gồng theo kênh')+(q.hold>0?' · giữ tối đa '+fmt(q.hold,0)+' nến':'')+' · rủi ro '+fmt(q.risk,2)+'%'+(q.cost>0?' · chi phí '+fmt(q.cost,2)+'%':'')+'. Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn đi ngang hẹp dần để kênh giá và ATR 20 tính thật.',
+ sum:(G,q)=>{const T=G.ch.flatMap(c=>c.tr.filter(e=>e.k=='out')),w=T.filter(e=>e.r>0).length;return'Tổng kết: '+G.ch.length+' tình huống, '+T.length+' lệnh đã đóng ('+w+' lãi, '+(T.length-w)+' lỗ).'+(G.no.length?' '+G.no.join(' '):'')+' Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.'}};
+/* Chữ ký mong đợi của video Ví dụ (scripts: chạy lại khi cố ý đổi video) */
+DEMO.buygrid.expect="Giá giảm qua 4 mắc=in:1 in:1 in:1 in:1|Giá giảm rồi hồi lên=in:1 in:1 in:1 in:1 cut:1|Giá tăng qua 4 mắc=in:1 in:1 in:1 in:1|Giá tăng rồi giảm=in:1 in:1 in:1 in:1 cut:1|Đủ 5 lệnh mở=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1|Tài khoản về 0 (cháy)=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1 skip:max:1 skip:max:1 burn";
+DEMO.sellgrid.expect="Giá giảm qua 4 mắc=in:-1 in:-1 in:-1 in:-1|Giá giảm rồi hồi lên=in:-1 in:-1 in:-1 in:-1 cut:-1|Giá tăng qua 4 mắc=in:-1 in:-1 in:-1 in:-1|Giá tăng rồi giảm=in:-1 in:-1 in:-1 in:-1 cut:-1|Đủ 5 lệnh mở=in:-1 in:-1 in:-1 in:-1 in:-1 skip:max:-1 skip:max:-1|Tài khoản về 0 (cháy)=in:-1 in:-1 in:-1 in:-1 in:-1 skip:max:-1 skip:max:-1 skip:max:-1 skip:max:-1 burn";
+DEMO.bothgrid.expect="Giá giảm qua 4 mắc=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1|Giá giảm rồi hồi lên=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1 cut:-1 cut:1|Giá tăng qua 4 mắc=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1|Giá tăng rồi giảm=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1 cut:1 cut:-1|Đủ 5 lệnh mở=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1 skip:max:1 skip:max:-1 skip:max:1 skip:max:-1";
+DEMO.buyrb.expect="Giá giảm qua 4 mắc=skip:down:1 skip:down:1 skip:down:1 skip:down:1|Giá giảm rồi hồi lên=skip:down:1 skip:down:1 skip:down:1 skip:down:1 in:1 in:1 in:1|Giá tăng qua 4 mắc=in:1 in:1 in:1 in:1|Giá tăng rồi giảm=in:1 in:1 in:1 in:1 cut:1|Đủ 5 lệnh mở=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1";
+DEMO.infinity.expect="Giá giảm qua 4 mắc=in:1 in:1 in:1 in:1|Giá giảm rồi hồi lên=in:1 in:1 in:1 in:1 sell sell|Giá tăng qua 4 mắc=sell sell sell sell|Giá tăng rồi giảm=sell sell sell sell in:1 in:1|Hết tiền mặt=in:1 in:1 in:1 in:1 in:1 in:1 in:1 in:1 in:1 in:1 in:1";
+DEMO.donch.expect="Phá đỉnh kênh → mua → chạm chốt lời=in:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv out:tp in:1|Phá đỉnh kênh → mua → giá quay đầu=in:1 mv out:ch|Phá đáy kênh → bán → chạm chốt lời=in:-1 mv skip:has:-1 mv skip:has:-1 mv skip:has:-1 mv skip:has:-1 mv skip:has:-1 mv skip:has:-1 mv out:tp in:-1|Phá đáy kênh → bán → giá quay đầu=in:-1 mv out:ch|Thoát theo kênh trước khi chạm chốt lời=in:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 out:ch|Giá lên sát đỉnh kênh nhưng chưa chạm=|Giá mở vượt đỉnh kênh (nhảy giá)=in:1 mv skip:has:1 mv skip:has:1 mv";
+/* hết expect */
 const COMMON=['Spot: không đòn bẩy, không bán khống.','Trong một nến, giá giả định đi Mở → Thấp → Cao → Đóng (nến tăng) hoặc Mở → Cao → Thấp → Đóng (nến giảm). Giá nhảy qua nhiều mắc thì xử lý lần lượt từng mắc; giá nằm giữa hai mắc thì chỉ cập nhật thả nổi.','Phương pháp có cắt lỗ: khối lượng = số dư × % rủi ro ÷ khoảng cắt lỗ; lệnh khớp đúng mức cắt lỗ, chốt lời (giá mở nhảy qua thì khớp ở giá mở).','Lab không tính phí, trượt giá (trừ ô “Chi phí” của PP6, PP7, trừ một lần khi đóng lệnh); lưới có thêm dòng “Phí ước tính”. Vốn chiếm dụng = giá vào × số lượng các lệnh đang mở. “Vốn tài khoản”: tài khoản về 0 thì báo cháy và dừng.','Bấm tay: mỗi lần bấm giá đi đúng một mắc lưới; hoàn tác lùi một bước. Tải giá Binance chỉ chạy ở bản trên GitHub Pages.','Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
 METHODS.buygrid.notes=['Lệnh mua và lệnh cắt khớp đúng giá mắc. Lúc bắt đầu chưa mua.','Cắt: lệnh cao nhất đang lỗ cùng càng ít lệnh thấp nhất (lãi nhiều nhất) càng tốt sao cho tổng dương; lặp đến khi hết cắt được.','“Tối đa lệnh mở”: đủ thì ngừng mua. Rủi ro: giá giảm kéo dài thì ôm nhiều lệnh lỗ.','Chưa xác nhận: giới hạn số lệnh hoặc vốn trong phương pháp gốc.'];
 METHODS.infinity.notes=['Lúc đầu mua sản phẩm bằng “tỷ lệ chia” × nguồn vốn, còn lại là tiền mặt. Giá lên trên giá khởi tạo thì bán dần phần ban đầu.','Hết tiền mặt thì chỉ mua phần còn đủ, rồi ngừng mua đến khi bán được. Không đòn bẩy nên không cháy.','“Lãi đã chốt” là lãi các lô đã bán; còn lại là thả nổi. Vốn chiếm dụng tối đa = nguồn vốn − tiền mặt thấp nhất.','Chưa xác nhận: không có giá trần.'];
 function renderNotes(){const m=METHODS[$('method').value];$('notesT').textContent='Cách hoạt động · PP'+NO($('method').value)+': '+m.name.split(' (')[0];$('notes').innerHTML=(m.spot===false?COMMON.slice(1):COMMON).concat(m.notes||[]).map(t=>'<li>'+t+'</li>').join('');demoSet($('method').value)}
 /* Video: chế độ Ví dụ (kịch bản cố định, mức giá lấy từ nhật ký và kiểm với expect) hoặc Thông số của tôi (tự tạo các bước theo thông số đang nhập) */
 let DM=null,demoMode='ex',demoTm=0;
-function demoBuild(k){const d=DEMO[k];if(!d)return null;let sc,note='',warn='',chs=[{b:d.b}];
- try{if(demoMode=='me'&&d.gen){const u=readP(k),q={};METHODS[k].params.forEach(z=>q[z.k]=z.v);Object.assign(q,u,{tfz:'data'});const G=d.gen(q),NC=G.ch.length;note=d.pU(q);sc=[];
-   /* Mỗi tình huống một chương: bước mở đầu (tới nến 1) rồi các bước theo nhật ký của chính đoạn giá đó */
-   if(NC){chs=G.ch.map(c=>({b:c.b,ema:c.ema,el:'EMA '+fmt(q.ema,0)}));
-    G.ch.forEach((c,i)=>{sc.push({ch:i,n:4,nm:c.name,cap:'Tình huống '+(i+1)+'/'+NC+': '+c.name+'.'},...demoAuto({b:c.b},q,c.tr).slice(1,-1).map(x=>({...x,ch:i})))});
-    const T=G.ch.filter(c=>c.kd=='tr').flatMap(c=>c.tr.filter(e=>e.k=='out')),win=T.filter(e=>e.r>0).length,nr=G.ch.filter(c=>c.kd=='rej').length,tm=G.ch.some(c=>c.kd=='time');
-    sc.push({ch:NC-1,n:G.ch[NC-1].b.length,nm:'Tổng kết',cap:'Tổng kết: '+(G.nt?G.nt+' tình huống vào lệnh ('+win+' thắng, '+(T.length-win)+' thua), ':'')+nr+' trường hợp bị loại'+(tm?', 1 lần thoát theo thời gian':'')+'.'+(G.no.length?' '+G.no.join(' '):'')+(G.nt?' Thắng hay thua ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.':'')})}
+function demoBuild(k){const d=DEMO[k];if(!d)return null;let sc,note='',warn='',chs=[{b:d.b||[]}];
+ try{/* Video dựng bằng bộ tạo giá: chế độ “Thông số của tôi” (thông số đang nhập), hoặc Ví dụ của phương pháp không có kịch bản viết sẵn (thông số ví dụ p) */
+  if(d.gen&&(demoMode=='me'||!d.sc)){const q={};METHODS[k].params.forEach(z=>q[z.k]=z.v);Object.assign(q,demoMode=='me'?readP(k):d.p,{tfz:'data'});
+   const G=d.gen(q),NC=G.ch.length;note=demoMode=='me'?d.pU(q):d.pN;sc=[];
+   if(demoMode!='me'&&demoGSig(G)!==d.expect){warn='⚠ Video ví dụ chưa khớp với cách hoạt động hiện tại của PP'+NO(k)+': cần xem lại bộ tạo giá.';console.warn('Video PP'+NO(k)+': nhật ký',demoGSig(G),'≠ mong đợi',d.expect)}
+   /* Mỗi tình huống một chương: bước mở đầu rồi các bước theo nhật ký của chính đoạn giá đó */
+   if(NC){chs=G.ch.map(c=>({b:c.b,ln:c.ln||(c.ema?[{ys:c.ema,c:'mu',l:'EMA '+fmt(q.ema,0)}]:[])}));
+    G.ch.forEach((c,i)=>{sc.push({ch:i,n:c.n0||4,nm:c.name,cap:'Tình huống '+(i+1)+'/'+NC+': '+c.name+'.'},...(d.auto?d.auto(c.b,q,c.tr,c):demoAuto({b:c.b},q,c.tr).slice(1,-1)).map(x=>({...x,ch:i})))});
+    sc.push({ch:NC-1,n:G.ch[NC-1].b.length,nm:'Tổng kết',cap:d.sum?d.sum(G,q):'Tổng kết: '+NC+' tình huống.'+(G.no.length?' '+G.no.join(' '):'')+' Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.'})}
    else sc.push({ch:0,n:0,cap:G.no.join(' ')});
    if(G.fail.length){warn='⚠ Chưa dựng được: '+G.fail.join(', ')+'.';console.warn('Video PP'+NO(k)+': chưa dựng được',G.fail,q)}}
   else if(demoMode=='me'){const u=readP(k),t=demoTrace(k,{...u,tfz:'data',ema:0});sc=demoAuto(d,t.p,t.tr);note=d.pU(t.p,u)}
   else{const t=demoTrace(k),g=demoSig(t.tr);sc=demoRes(d,t.tr,t.p);note=d.pN;
    if(g!==d.expect){warn='⚠ Video ví dụ chưa khớp với cách hoạt động hiện tại của PP'+NO(k)+': cần dựng lại đường giá.';console.warn('Video PP'+NO(k)+': nhật ký',g,'≠ mong đợi',d.expect)}}}
- catch(e){sc=[{n:d.b.length,cap:'Không chạy được với thông số này: '+e.message}];chs=[{b:d.b}]}
+ catch(e){sc=[{n:(d.b||[]).length,cap:'Không chạy được với thông số này: '+e.message}];chs=[{b:d.b||[]}]}
  sc.forEach(x=>{x.ch=x.ch||0});
- /* Thang giá mỗi chương: nến, EMA và các mức của mọi bước (cố định trong chương), mở rộng tối đa 0,8 lần biên độ nến mỗi phía */
- chs.forEach((c,ci)=>{let lo=Infinity,hi=-Infinity;for(const b of c.b){lo=Math.min(lo,b[2]);hi=Math.max(hi,b[1])}const w=hi-lo;let L=lo,U=hi;
+ /* Thang giá mỗi chương: nến, đường của chương (EMA, kênh, mắc lưới) và các mức của mọi bước (cố định trong chương), mở rộng tối đa 0,8 lần biên độ nến mỗi phía */
+ chs.forEach((c,ci)=>{let lo=Infinity,hi=-Infinity;for(const b of c.b){lo=Math.min(lo,b[2]);hi=Math.max(hi,b[1])}if(!c.b.length){lo=0;hi=1}const w=hi-lo;let L=lo,U=hi;
   for(const x of sc)if(x.ch==ci)for(const o of x.ov||[])if(o.k=='h'){L=Math.min(L,o.y);U=Math.max(U,o.y)}
-  for(const v of c.ema||[]){L=Math.min(L,v);U=Math.max(U,v)}
+  for(const l of c.ln||[])for(const v of l.ys||[l.y]){L=Math.min(L,v);U=Math.max(U,v)}
   lo=Math.max(L,lo-w*.8);hi=Math.min(U,hi+w*.8);const pd=(hi-lo)*.08;c.lo=lo-pd;c.hi=hi+pd});
  return{k,d,sc,chs,note,warn,si:0,t:0,run:false}}
 function demoSet(k){demoStop();DM=DEMO[k]?demoBuild(k):null;$('demo').hidden=!DM;if(!DM)return;
  /* Ô chọn tình huống: giá trị là số bước mở đầu của chương */
  const O=DM.sc.map((x,i)=>x.nm?'<option value="'+i+'">'+x.nm+'</option>':'').join('');$('demoCh').innerHTML=O;$('demoCh').hidden=DM.sc.filter(x=>x.nm).length<2;
- $('demoN').textContent=DM.note;$('demoW').textContent=DM.warn;$('demoW').hidden=!DM.warn;demoDraw()}
+ demoTx($('demoN'),DM.note);$('demoW').textContent=DM.warn;$('demoW').hidden=!DM.warn;demoDraw()}
 /* Đổi thông số khi đang ở chế độ “Thông số của tôi”: dựng lại video */
 function demoSync(){if(demoMode!='me'||!DM)return;clearTimeout(demoTm);demoTm=setTimeout(()=>demoSet($('method').value),250)}
 $('demoM').onclick=e=>{const b=e.target.closest('button');if(!b)return;demoMode=b.dataset.m;$('demoM').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b));demoSet($('method').value)};
@@ -1378,28 +1570,33 @@ function demoPlay(){if(!DM)return;if(DM.run)return demoStop();if(DM.si>=DM.sc.le
  DM.run=true;let last=performance.now();const f=now=>{if(!DM||!DM.run)return;DM.t+=Math.min(100,now-last);last=now;
   if(DM.t>=demoLen(DM.si)){if(DM.si<DM.sc.length-1){DM.si++;DM.t=0}else{DM.t=demoLen(DM.si);demoDraw();return demoStop()}}
   demoDraw();DM.raf=requestAnimationFrame(f)};demoBtn();DM.raf=requestAnimationFrame(f)}
+/* Chú thích video ghép nhiều câu: mỗi câu một <span> riêng để bộ dịch (TR) dịch từng câu, mẫu có chỗ trống không “ăn” sang câu sau */
+function demoTx(el,t){t=String(t||'');if(window.tlHas&&tlHas(t)){el.textContent=t;return}el.replaceChildren(...t.split(/(?<=[.!?])\s+(?=\p{Lu})/u).flatMap((x,i)=>{const z=document.createElement('span');z.textContent=x;return i?[' ',z]:[z]}))}
 function demoStep(d){if(!DM)return;demoStop();DM.si=Math.max(0,Math.min(DM.sc.length-1,DM.si+d));DM.t=demoLen(DM.si);demoDraw();demoBtn()}
 function demoDraw(){const cv=$('demoC');if(!DM||!cv.clientWidth)return;const s=DM.sc[DM.si],CH=DM.chs[s.ch],B=CH.b,W=cv.clientWidth,Hh=cv.clientHeight,r=devicePixelRatio||1;
  cv.width=W*r;cv.height=Hh*r;const g=cv.getContext('2d');g.scale(r,r);const cs=getComputedStyle(document.documentElement),C=v=>cs.getPropertyValue('--'+({up:'up',dn:'dn',ac:'ac',wn:'wn',mu:'mu',tx:'tx',bd:'bd'}[v]||v)).trim();
  const lo=CH.lo,hi=CH.hi;
  const L=6,R=W-84,N=B.length,cw=(R-L)/N,x=i=>L+cw*(i+.5),y=v=>12+(Hh-24)*(1-(v-lo)/(hi-lo)),bw=Math.max(4,Math.min(16,cw*.58));
- const prev=demoPrevN(DM.si),sp=s.sp||700,tc=DM.t;
+ /* Chưa phát (t = 0, đang dừng): vẽ đủ bước hiện tại để khung không trống */
+ const prev=demoPrevN(DM.si),sp=s.sp||700,tc=!DM.run&&!DM.t?demoLen(DM.si):DM.t;
  /* Lớp vẽ: hiện dần sau khi nến mới chạy xong */
  const al=Math.max(0,Math.min(1,(tc-demoRun(DM.si))/300)),ov=s.ov||[];
  g.globalAlpha=al;for(const o of ov)if(o.k=='z'){g.fillStyle=C(o.c);g.globalAlpha=al*.14;g.fillRect(x(o.i0)-cw/2,y(Math.max(o.y0,o.y1)),cw*(o.i1-o.i0+1),Math.abs(y(o.y0)-y(o.y1)))}g.globalAlpha=1;
+ /* Đường ngang cố định của chương (mắc lưới) nằm dưới nến */
+ const lab=[];for(const l of CH.ln||[])if(!l.ys){const c=C(l.c);g.strokeStyle=c;g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(L,y(l.y));g.lineTo(R+2,y(l.y));g.stroke();g.setLineDash([]);if(l.l)lab.push({y:y(l.y),t:l.l,c,a:1})}
  /* Nến: nến đã xong vẽ đủ; nến đang chạy vẽ tới vị trí giá hiện tại trên đường đi trong nến */
  for(let i=0;i<s.n;i++){const [o,h,l,c]=B[i];let H2=h,L2=l,C2=c;
   if(i>=prev){const p=Math.max(0,Math.min(1,(tc-(i-prev)*sp)/sp));if(p<=0)continue;if(p<1){const P=c>=o?[o,l,h,c]:[o,h,l,c];let tot=0;for(let j=1;j<4;j++)tot+=Math.abs(P[j]-P[j-1]);let d=p*tot;H2=o;L2=o;C2=o;
     for(let j=1;j<4;j++){const sg=Math.abs(P[j]-P[j-1]);if(d>=sg){C2=P[j];d-=sg}else{C2=P[j-1]+(P[j]-P[j-1])*(sg?d/sg:0);d=0}H2=Math.max(H2,C2);L2=Math.min(L2,C2);if(!d)break}}}
   const col=C(C2>=o?'up':'dn');g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.2;g.beginPath();g.moveTo(x(i),y(H2));g.lineTo(x(i),y(L2));g.stroke();
   const t=y(Math.max(o,C2)),bt=Math.max(1.5,Math.abs(y(o)-y(C2)));g.fillRect(x(i)-bw/2,t,bw,bt)}
- /* Đường EMA của chương (tính trên cả nến ẩn), vẽ tới nến đang chạy */
- const lab=[];g.font='10px system-ui,sans-serif';
- if(CH.ema){const m=Math.min(s.n,prev+Math.max(0,Math.floor(tc/sp)+1)),c=C('mu');g.save();g.beginPath();g.rect(0,0,R+2,Hh);g.clip();g.strokeStyle=c;g.lineWidth=1.3;g.setLineDash([5,3]);g.beginPath();
-  for(let i=0;i<m;i++){const v=CH.ema[i];i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v))}g.stroke();g.restore();if(m)lab.push({y:y(CH.ema[m-1]),t:CH.el,c,a:1})}
+ /* Đường của chương dạng chuỗi (EMA, kênh giá; tính trên cả nến ẩn), vẽ tới nến đang chạy */
+ g.font='10px system-ui,sans-serif';
+ for(const l of CH.ln||[])if(l.ys){const m=Math.min(s.n,prev+Math.max(0,Math.floor(tc/sp)+1)),c=C(l.c);g.save();g.beginPath();g.rect(0,0,R+2,Hh);g.clip();g.strokeStyle=c;g.lineWidth=1.3;g.setLineDash(l.s?[]:[5,3]);g.beginPath();
+  let st=false;for(let i=0;i<m;i++){const v=l.ys[i];if(v==null){st=false;continue}st?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v));st=true}g.stroke();g.restore();if(m&&l.l&&l.ys[m-1]!=null)lab.push({y:y(l.ys[m-1]),t:l.l,c,a:1})}
  if(al>0||lab.length){g.globalAlpha=al;
   for(const o of ov){const c=C(o.c);g.strokeStyle=c;g.fillStyle=c;
-   if(o.k=='h'){g.lineWidth=1;g.setLineDash(o.d?[3,3]:[]);g.beginPath();g.moveTo(x(o.i0)-cw/2,y(o.y));g.lineTo(R+2,y(o.y));g.stroke();g.setLineDash([]);lab.push({y:y(o.y),t:o.l,c})}
+   if(o.k=='h'){g.lineWidth=1;g.setLineDash(o.d?[3,3]:[]);g.beginPath();g.moveTo(x(o.i0)-cw/2,y(o.y));g.lineTo(R+2,y(o.y));g.stroke();g.setLineDash([]);if(o.l)lab.push({y:y(o.y),t:o.l,c})}
    else if(o.k=='b'){g.lineWidth=1.2;g.setLineDash([3,2]);g.strokeRect(x(o.i)-cw*.46,y(o.y1)-3,cw*.92,y(o.y0)-y(o.y1)+6);g.setLineDash([])}
    else if(o.k=='t'){g.font='600 10px system-ui,sans-serif';g.textAlign=o.b==2?'left':o.b==3?'right':'center';const tx=o.b==2?x(o.i)+bw/2+3:o.b==3?x(o.i)-bw/2-3:x(o.i),ty=o.b>=2?y(o.y)+3:o.b?y(o.y)+14:y(o.y)-6;
     /* Nền đặc sau chữ để chữ không lẫn vào nến */
@@ -1408,9 +1605,10 @@ function demoDraw(){const cv=$('demoC');if(!DM||!cv.clientWidth)return;const s=D
   /* Nhãn đường ngang ở lề phải, đẩy cách nhau để không đè lên nhau */
   lab.sort((a,b)=>a.y-b.y);for(let j=1;j<lab.length;j++)if(lab[j].y-lab[j-1].y<12)lab[j].y=lab[j-1].y+12;
   for(const q of lab){g.globalAlpha=q.a||al;g.fillStyle=q.c;g.fillText(q.t,R+5,Math.max(10,Math.min(Hh-3,q.y+3)))}g.globalAlpha=1}
- $('demoT').textContent=s.cap;let cv2=null;for(const o of $('demoCh').options)if(+o.value<=DM.si)cv2=o.value;if(cv2!=null)$('demoCh').value=cv2;demoBtn()}
+ demoTx($('demoT'),s.cap);let cv2=null;for(const o of $('demoCh').options)if(+o.value<=DM.si)cv2=o.value;if(cv2!=null)$('demoCh').value=cv2;demoBtn()}
 $('demoP').onclick=demoPlay;$('demoCh').onchange=e=>{if(!DM)return;demoStop();DM.si=+e.target.value;DM.t=0;demoPlay()};$('demoPrev').onclick=()=>demoStep(-1);$('demoNext').onclick=()=>demoStep(1);
-$('d_notes').addEventListener('toggle',()=>{if(!$('d_notes').open)demoStop();else demoDraw()});
+/* Video chỉ vẽ khi cả mục Cách hoạt động lẫn phần Video đang mở; đóng một trong hai thì dừng */
+for(const id of ['d_notes','demo'])$(id).addEventListener('toggle',()=>{if(!($('d_notes').open&&$('demo').open))demoStop();else demoDraw()});
 addEventListener('resize',()=>{if(DM&&!DM.run)demoDraw()});
 
 
@@ -3657,7 +3855,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.20';
+const APP_VER='2026-12-03.21';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -5420,6 +5618,140 @@ const TR=[
 ["Thoát theo thời gian", "Time exit", "按时间离场"],
 ["Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn để ATR, EMA tính thật.", "Each case has its own generated prices, preceded by hidden candles so ATR and EMA are computed for real.", "每个情形都有各自生成的价格，之前有隐藏 K 线，使 ATR、EMA 按真实方式计算。"],
 ["Mỗi tình huống chạy riêng nên không thấy giới hạn số lệnh mở.", "Each case runs on its own, so the open-trade limit is not shown.", "每个情形单独运行，因此看不到持仓数量上限。"],
+["Ví dụ dùng: {}", "Example uses: {}", "示例使用：{}"],
+["Theo thông số của bạn: {}", "With your settings: {}", "按你的参数：{}"],
+["chi phí 0,1%.", "cost 0.1%.", "成本 0.1%。"],
+["rủi ro 2%.", "risk 2%.", "风险 2%。"],
+["vốn tài khoản 30.", "account capital 30.", "账户资金 30。"],
+["90% cho sản phẩm.", "90% for the product.", "90% 用于产品。"],
+["Giải thích bằng chữ", "Text explanation", "文字说明"],
+["Giá giảm qua 4 mắc", "Price falls through 4 levels", "价格下跌穿过 4 个档位"],
+["Giá giảm rồi hồi lên", "Price falls, then rebounds", "价格下跌后回升"],
+["Giá tăng qua 4 mắc", "Price rises through 4 levels", "价格上涨穿过 4 个档位"],
+["Giá tăng rồi giảm", "Price rises, then falls", "价格上涨后回落"],
+["Đủ 5 lệnh mở", "5 open orders reached", "已达 5 笔持仓"],
+["Tài khoản về 0 (cháy)", "Account hits 0 (blown)", "账户归零（爆仓）"],
+["Hết tiền mặt", "Out of cash", "现金用完"],
+["cháy", "blown", "爆仓"],
+["Giá chạm mắc {#} → {}.", "Price touches level {} → {}.", "价格触及档位 {} → {}。"],
+["Giá đi qua {#} mắc ({#} → {#}): mỗi mắc {}.", "Price passes {} levels ({} → {}): at each level, {}.", "价格穿过 {} 个档位（{} → {}）：每个档位{}。"],
+["mua 1 lệnh", "buy 1 order", "买入 1 单"],
+["bán 1 lệnh", "sell 1 order", "卖出 1 单"],
+["mở 1 BUY và 1 SELL", "open 1 BUY and 1 SELL", "开 1 单 BUY 和 1 单 SELL"],
+["mua 1 lô", "buy 1 lot", "买入 1 批"],
+["Giá chạm mắc 89 → tiền mặt không đủ một lô, chỉ mua bằng số tiền mặt còn lại.", "Price touches level 89 → not enough cash for a full lot, buys with the remaining cash only.", "价格触及档位 89 → 现金不足一批，只用剩余现金买入。"],
+["Mắc 99: đã đủ 5 lệnh mở → không mở thêm.", "Level 99: already 5 open orders → no new order.", "档位 99：已有 5 笔持仓 → 不再开仓。"],
+["Giá đi qua 2 mắc nữa: đã đủ 5 lệnh mở → không mở thêm.", "Price passes 2 more levels: already 5 open orders → no new orders.", "价格又穿过 2 个档位：已有 5 笔持仓 → 不再开仓。"],
+["Giá giảm qua mắc 99: chỉ mua khi giá đi lên → không mua.", "Price falls through level 99: buys only when price is rising → no buy.", "价格下跌穿过档位 99：只在价格上涨时买入 → 不买。"],
+["Giá giảm qua 4 mắc: chỉ mua khi giá đi lên → không mua.", "Price falls through 4 levels: buys only when price is rising → no buy.", "价格下跌穿过 4 个档位：只在价格上涨时买入 → 不买。"],
+["Hết tiền mặt → không mua ở mắc 99.", "Out of cash → no buy at level 99.", "现金用完 → 不在档位 99 买入。"],
+["Hết tiền mặt → không mua ở 3 mắc.", "Out of cash → no buys at 3 levels.", "现金用完 → 3 个档位都不买入。"],
+["Cắt 4 lệnh mua ở giá 98: lệnh cao nhất (99) đang lỗ, cùng 3 lệnh thấp nhất đang lãi → tổng +1.", "Close 4 buy orders at 98: the highest order (99) is at a loss, together with the 3 lowest orders in profit → total +1.", "平掉 4 笔买单，价格 98：最高一笔（99）亏损，连同最低的 3 笔盈利单 → 合计 +1。"],
+["Cắt 4 lệnh bán ở giá 97: lệnh thấp nhất (96) đang lỗ, cùng 3 lệnh cao nhất đang lãi → tổng +1.", "Close 4 sell orders at 97: the lowest order (96) is at a loss, together with the 3 highest orders in profit → total +1.", "平掉 4 笔卖单，价格 97：最低一笔（96）亏损，连同最高的 3 笔盈利单 → 合计 +1。"],
+["Giá lên mắc 101 → bán một phần sản phẩm ban đầu (mua ở giá khởi tạo), lãi +8,91.", "Price rises to level 101 → sell part of the initial holding (bought at the initial price), profit +8.91.", "价格升至档位 101 → 卖出部分初始持仓（按初始价格买入），盈利 +8.91。"],
+["Giá hồi lên mắc 97 → bán lô đã mua ở 96, lãi +9,66.", "Price rebounds to level 97 → sell the lot bought at 96, profit +9.66.", "价格回升至档位 97 → 卖出在 96 买入的批次，盈利 +9.66。"],
+["Lãi/lỗ tính cả thả nổi chạm −30 (Vốn tài khoản) → cháy, dừng.", "P/L including floating reaches −30 (Account capital) → blown, stopped.", "含浮动盈亏达到 −30（账户资金）→ 爆仓，停止。"],
+["Đoạn giá này không có lệnh nào.", "No orders in this price segment.", "这段价格没有任何订单。"],
+["Cuối đoạn: lãi đã chốt +0.", "End of segment: realized P/L +0.", "段末：已实现盈亏 +0。"],
+["Cuối đoạn: còn 4 lệnh mở, lãi đã chốt +0, thả nổi −10.", "End of segment: 4 orders open, realized P/L +0, floating −10.", "段末：仍有 4 笔持仓，已实现盈亏 +0，浮动 −10。"],
+["Tối đa 1 lệnh mở: không bao giờ có 2 lệnh cùng chiều nên không có lần cắt nào.", "Max 1 open order: there are never 2 orders in the same direction, so there is no cut.", "最多 1 笔持仓：同方向永远不会有 2 笔，因此不会出现平仓组合。"],
+["Tối đa 3 lệnh mở: video không có lần cắt.", "Max 3 open orders: the video has no cut.", "最多 3 笔持仓：视频中没有平仓组合。"],
+["Cắt cần lệnh thấp nhất lãi nhiều hơn lệnh cao nhất lỗ; các lệnh cách đều một mắc thì cần ít nhất 4 lệnh.", "A cut needs the lowest order's profit to exceed the highest order's loss; with orders one level apart that takes at least 4 orders.", "平仓组合需要最低一笔的盈利大于最高一笔的亏损；各单相隔一个档位时至少需要 4 笔。"],
+["Tối đa 12 lệnh mở: cần giá đi hơn 13 mắc một chiều mới thấy, video không dựng đoạn dài như vậy.", "Max 12 open orders: price must move over 13 levels one way to show it; the video does not build such a long segment.", "最多 12 笔持仓：价格需单向走过 13 个以上档位才能看到，视频不制作这么长的走势。"],
+["Tiền mặt đủ mua hơn 14 lô: giá phải giảm hơn 14 mắc mới hết tiền mặt, video không dựng đoạn dài như vậy.", "Cash covers more than 14 lots: price must fall over 14 levels to run out of cash; the video does not build such a long segment.", "现金足够买入超过 14 批：价格需下跌超过 14 个档位才会用完现金，视频不制作这么长的走势。"],
+["Vốn tài khoản 30: trong 14 mắc giá đi ngược, lỗ chưa tới mức này nên video không có đoạn cháy.", "Account capital 30: within 14 adverse levels the loss does not reach this, so the video has no blow-up segment.", "账户资金 30：价格逆向 14 个档位内亏损未达此数，因此视频没有爆仓段。"],
+["Vốn tài khoản nhỏ so với lệnh: có đoạn cháy trước khi tới phần cần minh hoạ.", "Account capital is small relative to the orders: some segments blow up before reaching the part being shown.", "账户资金相对订单较小：部分走势在演示到关键部分前就已爆仓。"],
+["Ví dụ dùng", "Example uses", "示例使用"],
+["khoảng cách lưới 1% giá khởi tạo 100", "grid spacing 1%, initial price 100", "网格间距 1%，初始价格 100"],
+["khoảng cách lưới 1% giá khởi tạo (video lấy giá khởi tạo 100)", "grid spacing 1% of the initial price (the video uses initial price 100)", "网格间距为初始价格的 1%（视频取初始价格 100）"],
+["khoảng cách lưới 5 (giá khởi tạo trong video 100)", "grid spacing 5 (initial price in the video 100)", "网格间距 5（视频中初始价格 100）"],
+["mỗi lệnh 1", "1 per order", "每单 1"],
+["tối đa 5 lệnh mở", "up to 5 open orders", "最多 5 笔持仓"],
+["tối đa 5 lệnh mở mỗi chiều", "up to 5 open orders per side", "每个方向最多 5 笔持仓"],
+["vốn tài khoản 30", "account capital 30", "账户资金 30"],
+["nguồn vốn 100.000", "capital 100,000", "资金 100,000"],
+["90% cho sản phẩm", "90% for the product", "90% 用于产品"],
+["Không theo thông số đang nhập.", "Not your current settings.", "不是你当前输入的参数。"],
+["Mỗi tình huống là một đoạn giá riêng, bắt đầu ở giá khởi tạo.", "Each case is a separate price segment starting at the initial price.", "每个情形是一段独立的价格走势，从初始价格开始。"],
+["6 tình huống.", "6 cases.", "6 个情形。"],
+["7 tình huống, 5 lệnh đã đóng (3 lãi, 2 lỗ).", "7 cases, 5 trades closed (3 profit, 2 loss).", "7 个情形，已平仓 5 笔（3 盈，2 亏）。"],
+["Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.", "Profit or loss here comes from pre-built prices and does not show whether the method is profitable.", "这里的盈亏来自预设价格，不代表该方法能盈利。"],
+["Phá đỉnh kênh → mua → chạm chốt lời", "Break above channel → buy → hit take profit", "突破通道上沿 → 买入 → 触及止盈"],
+["Phá đỉnh kênh → mua → gồng theo kênh", "Break above channel → buy → ride the channel", "突破通道上沿 → 买入 → 沿通道持有"],
+["Phá đỉnh kênh → mua → giá quay đầu", "Break above channel → buy → price reverses", "突破通道上沿 → 买入 → 价格反转"],
+["Phá đáy kênh → bán → chạm chốt lời", "Break below channel → sell → hit take profit", "跌破通道下沿 → 卖出 → 触及止盈"],
+["Phá đáy kênh → bán → gồng theo kênh", "Break below channel → sell → ride the channel", "跌破通道下沿 → 卖出 → 沿通道持有"],
+["Phá đáy kênh → bán → giá quay đầu", "Break below channel → sell → price reverses", "跌破通道下沿 → 卖出 → 价格反转"],
+["Thoát theo kênh trước khi chạm chốt lời", "Channel exit before take profit", "触及止盈前按通道离场"],
+["Giá lên sát đỉnh kênh nhưng chưa chạm", "Price nears the channel top without touching", "价格接近通道上沿但未触及"],
+["Giá xuống sát đáy kênh nhưng chưa chạm", "Price nears the channel bottom without touching", "价格接近通道下沿但未触及"],
+["Giá vượt đỉnh kênh nhưng đóng dưới", "Price exceeds the channel top but closes below", "价格突破通道上沿但收盘在其下方"],
+["Giá thủng đáy kênh nhưng đóng trên", "Price breaks the channel bottom but closes above", "价格跌破通道下沿但收盘在其上方"],
+["Giá mở vượt đỉnh kênh (nhảy giá)", "Price opens above the channel top (gap)", "开盘价高于通道上沿（跳空）"],
+["Giá mở dưới đáy kênh (nhảy giá)", "Price opens below the channel bottom (gap)", "开盘价低于通道下沿（跳空）"],
+["Phá đỉnh kênh khi chỉ chọn bán", "Break above channel with sell only selected", "只选卖出时突破通道上沿"],
+["Phá đáy kênh khi chỉ chọn mua", "Break below channel with buy only selected", "只选买入时跌破通道下沿"],
+["Đỉnh kênh 20", "Channel top 20", "通道上沿 20"],
+["Đáy kênh 20", "Channel bottom 20", "通道下沿 20"],
+["Đáy 10 nến", "10-candle low", "10 根 K 线低点"],
+["Đỉnh 10 nến", "10-candle high", "10 根 K 线高点"],
+["Cắt lỗ (đã dời)", "Stop loss (moved)", "止损（已移动）"],
+["Giá chạm đỉnh kênh 20 nến (101,37) → mua ngay tại mức này.", "Price touches the 20-candle channel top (101.37) → buy right at this level.", "价格触及 20 根 K 线通道上沿（101.37）→ 立即在此价位买入。"],
+["Giá chạm đáy kênh 20 nến (98,63) → bán ngay tại mức này.", "Price touches the 20-candle channel bottom (98.63) → sell right at this level.", "价格触及 20 根 K 线通道下沿（98.63）→ 立即在此价位卖出。"],
+["Giá mở 102,37 đã vượt đỉnh kênh 20 nến (101,34) → mua ở giá mở.", "Open 102.37 is already above the 20-candle channel top (101.34) → buy at the open.", "开盘价 102.37 已高于 20 根 K 线通道上沿（101.34）→ 以开盘价买入。"],
+["Giá mở 97,63 đã dưới đáy kênh 20 nến (98,66) → bán ở giá mở.", "Open 97.63 is already below the 20-candle channel bottom (98.66) → sell at the open.", "开盘价 97.63 已低于 20 根 K 线通道下沿（98.66）→ 以开盘价卖出。"],
+["Nến trước đóng trên đỉnh kênh 20 nến → mua ở giá mở nến này (102,27).", "The previous candle closed above the 20-candle channel top → buy at this candle's open (102.27).", "前一根 K 线收盘高于 20 根 K 线通道上沿 → 以本根 K 线开盘价买入（102.27）。"],
+["Nến trước đóng dưới đáy kênh 20 nến → bán ở giá mở nến này (97,7).", "The previous candle closed below the 20-candle channel bottom → sell at this candle's open (97.7).", "前一根 K 线收盘低于 20 根 K 线通道下沿 → 以本根 K 线开盘价卖出（97.7）。"],
+["Cắt lỗ ban đầu 96,24 (giá vào − 2 × ATR 2,57).", "Initial stop loss 96.24 (entry − 2 × ATR 2.57).", "初始止损 96.24（入场价 − 2 × ATR 2.57）。"],
+["Cắt lỗ ban đầu 103,8 (giá vào + 2 × ATR 2,57).", "Initial stop loss 103.8 (entry + 2 × ATR 2.57).", "初始止损 103.8（入场价 + 2 × ATR 2.57）。"],
+["Cắt lỗ ban đầu 98 (đáy kênh thoát 10 nến).", "Initial stop loss 98 (low of the 10-candle exit channel).", "初始止损 98（10 根 K 线离场通道低点）。"],
+["Cắt lỗ ban đầu 102 (đỉnh kênh thoát 10 nến).", "Initial stop loss 102 (high of the 10-candle exit channel).", "初始止损 102（10 根 K 线离场通道高点）。"],
+["Chốt lời 116,77 (3 lần khoảng cắt lỗ).", "Take profit 116.77 (3 times the stop distance).", "止盈 116.77（止损距离的 3 倍）。"],
+["Không chốt lời cố định: gồng theo kênh thoát.", "No fixed take profit: ride the exit channel.", "不设固定止盈：沿离场通道持有。"],
+["Khối lượng: chạm cắt lỗ thì mất 2% số dư.", "Size: hitting the stop loses 2% of the balance.", "仓位：触及止损则损失余额的 2%。"],
+["Giá chạm cắt lỗ {#} → đóng lệnh, {}.", "Price hits the stop loss {} → trade closed, {}.", "价格触及止损 {} → 平仓，{}。"],
+["Giá chạm chốt lời {#} → đóng lệnh, {}.", "Price hits take profit {} → trade closed, {}.", "价格触及止盈 {} → 平仓，{}。"],
+["Giá thủng kênh thoát (cắt lỗ đã dời tới {#}) → đóng lệnh, {}.", "Price breaks the exit channel (stop moved to {}) → trade closed, {}.", "价格跌破离场通道（止损已移至 {}）→ 平仓，{}。"],
+["Giá vượt kênh thoát (cắt lỗ đã dời tới {#}) → đóng lệnh, {}.", "Price rises through the exit channel (stop moved to {}) → trade closed, {}.", "价格升破离场通道（止损已移至 {}）→ 平仓，{}。"],
+["Đủ {#} nến giữ lệnh → đóng ở giá {#}, {}.", "{} candles held → closed at {}, {}.", "持有满 {} 根 K 线 → 以 {} 平仓，{}。"],
+["lãi 3R", "profit 3R", "盈利 3R"],
+["lỗ 0,47R", "loss 0.47R", "亏损 0.47R"],
+["lãi 3R (đã trừ chi phí)", "profit 3R (after costs)", "盈利 3R（已扣成本）"],
+["lỗ 0,47R (đã trừ chi phí)", "loss 0.47R (after costs)", "亏损 0.47R（已扣成本）"],
+["Giá lại vượt đỉnh kênh mới nhưng đang giữ lệnh mua → không mua thêm (mỗi chiều tối đa 1 lệnh).", "Price breaks a new channel top again, but a buy is already open → no extra buy (max 1 trade per side).", "价格再次突破新的通道上沿，但已持有买单 → 不再加买（每个方向最多 1 笔）。"],
+["Giá lại thủng đáy kênh mới nhưng đang giữ lệnh bán → không bán thêm (mỗi chiều tối đa 1 lệnh).", "Price breaks a new channel bottom again, but a sell is already open → no extra sell (max 1 trade per side).", "价格再次跌破新的通道下沿，但已持有卖单 → 不再加卖（每个方向最多 1 笔）。"],
+["Giá đi tiếp.", "Price moves on.", "价格继续运行。"],
+["Cắt lỗ dời lên theo đáy 10 nến gần nhất: 99,09.", "Stop loss moves up to the lowest low of the last 10 candles: 99.09.", "止损上移至最近 10 根 K 线的最低点：99.09。"],
+["Cắt lỗ dời xuống theo đỉnh 10 nến gần nhất: 100,91.", "Stop loss moves down to the highest high of the last 10 candles: 100.91.", "止损下移至最近 10 根 K 线的最高点：100.91。"],
+["Lệnh vẫn đang mở khi hết đoạn giá.", "The trade is still open at the end of the segment.", "价格段结束时该单仍持仓。"],
+["Giá phá đỉnh kênh nhưng bạn chỉ chọn bán → không mua.", "Price breaks above the channel, but you chose sell only → no buy.", "价格突破通道上沿，但你只选了卖出 → 不买入。"],
+["Giá phá đáy kênh nhưng bạn chỉ chọn mua → không bán.", "Price breaks below the channel, but you chose buy only → no sell.", "价格跌破通道下沿，但你只选了买入 → 不卖出。"],
+["Có tín hiệu nhưng chưa đủ 20 nến để tính ATR → bỏ qua.", "Signal, but fewer than 20 candles to compute ATR → skipped.", "有信号，但不足 20 根 K 线计算 ATR → 跳过。"],
+["Có tín hiệu nhưng giá vào đã vượt qua mức cắt lỗ → bỏ qua.", "Signal, but the entry is already past the stop level → skipped.", "有信号，但入场价已越过止损位 → 跳过。"],
+["Có tín hiệu nhưng số dư không còn dương → bỏ qua.", "Signal, but the balance is no longer positive → skipped.", "有信号，但余额已不为正 → 跳过。"],
+["Giá vượt đỉnh kênh 20 nến (101,37) trong nến nhưng đóng dưới → chưa có tín hiệu, không mua.", "Price exceeds the 20-candle channel top (101.37) within the candle but closes below → no signal yet, no buy.", "价格在 K 线内突破 20 根 K 线通道上沿（101.37）但收盘在其下方 → 尚无信号，不买入。"],
+["Giá thủng đáy kênh 20 nến (98,63) trong nến nhưng đóng trên → chưa có tín hiệu, không bán.", "Price breaks the 20-candle channel bottom (98.63) within the candle but closes above → no signal yet, no sell.", "价格在 K 线内跌破 20 根 K 线通道下沿（98.63）但收盘在其上方 → 尚无信号，不卖出。"],
+["Đỉnh nến chỉ tới 100,99, chưa chạm đỉnh kênh 20 nến (101,37) → không mua.", "Candle high only reaches 100.99, below the 20-candle channel top (101.37) → no buy.", "K 线最高只到 100.99，未触及 20 根 K 线通道上沿（101.37）→ 不买入。"],
+["Đáy nến chỉ tới 99,01, chưa chạm đáy kênh 20 nến (98,63) → không bán.", "Candle low only reaches 99.01, above the 20-candle channel bottom (98.63) → no sell.", "K 线最低只到 99.01，未触及 20 根 K 线通道下沿（98.63）→ 不卖出。"],
+["Chốt lời gần (3 lần khoảng cắt lỗ): giá chạm chốt lời trước khi kênh thoát kịp dời lên, video không có đoạn thoát theo kênh.", "Take profit is close (3 times the stop distance): price hits it before the exit channel can move up, so the video has no channel-exit segment.", "止盈较近（止损距离的 3 倍）：价格在离场通道上移前就触及止盈，因此视频没有按通道离场的片段。"],
+["Chốt lời gần: lệnh chạm chốt lời trước khi hết 5 nến giữ lệnh, video không có đoạn thoát theo thời gian.", "Take profit is close: the trade hits it before the 5 holding candles end, so the video has no time-exit segment.", "止盈较近：持有 5 根 K 线结束前就触及止盈，因此视频没有按时间离场的片段。"],
+["Giữ tối đa 30 nến: video không dựng đoạn dài như vậy.", "Hold at most 30 candles: the video does not build such a long segment.", "最多持有 30 根 K 线：视频不制作这么长的走势。"],
+["Giữ tối đa {#} nến: lệnh thoát theo thời gian trước khi {}, video không có đoạn này.", "Hold at most {} candles: the trade exits on time before {}, so the video has no such segment.", "最多持有 {} 根 K 线：在{}之前已按时间离场，因此视频没有这一段。"],
+["giá kịp tới chốt lời", "price can reach take profit", "价格到达止盈"],
+["giá kịp chạm cắt lỗ", "price can hit the stop loss", "价格触及止损"],
+["giá kịp đi tiếp rồi thủng kênh thoát", "price can run on and then break the exit channel", "价格继续运行并跌破离场通道"],
+["kênh thoát kịp dời lên", "the exit channel can move up", "离场通道上移"],
+["lệnh chờ", "stop order", "挂单"],
+["vào theo giá đóng", "enter on close", "按收盘价入场"],
+["kênh vào 20 nến", "entry channel 20 candles", "入场通道 20 根 K 线"],
+["kênh thoát 10 nến", "exit channel 10 candles", "离场通道 10 根 K 线"],
+["cắt lỗ 2 × ATR", "stop 2 × ATR", "止损 2 × ATR"],
+["cắt lỗ ở kênh thoát", "stop at the exit channel", "止损设在离场通道"],
+["chốt lời 3 lần khoảng cắt lỗ", "take profit 3 times the stop distance", "止盈为止损距离的 3 倍"],
+["giữ tối đa 5 nến", "hold at most 5 candles", "最多持有 5 根 K 线"],
+["rủi ro 2%", "risk 2%", "风险 2%"],
+["chi phí 0,1%", "cost 0.1%", "成本 0.1%"],
+["Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn đi ngang hẹp dần để kênh giá và ATR 20 tính thật.", "Each case has its own generated prices, preceded by hidden sideways candles narrowing over time so the price channel and ATR 20 are computed for real.", "每个情形都有各自生成的价格，之前有逐渐收窄的横盘隐藏 K 线，使价格通道和 ATR 20 按实际计算。"],
 ["6 tình huống vào lệnh (3 thắng, 3 thua), 2 trường hợp bị loại.", "6 trade cases (3 wins, 3 losses), 2 rejected cases.", "6 个开仓情形（3 盈，3 亏），2 个被排除情形。"],
 ["6 tình huống vào lệnh (3 thắng, 3 thua), 2 trường hợp bị loại, 1 lần thoát theo thời gian.", "6 trade cases (3 wins, 3 losses), 2 rejected cases, 1 time exit.", "6 个开仓情形（3 盈，3 亏），2 个被排除情形，1 次按时间离场。"],
 ["2 trường hợp bị loại.", "2 rejected cases.", "2 个被排除情形。"],
@@ -5445,6 +5777,8 @@ const TR=[
 /* Mẫu có chỗ trống {}: phần điền vào (số, mã hay chữ) được dịch tiếp; bản dịch dùng {} theo thứ tự hoặc {1}, {2}… để đổi thứ tự */
 const D=new Map(),NT=new Map(),REV=new Map(),RT=[],NUM=/\b[A-Z][A-Z0-9]{2,}\b|\b[MHDW]\d{1,2}\b|[-+−]?\d+(?:[.,]\d+)*/g;
 const nk=s=>s.replace(NUM,'\u0001');
+/* Video minh hoạ hỏi: cả đoạn chú thích đã có trong từ điển chưa (có thì giữ nguyên một khối, không tách câu) */
+window.tlHas=s=>D.has(s)||NT.has(nk(s));
 for(const[v,e,z]of TR){if(/\{#?\}/.test(v)){const L=v.split(/\{#?\}/),G=v.match(/\{#?\}/g);/* {#} chỉ nhận số; chỗ trống ở đầu/cuối mẫu không vượt qua “ · ” hay xuống dòng */
   RT.push({re:new RegExp('^'+L.map((x,i)=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(i<G.length?G[i]=='{#}'?'([-+−]?\\d[\\d.,]*)':(i==0&&!L[0])||(i==G.length-1&&!L[i+1])?'((?:(?! · )[^\\n])*?)':'([^]*?)':'')).join('')+'$'),k:L.reduce((a,b)=>b.length>a.length?b:a,''),n:v.length,t:[e,z]});continue}
  D.set(v,[e,z]);REV.set(e,v);REV.set(z,v);

@@ -5,10 +5,14 @@
 // 2. Nến ẩn w (để tính chỉ báo) không được tạo mẫu nào, kể cả với thông số dễ nhất, để không sinh lệnh ẩn ảnh hưởng phần video.
 // 3. Chế độ “Thông số của tôi”: phương pháp có bộ tạo giá (DEMO[k].gen) phải đủ mọi tình huống thông số cho phép (hoặc báo không thể
 //    xảy ra), đủ trường hợp bị loại của từng bộ lọc, mỗi chương đã chạy lại bằng make; phương pháp chưa có thì chạy trên nến dựng sẵn.
+// 4. Phương pháp chỉ có bộ tạo giá (lưới PP1–PP5, PP6: DEMO[k].gen, không có nến dựng sẵn b/sc): video Ví dụ = gen(thông số ví dụ p),
+//    chữ ký demoGSig phải đúng DEMO[k].expect (cố ý đổi video thì ghi lại expect); dò nhiều bộ thông số: không chương nào dựng hỏng
+//    (G.fail rỗng — tình huống không dựng được phải có lý do trong G.no), mọi chú thích, ghi chú, tổng kết không có undefined/NaN.
 const {loadDemo}=require('./methods.js');
 const X=loadDemo(process.argv[2]||'index.html');let bad=0;
 const say=(ok,t)=>{console.log((ok?'✓ ':'✗ ')+t);if(!ok)bad++};
 for(const k of Object.keys(X.DEMO)){const d=X.DEMO[k],m=X.METHODS[k];
+ if(d.gen&&!d.sc){genOnly(k,d,m);continue}
  const t=X.demoTrace(k),g=X.demoSig(t.tr);say(g===d.expect,k+' · Ví dụ: nhật ký '+(g===d.expect?'khớp':g+' ≠ mong đợi '+d.expect));
  const n=t.tr.filter(e=>e.k=='in').length,need=Math.max(0,...d.sc.flatMap(s=>(s.ov||[]).filter(o=>o.k=='tr').map(o=>o.n)));
  say(need<=n,k+' · Ví dụ: kịch bản cần '+need+' lệnh, nhật ký có '+n);
@@ -47,5 +51,17 @@ for(const k of Object.keys(X.DEMO)){const d=X.DEMO[k],m=X.METHODS[k];
    for(const c of G.ch){const s=X.demoAuto({b:c.b},q,c.tr);if(s.some(z=>!z.cap||/undefined|NaN/.test(z.cap)))throw Error(c.name+': chú thích lỗi')}
    if(/undefined|NaN/.test(d.pU(q)+G.no.join(' ')))throw Error('ghi chú lỗi');ok++;nch+=G.ch.length;nimp+=G.imp.length}catch(e){err.push(JSON.stringify(P)+': '+e.message)}}
  say(!err.length,k+' · Thông số của tôi (giá tự tạo): '+ok+'/'+sets.length+' bộ đủ tình huống, '+nch+' chương đã kiểm bằng make, '+nimp+' tình huống không thể xảy ra có lý do'+(err.length?'\n   '+err.slice(0,5).join('\n   '):''))}
+function genOnly(k,d,m){const def={};m.params.forEach(z=>def[z.k]=z.v);const bl=t=>/undefined|NaN/.test(t);
+ const chk=q=>{const G=d.gen({...def,...q,tfz:'data'}),Q={...def,...q,tfz:'data'};if(G.fail.length)throw Error('chưa dựng được: '+G.fail.join(', '));if(!G.ch.length)throw Error('không có chương nào');
+  for(const c of G.ch){if(!c.tr.length&&!c.xs)throw Error(c.name+': không có sự kiện nào để kể');const s=d.auto(c.b,Q,c.tr,c);if(!s.length||s.some(z=>!z.cap||bl(z.cap)))throw Error(c.name+': chú thích lỗi')}
+  if(bl(d.pU(Q)+G.no.join(' ')+(d.sum?d.sum(G,Q):'')))throw Error('ghi chú lỗi');return G};
+ try{const g=X.demoGSig(chk(d.p));say(g===d.expect,k+' · Ví dụ (giá tự tạo theo thông số ví dụ): '+(g===d.expect?'nhật ký khớp':g+' ≠ mong đợi '+d.expect))}catch(e){say(false,k+' · Ví dụ: '+e.message)}
+ const sets=[];
+ if(k=='donch'){for(const side of ['buy','both','sell'])for(const ent of ['stop','close'])for(const n of [2,5,20,55])for(const x of [1,3,10,30])for(const atr of [0,2])for(const rr of [0,0.5,3,8])for(const hold of [0,1,5,20])
+  sets.push({side,ent,n,x,atr,rr,hold,cost:hold?0.1:0,risk:hold==5?0.5:2});for(const side of ['buy','both'])for(const ent of ['stop','close'])sets.push({side,ent,n:200,x:30,atr:4,rr:1,hold:0})}
+ else if(k=='infinity'){for(const mode of ['pct','abs'])for(const step of [0.1,0.5,1,3,10])for(const capital of [100,1e4,1e8])for(const split of [5,50,70,90,99,100])sets.push({mode,step,capital,split})}
+ else for(const mode of ['pct','abs'])for(const step of [0.1,0.5,1,3,10])for(const qty of [0.01,1,50])for(const max of [0,1,2,3,4,6,12])for(const cap of [0,5,30,1e6])sets.push({mode,step,qty,max,cap});
+ let ok=0,nch=0,nno=0,err=[];for(const P of sets){try{const G=chk(P);ok++;nch+=G.ch.length;nno+=G.no.length}catch(e){err.push(JSON.stringify(P)+': '+e.message)}}
+ say(!err.length,k+' · Thông số của tôi (giá tự tạo): '+ok+'/'+sets.length+' bộ dựng đủ, '+nch+' chương đã kiểm bằng make, '+nno+' ghi chú tình huống không dựng được'+(err.length?'\n   '+err.slice(0,5).join('\n   '):''))}
 console.log(bad?'\n'+bad+' lỗi: sửa video (đường giá DEMO[k].b, expect, kịch bản) cho khớp logic trước khi đăng.':'\nVideo khớp logic.');
 process.exit(bad?1:0);

@@ -16,5 +16,5 @@ function loadDemo(html){
  const src=fs.readFileSync(html,'utf8'),a=src.indexOf('const LG='),b=src.indexOf('const COMMON=');
  if(a<0||b<0||!src.slice(a,b).includes('const DEMO='))throw Error('Không tìm thấy khối DEMO trong khối METHODS của '+html);
  const fmt=(v,d=2)=>isFinite(v)?Number(v).toLocaleString('vi-VN',{maximumFractionDigits:d}):'–';
- return new Function('fmt','cls','bars',src.slice(a,b)+';return {METHODS,DEMO,demoTrace,demoExec,demoGenCRT,demoSig,demoRes,demoAuto}')(fmt,()=>'',[])}
+ return new Function('fmt','cls','bars',src.slice(a,b)+';return {METHODS,DEMO,demoTrace,demoExec,demoGenCRT,demoGenGrid,demoGenDon,donAuto,demoGSig,gridAuto,demoSig,demoRes,demoAuto}')(fmt,()=>'',[])}
 module.exports={loadMethods,loadDemo,feedBars,PTS};
