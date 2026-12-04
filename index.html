@@ -46,7 +46,7 @@ button.u{background:var(--up);color:#04150a}button.d{background:var(--dn);color:
 .pos{color:var(--up)}.neg{color:var(--dn)}
 canvas{width:100%;height:200px;display:block}
 .cap{font-size:12px;color:var(--mu);margin:2px 0 8px}
-.st{font-size:14px;margin-top:12px;padding:8px 10px;background:var(--bg);border-radius:8px}
+.st{font-size:14px;margin-top:12px;padding:8px 10px;background:var(--bg);border-radius:8px}.st:empty{display:none}
 .sc{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
 th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
@@ -447,7 +447,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <section class="card">
 <h2>Sổ giao dịch</h2>
 <label id="g_bkW">Sổ đang dùng<select id="g_bk"></select></label>
-<div class="st" id="g_bkInfo">Chưa có sổ nào. Bấm “+ Sổ mới” để bắt đầu.</div>
+<div class="st" id="g_bkInfo">Chưa có sổ nào.</div>
 <div class="row"><button id="g_newB">+ Sổ mới</button></div>
 <details class="more" id="g_bkD"><summary>Sao lưu, nhập, xóa sổ</summary><div style="margin-top:8px">
 <p class="cap">Ô dưới là bản sao lưu mọi sổ: sao chép toàn bộ và cất ở nơi an toàn. Muốn khôi phục thì dán bản đã cất vào rồi bấm “Nhập”. Sổ cùng mã sẽ được thay bằng bản nhập.</p>
@@ -523,6 +523,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div id="f_setup" data-lm="tim an">
 <section class="card">
 <h2>Sản phẩm và dữ liệu</h2>
+<p class="cap" id="f_intro" data-lm="tim" style="margin-top:0"></p>
 <div class="grid g2">
  <label class="full">Nguồn danh sách<select id="f_src"><option value="top">Giao dịch nhiều nhất 24 giờ (Binance)</option><option value="list">Danh sách tự nhập</option></select></label>
  <label id="f_topW">Số sản phẩm<select id="f_top"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></label>
@@ -539,7 +540,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <section class="card" id="f_sumC" data-lm="tim an">
 <div class="kv"><span>Dữ liệu</span><b id="f_sumD"></b></div>
 <div class="btns"><button id="f_run">▶ Bắt đầu lọc</button><button class="s" id="f_stop" hidden>Dừng</button><button class="s" id="f_setB" hidden>Ẩn thiết lập</button></div>
-<div class="st" id="f_stat">Bấm “▶ Bắt đầu lọc” để chạy thử <span id="f_nM"></span> phương pháp trên từng sản phẩm.</div>
+<div class="st" id="f_stat"></div>
 <div class="err" id="f_err"></div>
 </section>
 
@@ -647,7 +648,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 </div>
 </div>
 <div class="btns"><button id="m_run">▶ Chạy thử danh mục</button><button class="s" id="m_stop" hidden>Dừng</button><button class="s" id="m_setB" hidden>Ẩn thiết lập</button></div>
-<div class="st" id="m_stat">Chọn sản phẩm, bộ thông số và phần vốn cho lưới, rồi bấm “▶ Chạy thử danh mục”.</div>
+<div class="st" id="m_stat"></div>
 <div class="err" id="m_err"></div>
 </section>
 <section class="card" id="m_res" data-lm="dm" hidden></section>
@@ -2095,7 +2096,7 @@ function renderBooks(){const ids=Object.keys(DB.books);
  $('bk').innerHTML=ids.length?ids.map(i=>`<option value="${i}"${i==DB.cur?' selected':''}>${esc(DB.books[i].name)}</option>`).join(''):'';$('bkW').hidden=!ids.length;
  $('delB').hidden=!ids.length;delArm=0;$('newB').className=ids.length?'s':'';$('delB').textContent='Xóa sổ này';
  const b=B();$('work').hidden=!b;
- if(!b){$('bkInfo').textContent='Chưa có sổ nào.'+($('newC').hidden?' Bấm “+ Sổ mới” để bắt đầu.':'')+(storeOK?'':' Trình duyệt không cho lưu dữ liệu: sổ sẽ mất khi đóng trang, hãy sao lưu.')+(hong?' Dữ liệu sổ lưu trên máy bị hỏng nên không đọc được. Hãy khôi phục từ file sao lưu (Cài đặt › Dữ liệu trên máy).':'');renderNotes(null);return}
+ if(!b){$('bkInfo').textContent='Chưa có sổ nào.'+(storeOK?'':' Trình duyệt không cho lưu dữ liệu: sổ sẽ mất khi đóng trang, hãy sao lưu.')+(hong?' Dữ liệu sổ lưu trên máy bị hỏng nên không đọc được. Hãy khôi phục từ file sao lưu (Cài đặt › Dữ liệu trên máy).':'');renderNotes(null);return}
  const p=b.p,mn=MS[b.m].name,dn=(b.prod||'Sổ')+' · '+mn.split(':')[0];/* tên mặc định đã gồm sản phẩm và PP… thì không ghi lại */
  $('bkInfo').innerHTML=(b.name==dn?`<b>${esc(b.name)}</b> · ${mn.split(': ').slice(1).join(': ')}`:`<b>${esc(b.name)}</b> · ${esc(b.prod||'sản phẩm')} · ${mn}`)+`<br>Giá khởi tạo ${fmt(b.a,8)} · lưới ${fmt(b.st,8)}${p.mode=='pct'?' ('+fmt(p.step)+'%)':''} · ${b.m=='pp2'?'vốn '+fmt(p.capital,0)+', '+fmt(p.split)+'% sản phẩm':'mỗi lệnh '+fmt(p.qty,8)}${p.max>0?' · tối đa '+p.max+' lệnh':''} · bước khối lượng ${fmt(b.lot,8)} · hàng về T+${b.tn}`+(storeOK?'':'<br><span class="neg">Trình duyệt không cho lưu dữ liệu. Hãy sao lưu trước khi đóng trang.</span>');
  renderNotes(b.m);renderAll()}
@@ -2248,7 +2249,7 @@ const dd2=t=>{const d=new Date(t),q=v=>String(v).padStart(2,'0');return q(d.getD
 const stat=t=>{$('stat').textContent=t};
 
 /* ----- Đọc / ghi ô nhập ----- */
-function fill(){$('nM').textContent=KEYS.length;$('m').innerHTML='<option value="all">Tất cả phương pháp</option>'+KEYS.map(k=>`<option value="${k}">${esc(SN(k))}</option>`).join('');
+function fill(){$('intro').textContent=`Chạy thử ${KEYS.length} phương pháp của Lab trên từng sản phẩm, rồi xếp hạng theo kết quả.`;$('m').innerHTML='<option value="all">Tất cả phương pháp</option>'+KEYS.map(k=>`<option value="${k}">${esc(SN(k))}</option>`).join('');
  for(const k of ['m','src','top','tf','n','step','list','tr','tc','vol','sort','an_n','an_dir','an_wm','an_wx','an_dx','an_rm','an_ref'])$(k).value=F[k];
  $('ddmax').value=F.ddmax;$('pos').checked=!!F.pos;$('all').checked=!!F.all;$('both').checked=!!F.both;$('bst').checked=!!F.bst;$('an_f').checked=!!F.an_f;src();minfo();anW();locSum()}
 function readF(){for(const k of ['m','src','top','tf','list','tr','sort','an_dir','an_wm','an_rm','an_ref'])F[k]=$(k).value;F.an_ref=String(F.an_ref).toUpperCase().replace(/[^A-Z0-9]/g,'')||'BTCUSDT';
@@ -2908,7 +2909,7 @@ function fillU(){const m=METHODS[U.m];
  /* Phương pháp chưa hỗ trợ: gộp theo lý do */
  const no=KEYS.filter(k=>!METHODS[k].opt),G=new Map();no.forEach(k=>{const r=METHODS[k].optNo||'Chưa khai báo tối ưu.';G.set(r,[...(G.get(r)||[]),NM(k)])});
  $('mnoD').hidden=!no.length;$('mno').innerHTML=[...G].map(([r,L])=>`<li><b style="color:var(--tx)">${L.join(', ')}:</b> ${esc(r)}</li>`).join('');
- allCap();savedOpts();if(!$('stat').textContent)msg('Chọn phương pháp, cách áp dụng rồi bấm “▶ Tính”. Kết quả được lưu để xem lại.')}
+ allCap();savedOpts()}
 function allCap(){const n=Math.min(symsOf($('list').value).length,MAXL),m=METHODS[U.m],o=m.opt;if(!o){$('allC').textContent='';return}
  const{ks,L}=grid(U.m),G=o.scale?new Set(L.map(p=>ks.filter(q=>q!==o.scale).map(q=>p[q]).join('|'))).size:L.length,est=n*(0.08+o.tfAll.length*G*(o.win?0.0012:0.0006));
  $('allC').textContent=`${n} sản phẩm × khung ${o.tfAll.map(x=>TFN[x]).join(' và ')} · ${L.length} bộ thông số. Ước tính trên điện thoại: khoảng ${Math.max(1,Math.round(est))}–${Math.max(2,Math.round(est*1.7))} phút.`+(symsOf($('list').value).length>MAXL?` Chỉ lấy ${MAXL} mã đầu.`:'')}
@@ -4205,7 +4206,6 @@ const TR=[
 ["+1 cùng chiều","+1 same direction","+1 同向"],
 ["Sổ giao dịch","Trading books","交易账本"],
 ["Sổ đang dùng","Current book","当前账本"],
-["Chưa có sổ nào. Bấm “+ Sổ mới” để bắt đầu.","No books yet. Tap “+ New book” to start.","还没有账本。点“+ 新账本”开始。"],
 ["+ Sổ mới","+ New book","+ 新账本"],
 ["Sao lưu, nhập, xóa sổ","Back up, import, delete books","备份、导入、删除账本"],
 ["Ô dưới là bản sao lưu mọi sổ: sao chép toàn bộ và cất ở nơi an toàn. Muốn khôi phục thì dán bản đã cất vào rồi bấm “Nhập”. Sổ cùng mã sẽ được thay bằng bản nhập.","The box below is a backup of every book: copy it all and keep it somewhere safe. To restore, paste the saved copy in and tap “Import”. Books with the same symbol are replaced by the imported copy.","下方文本框是所有账本的备份：全部复制并保存在安全的地方。要恢复时，把保存的内容粘贴进来再点“导入”。相同代码的账本会被导入内容替换。"],
@@ -4269,8 +4269,6 @@ const TR=[
 ["▶ Bắt đầu lọc","▶ Start scan","▶ 开始筛选"],
 ["Dừng","Stop","停止"],
 ["Ẩn thiết lập","Hide setup","隐藏设置"],
-["Bấm “▶ Bắt đầu lọc” để chạy thử","Tap “▶ Start scan” to backtest","点击“▶ 开始筛选”回测"],
-["phương pháp trên từng sản phẩm.","methods on each asset.","种方法于每个品种。"],
 ["Bộ lọc","Filters","筛选条件"],
 ["Tất cả phương pháp","All methods","所有方法"],
 ["Sắp xếp theo","Sort by","排序方式"],
@@ -4345,7 +4343,6 @@ const TR=[
 ["12 sản phẩm × khung H4 và D1 · 252 bộ thông số. Ước tính trên điện thoại: khoảng 5–8 phút.","12 assets × H4 and D1 · 252 parameter sets. Estimated on a phone: about 5–8 minutes.","12 个品种 × H4 和 D1 · 252 组参数。手机上预计约 5–8 分钟。"],
 ["H1 (chậm hơn)","H1 (slower)","H1（较慢）"],
 ["▶ Tính bộ thông số tốt nhất","▶ Find the best parameter set","▶ 计算最佳参数组"],
-["Chọn phương pháp, cách áp dụng rồi bấm “▶ Tính”. Kết quả được lưu để xem lại.","Pick a method and how to apply it, then tap “▶ Find”. Results are saved for later.","选择方法和应用方式，然后点击“▶ 计算”。结果会保存以便查看。"],
 ["Kết quả đã tính (lưu trên máy này)","Saved results (stored on this device)","已计算的结果（保存在本设备）"],
 ["Cách app chọn bộ thông số","How the app picks a parameter set","应用如何选择参数组"],
 ["Dữ liệu: khoảng 6 năm nến đã đóng từ Binance (cần ít nhất 2 năm). 12 tháng cuối là phần kiểm tra, không dùng khi chọn.","Data: about 6 years of closed candles from Binance (at least 2 years needed). The last 12 months are the test part, not used for picking.","数据：来自 Binance 的约 6 年已收盘 K 线（至少需 2 年）。最后 12 个月为检验部分，不参与挑选。"],
@@ -4372,7 +4369,6 @@ const TR=[
 ["Tối đa lệnh","Max orders","最多单数"],
 ["Dừng lưới khi lỗ (% phần vốn lưới; 0 = không dừng)","Stop grid on loss (% of grid capital; 0 = never)","网格亏损止损（网格资金 %；0 = 不止损）"],
 ["▶ Chạy thử danh mục","▶ Backtest portfolio","▶ 回测组合"],
-["Chọn sản phẩm, bộ thông số và phần vốn cho lưới, rồi bấm “▶ Chạy thử danh mục”.","Pick assets, a parameter set and the grid's share of capital, then tap “▶ Backtest portfolio”.","选择品种、参数组和网格资金比例，然后点击“▶ 回测组合”。"],
 ["Giả định của danh mục","Portfolio assumptions","组合假设"],
 ["PP6 tính rủi ro trên toàn bộ vốn (chỉ mua, lệnh chờ ở đỉnh kênh). Lưới dùng phần vốn đã chọn, chia đều cho các sản phẩm lưới; phần còn lại là tiền mặt.","PP6 computes risk on total capital (buy only, stop order at the channel high). The grid uses the chosen share of capital, split evenly among grid assets; the rest is cash.","PP6 按全部资金计算风险（仅买入，在通道上沿挂止损买单）。网格使用所选比例的资金，平均分给各网格品种；其余为现金。"],
 ["Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).","Grids run in 90-day cycles, each cycle building a new grid at the cycle's opening price; when fully loaded they use all of that asset's capital (no leverage). If losses hit the stop level everything is closed until the next cycle. Grids buy a fixed quantity, so the higher the price the more each order costs: running out of cash also stops the cycle (conservative; in practice you'd stop buying).","网格按 90 天周期运行，每个周期在周期开盘价新建网格；满单时用完该品种的全部资金（无杠杆）。亏损触及止损线则全部平仓，等待下一个周期。网格买入固定数量，价格越高每单越贵：现金用完也会停止该周期（保守；实际中是停止买入）。"],
@@ -4664,6 +4660,7 @@ const TR=[
 ["Giới thiệu","About","关于"],
 ["Kiểm tra cập nhật","Check for updates","检查更新"],
 ["Chưa có sổ nào.","No books yet.","还没有账本。"],
+["Chạy thử 7 phương pháp của Lab trên từng sản phẩm, rồi xếp hạng theo kết quả.","Backtests the Lab's 7 methods on each asset, then ranks them by result.","在每个品种上回测 Lab 的 7 种方法，再按结果排名。"],
 ["Giá hiện tại 59,343.67","Current price 59,343.67","当前价格 59,343.67"],
 ["Mỗi mắc tối đa 1 lệnh. Lúc bắt đầu tại giá khởi tạo chưa mua.","At most 1 order per level. Nothing is bought at the start at the initial price.","每档最多 1 单。在初始价格开始时不买入。"],
 ["Cắt: lệnh cao nhất đang lỗ thì cắt cùng ít lệnh thấp nhất đang lãi nhất sao cho tổng dương, lặp đến khi hết cắt được. Không chốt lời riêng, không cắt lỗ.","Close: if the highest order is losing, close it with as few of the most profitable lowest orders as possible so the total is positive, repeating until nothing more can be closed. No separate take profit, no stop loss.","平仓：最高的单亏损时，与尽量少的、盈利最多的最低单一起平仓，使合计为正，重复直到无法再平。不单独止盈，也不止损。"],
@@ -5213,7 +5210,6 @@ const TR=[
 ["Giá đi xuống chạm mắc: không mua. Giá đi lên chạm mắc chưa có lệnh: mua 1 lệnh. Lúc bắt đầu chưa mua.","Price falls to a level: no buy. Price rises to a level with no order: buy 1 order. Nothing is bought at the start.","价格下跌触及档位：不买。价格上涨触及无单档位：买入 1 单。开始时不买。"],
 ["Cắt như PP1, xét ở mọi mắc kể cả khi giá đi xuống.","Closes like PP1, checked at every level, including when price falls.","平仓方式同 PP1，在每个档位检查，包括价格下跌时。"],
 ["Không có mã {} trên Binance.","Symbol {} is not on Binance.","Binance 上没有代码 {}。"],
-["Bấm “+ Sổ mới” để bắt đầu.","Tap “+ New book” to start.","点击“+ 新账本”开始。"],
 ["Trình duyệt không cho lưu dữ liệu: sổ sẽ mất khi đóng trang, hãy sao lưu.","The browser doesn't allow saving data: books will be lost when the page closes, so back them up.","浏览器不允许保存数据：关闭页面后账本会丢失，请先备份。"],
 ["Trình duyệt không cho lưu dữ liệu. Hãy sao lưu trước khi đóng trang.","The browser doesn't allow saving data. Back up before closing the page.","浏览器不允许保存数据。请在关闭页面前备份。"],
 ["Giá khởi tạo {}","Initial price {}","初始价格 {}"],
