@@ -11,10 +11,10 @@
 <title>Trading Lab</title>
 <style>
 /* Giao diện hướng B: luôn tối, khung xám than viền mảnh, nhãn in hoa nhỏ, số dạng chữ đều cột */
-:root{--bg:#0b0d10;--card:#101317;--tx:#e9ecf1;--mu:#858d9a;--bd:#22272e;--ac:#4f8cff;--up:#34c46a;--dn:#f05252;--wn:#f5a524;
+:root{--bg:#0b0d10;--card:#181c23;--tx:#e9ecf1;--mu:#858d9a;--bd:#333b46;--ac:#4f8cff;--up:#34c46a;--dn:#f05252;--wn:#f5a524;
  --num:"SF Mono",ui-monospace,Menlo,"DejaVu Sans Mono",monospace;--tbar:#0a0c0f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 /* Nền trang màu đen để các khung nổi khối; --page/--ptx/--pmu chỉ dùng cho phần nằm trực tiếp trên nền trang */
-:root{--page:#000;--ptx:#f2f4f7;--pmu:#a3acb7}
+:root{--page:#000;--ptx:#f2f4f7;--pmu:#a3acb7;--lift:inset 0 1px 0 rgba(255,255,255,.07),0 2px 6px rgba(0,0,0,.5)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--page);color:var(--tx);font:15px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 main{max-width:980px;margin:0 auto;padding:4px 12px calc(84px + env(safe-area-inset-bottom,0px))}
@@ -29,7 +29,7 @@ h1{font-size:26px;margin:2px 0 0;color:var(--ptx);letter-spacing:-.01em;line-hei
 .chip{flex:none;font-size:12.5px;padding:5px 10px;border-radius:999px;background:#161a20;color:#aeb6c2;font-weight:600;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main>.sub,main>div>.sub{color:var(--pmu);font-size:12.5px;margin:-6px 2px 12px}h2{font-size:15px;margin:0 0 10px}
 .sub{color:var(--mu);font-size:13px;margin:0 0 12px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:var(--lift)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mu)}
 /* Lưới ô: nhãn dài xuống dòng không đẩy lệch ô bên cạnh (ô nhập dồn xuống đáy hàng); lưới có dòng gợi ý dưới ô nhập thì giữ kiểu cũ */
@@ -108,9 +108,9 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .cw{position:relative;margin-top:10px}
 .ov{position:absolute;left:6px;right:6px;display:flex;align-items:center;gap:6px;z-index:2;pointer-events:none}
 .ov.tl{top:6px}.ov.bl{bottom:28px}.ov>*{pointer-events:auto}
-.ovb{flex:none;display:flex;align-items:center;gap:3px;min-height:32px;padding:5px 9px;border-radius:8px;background:rgba(16,19,23,.92);border:1px solid var(--bd);color:var(--tx);font:600 13px/1 var(--num)}
+.ovb{flex:none;display:flex;align-items:center;gap:3px;min-height:32px;padding:5px 9px;border-radius:8px;background:rgba(24,28,35,.92);border:1px solid var(--bd);color:var(--tx);font:600 13px/1 var(--num)}
 .ovb.ic{padding:5px 7px}.ovb svg{width:18px;height:18px}.ovb.on{border-color:var(--ac);color:var(--ac)}
-.ovr{display:flex;gap:3px;padding:3px;border-radius:9px;background:rgba(16,19,23,.96);border:1px solid var(--bd);overflow-x:auto;scrollbar-width:none;min-width:0;-webkit-overflow-scrolling:touch}
+.ovr{display:flex;gap:3px;padding:3px;border-radius:9px;background:rgba(24,28,35,.96);border:1px solid var(--bd);overflow-x:auto;scrollbar-width:none;min-width:0;-webkit-overflow-scrolling:touch}
 .ovr::-webkit-scrollbar{display:none}.ovr[hidden]{display:none!important}
 .ovr button{flex:none;min-height:30px;padding:5px 10px;font-size:12.5px;font-weight:600;border-radius:7px;background:transparent;color:var(--mu);border:0;white-space:nowrap}
 .ovr button.on{background:var(--ac);color:#fff}
@@ -127,7 +127,7 @@ body:has(#tabLab:not([hidden]) #dock:not([hidden])) main{padding-bottom:calc(84p
 /* Lab: nút điều khiển chỉ hiện khi đã có mô phỏng */
 #labCtl:not(.on) .row,#labCtl:not(.on) .dk-b,#labCtl:not(.on) .ctI{display:none}
 /* Lọc & tối ưu: thanh chọn chế độ (mỗi lúc chỉ hiện phần của một chế độ) */
-.seg{display:flex;gap:3px;padding:3px;margin:0 0 10px;background:var(--card);border:1px solid var(--bd);border-radius:11px}
+.seg{display:flex;gap:3px;padding:3px;margin:0 0 10px;background:var(--card);border:1px solid var(--bd);border-radius:11px;box-shadow:var(--lift)}.seg.sm{box-shadow:none}
 .seg button{flex:1;min-width:0;padding:8px 4px;font-size:13.5px;border-radius:8px;background:transparent;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg button.on{background:var(--ac);color:#fff}
 .seg.sm{background:var(--bg);margin:4px 0 10px}.seg.sm button{font-size:13px;padding:7px 4px}
@@ -271,7 +271,7 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:blo
 details.more>summary{list-style:none}details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:'›';display:inline-block;margin-left:6px;transition:transform .15s}details.more[open]>summary::after{transform:rotate(90deg)}details.more>summary{cursor:pointer;color:var(--ac);font-size:13px;font-weight:600}
 /* Giao diện sáng (Cài đặt → Giao diện); mặc định vẫn là tối */
-html.lt{--bg:#f2f3f6;--card:#fff;--tx:#14171c;--mu:#5d6572;--bd:#dde1e7;--up:#13994a;--dn:#d93636;--wn:#c77700;--tbar:#fff;color-scheme:light;--page:#f2f2f7;--ptx:#0d0f12;--pmu:#6b7280}
+html.lt{--lift:0 1px 2px rgba(16,24,40,.08),0 3px 10px rgba(16,24,40,.07);--bg:#f2f3f6;--card:#fff;--tx:#14171c;--mu:#5d6572;--bd:#d2d7de;--up:#13994a;--dn:#d93636;--wn:#c77700;--tbar:#fff;color-scheme:light;--page:#f2f2f7;--ptx:#0d0f12;--pmu:#6b7280}
 html.lt .chip,html.lt .pill,html.lt .pc .tag{background:#e8ebf0;color:#4b5462}html.lt .tabs{border-top-color:#dfe3e8}html.lt .tab{color:#8a919c}
 html.lt .sheet{background:var(--page)}html.lt .grp{background:#fff}html.lt .grp>*+*{border-top-color:#e6e8ec}html.lt .cb,html.lt .sa{background:#e6e8ec}
 html.lt .fgh{color:#5d6572}html.lt .fgh.sep{border-top-color:#e6e8ec}html.lt .ovb,html.lt .ovr{background:rgba(255,255,255,.94)}
