@@ -340,7 +340,9 @@ console.log('— Danh mục chạy trong app (nến Binance giả lập)');
    ok(`“Áp vào Lab” STEPUSDT: ô Chi phí = ${f2(cst)}% (0,1% + bước giá), lời báo ghi “gồm bước giá”`,+v[0]===cst&&v[1].includes('gồm bước giá '+f2(ad)+'%'),v.join(' · '))}
   await pg.click('#tbLoc');
   await pg.click('#f_seg [data-m=dm]');
-  const S2={d:'BTCUSDT, STEPUSDT',g:'SOLUSDT',gm:'buyrb',gw:30,gst:4,gmx:40,gstop:25,risk:1.5,ddT:20};
+  /* Bộ Mặc định: với bộ “Đề xuất chung H4” (12/2026: 30/10/3 ATR/1:5) STEPUSDT giả lập (bước giá 3%) làm tài khoản gộp cháy ở mọi mức rủi ro thử,
+     nên “Chỉ PP6 khớp Lab” chỉ còn so −100% với −100%; trường hợp cháy thử riêng ở bài sau */
+  const S2={set:'def',d:'BTCUSDT, STEPUSDT',g:'SOLUSDT',gm:'buyrb',gw:30,gst:4,gmx:40,gstop:25,risk:1.5,ddT:20};
   await pg.evaluate(S=>{for(const [k,v] of Object.entries(S)){const e=document.getElementById('m_'+k);e.value=v;e.dispatchEvent(new Event('change'))}},S2);
   const set2=await pg.$eval('#m_set',e=>e.value);
   await pg.click('#m_run');await pg.waitForFunction(()=>document.getElementById('m_err').textContent||!document.getElementById('m_res').hidden,null,{timeout:120000});
