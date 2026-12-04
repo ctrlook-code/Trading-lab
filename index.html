@@ -525,7 +525,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <h2>Sản phẩm và dữ liệu</h2>
 <p class="cap" id="f_intro" data-lm="tim" style="margin-top:0"></p>
 <div class="grid g2">
- <label class="full">Nguồn danh sách<select id="f_src"><option value="top">Giao dịch nhiều nhất 24 giờ (Binance)</option><option value="list">Danh sách tự nhập</option></select></label>
+ <label class="full">Nguồn danh sách<select id="f_src"><option value="top">Giao dịch nhiều nhất 24 giờ</option><option value="list">Danh sách tự nhập</option></select></label>
  <label id="f_topW">Số sản phẩm<select id="f_top"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></label>
  <label>Khung nến<select id="f_tf"><option value="15m">M15</option><option value="1h">H1</option><option value="4h">H4</option><option value="1d">D1</option></select></label>
  <label>Số nến<input id="f_n" type="number" min="50" max="1000" step="1" inputmode="numeric"></label>
@@ -669,10 +669,10 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div class="seg sm" id="srcSeg" role="tablist"><button data-s="bn" class="on">Nến Binance</button><button data-s="tu">Tự nhập</button><button data-s="tay">Bấm tay</button></div>
 <div id="src_bn">
 <div class="grid g2">
- <label>Sản phẩm<select id="b_sym"></select></label>
+ <label class="full">Sản phẩm<select id="b_sym"></select></label>
  <label>Khung nến<select id="b_tf"></select></label>
- <label>Khoảng dữ liệu<select id="b_rg"><option value="n">Số nến gần nhất</option><option value="d">Theo ngày</option></select></label>
- <label id="b_nW">Số nến<input id="b_n" type="number" min="10" max="10000" step="1" inputmode="numeric"></label>
+ <label>Khoảng dữ liệu<select id="b_rg"><option value="n">Gần nhất</option><option value="d">Theo ngày</option></select></label>
+ <label id="b_nW" class="full">Số nến<input id="b_n" type="number" min="10" max="10000" step="1" inputmode="numeric"></label>
  <label id="b_fW" hidden>Từ ngày<input id="b_from" type="date"></label>
  <label id="b_tW" hidden>Đến ngày<input id="b_to" type="date"></label>
 </div>
@@ -1226,7 +1226,7 @@ function verdH(V){const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&
 METHODS.donch.opt={grid:{n:[10,20,30,40,55],x:[5,10,15,20,30],atr:[1.5,2,3],rr:[0,2,3,5]},ok:p=>p.x<=p.n,
  fix:{side:'buy',ent:'stop',hold:0,capital:10000,risk:2,cost:0.1},tfs:['1h','4h','1d'],tfAll:['4h','1d'],
  lbl:{n:'Kênh vào',x:'Kênh ra',atr:'Cắt lỗ',rr:'Chốt lời'},fv:{n:v=>v+' nến',x:v=>v+' nến',atr:v=>fmt(v,2)+' × ATR',rr:v=>v?'1:'+fmt(v,1):'gồng theo kênh'},
- ref:{n:30,x:15,atr:1.5,rr:3},refL:'Đề xuất chung H4 (chạy thử 12 sản phẩm 2018–2026)'};
+ ref:{n:30,x:15,atr:1.5,rr:3},refL:'Đề xuất chung H4 (chạy thử 12 sản phẩm 2018–2026)',refS:'Đề xuất chung H4'};
 /* Lưới: chạy theo từng chu kỳ win ngày (mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ); scale = thông số vốn (f = phần vốn dùng khi đủ lệnh),
    không cần chạy lại cho từng mức vốn vì lãi/lỗ của lưới tỷ lệ với độ lớn lệnh; slots = số lệnh tối đa khi đủ lệnh; cost = chi phí một vòng (% giá trị lệnh). */
 {const GS=[0.5,0.75,1,1.5,2,3,4,5],GM=[5,10,15,20,30,40,60,80],GF=[0.25,0.5,0.75,1,1.5,2,3];
@@ -1244,7 +1244,7 @@ METHODS.donch.opt={grid:{n:[10,20,30,40,55],x:[5,10,15,20,30],atr:[1.5,2,3],rr:[
     lượt mở rộng 12/2026 (12 sản phẩm, 2019–2026, phí 0,1%) cho tổng R tốt nhất ở cách này. Không dò mẫu chỉ quét râu (lỗ ở cả 540 bộ đã thử). */
  METHODS.crt.opt={grid:{pat:['bo','both'],b2w:[1,2,3,4],rr:[2,3,5],b1:[0.25,0.5],ema:[0,200]},fix:{tfz:'data',side:'both',cond:'wick',hold:0,capital:10000,risk:2,cost:0.1},tfs:['4h','1d','1h'],tfAll:['4h','1d'],
   lbl:{pat:'Mẫu',b2w:'Thân nến 2',rr:'Chốt lời',b1:'Thân nến 1',ema:'Lọc xu hướng'},fv:{pat:v=>({sw:'quét râu',bo:'phá vỡ'}[v]||'cả hai'),b2w:v=>'≥ '+fmt(v,1)+' × râu 1',rr:v=>fmt(v,1)+'R',b1:v=>'≥ '+fmt(v,2)+' ATR',ema:v=>v?'EMA '+v:'tắt'},
-  ref:{pat:'bo',cond:'wick',b2w:3,rr:5,b1:0.25,ema:200},refL:'Đề xuất chung H4: phá vỡ (chạy thử 12 sản phẩm 2019–2026)'};}
+  ref:{pat:'bo',cond:'wick',b2w:3,rr:5,b1:0.25,ema:200},refL:'Đề xuất chung H4: phá vỡ (chạy thử 12 sản phẩm 2019–2026)',refS:'Đề xuất chung H4: phá vỡ'};}
 
 /* ===== Video minh hoạ: dữ liệu, kịch bản, nhật ký (đặt trong khối METHODS để scripts/kiem_video.js nạp và kiểm được) =====
    DEMO[k] = {b: nến [o,h,l,c] dựng sẵn, p: thông số của video ví dụ, pN: ghi chú thông số đó, expect: chữ ký nhật ký mong đợi, sc: các bước}.
@@ -1682,7 +1682,7 @@ function renderParams(){const m=METHODS[$('method').value],V=PM[$('method').valu
 function paramOn(){$('params').querySelectorAll('[data-on]').forEach(l=>{const [k,v]=l.dataset.on.split(':'),e=$('p_'+k);l.hidden=!!e&&e.value!==v})}
 /* Bộ thông số có sẵn cho phương pháp có khai báo tối ưu: mặc định, đề xuất chung, và các kết quả đã tính ở tab Lọc & tối ưu */
 function presets(k){const m=METHODS[k],o=m.opt,d={},has=q=>m.params.some(z=>z.k==q),only=p=>Object.fromEntries(Object.entries(p).filter(([q])=>has(q)));m.params.forEach(q=>{if(q.k in o.grid||(o.ref&&q.k in o.ref))d[q.k]=q.v});
- return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved(k):[]).map(x=>({...x,p:only(x.p)}))]}
+ return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refS||o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved(k):[]).map(x=>({...x,p:only(x.p)}))]}
 /* Ô chọn chỉ hiện khi có bộ đáng chọn ngoài Mặc định (đề xuất chung, kết quả tối ưu). Chỉ có Mặc định thì thay bằng nút “Về mặc định”,
    hiện khi số đã bị sửa. Số không khớp bộ nào thì ô chọn ghi “Đã sửa tay” (trạng thái, không chọn được) */
 function presetFill(sel){const k=$('method').value,el=$('p__set');if(!el)return;const L=presets(k);
@@ -2899,7 +2899,7 @@ window.tlOptSaved=k=>Object.values(RES).filter(r=>r.k==k).sort((a,b)=>b.at-a.at)
 
 /* ----- Ô nhập ----- */
 function savedOpts(){const L=Object.values(RES).filter(r=>r.k==U.m).sort((a,b)=>b.at-a.at);$('savW').hidden=!L.length;
- $('saved').innerHTML=L.map(r=>`<option value="${esc(r.key)}">${esc((r.kind=='one'?'Riêng · '+r.sym+' '+TFN[r.tf]:'Chung · '+r.syms.length+' sản phẩm')+' · '+dtm(r.at))}</option>`).join('');
+ $('saved').innerHTML=L.map(r=>`<option value="${esc(r.key)}">${esc((r.kind=='one'?'Riêng · '+r.sym+' '+TFN[r.tf]:'Chung · '+r.syms.length+' sản phẩm')+' · '+dtm(r.at).replace(/\/\d{4}/,''))}</option>`).join('');
  if(RES[U.cur]&&RES[U.cur].k==U.m)$('saved').value=U.cur;else if(L.length){U.cur=L[0].key;$('saved').value=U.cur}}
 function readU(){U.m=$('m').value;U.list=$('list').value;U.sym=$('sym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');U.tf=$('tf').value;keepU()}
 function fillU(){const m=METHODS[U.m];
@@ -2952,7 +2952,7 @@ try{const v=JSON.parse(localStorage.getItem('tl_dm')||'{}');if(v&&typeof v=='obj
 const keep=()=>{try{localStorage.setItem('tl_dm',JSON.stringify(M))}catch(e){}};
 /* Bộ thông số PP6: mặc định, đề xuất chung, các bộ đã tối ưu */
 function sets(){const m=METHODS.donch,o=m.opt||{},d={};m.params.forEach(q=>{if(['n','x','atr','rr'].includes(q.k))d[q.k]=q.v});
- return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved('donch'):[])]}
+ return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refS||o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved('donch'):[])]}
 function fill(){const L=sets();$('set').innerHTML=L.map(x=>`<option value="${esc(x.id)}">${esc(x.l)} · ${x.p.n}/${x.p.x}/${fmt(x.p.atr,2)}/${x.p.rr?'1:'+fmt(x.p.rr,1):'gồng'}</option>`).join('');
  $('set').value=L.some(x=>x.id==M.set)?M.set:'ref';for(const k of ['d','risk','ddT','g','gm','gw','gst','gmx','gstop'])$(k).value=M[k]}
 function read(){M.set=$('set').value;M.d=$('d').value;M.g=$('g').value;M.gm=$('gm').value;for(const k of ['risk','ddT','gw','gst','gmx','gstop'])M[k]=parseFloat($(k).value);keep()}
@@ -3052,7 +3052,7 @@ async function run(){read();$('err').textContent='';const D=symsOf(M.d).slice(0,
   const bn={p:chay(T,Ep),sp:chay(T,Es),d:chay(T,Ed),g:chay(T,Eg)};
   /* Lấy mẫu mỗi ngày để tính chỉ số */
   const I=T.map((_,i)=>i).filter(i=>i%6==0||i==T.length-1),Ts=I.map(i=>T[i]),pick=A=>I.map(i=>A[i]);
-  const R={at:Date.now(),from:T[0],to:T[T.length-1],D,G:w>0?G:[],w,tk:TK,cx:CX,set:set.l+' · '+set.p.n+'/'+set.p.x+'/'+fmt(set.p.atr,2)+'/'+(set.p.rr?'1:'+fmt(set.p.rr,1):'gồng'),risk,gm:M.gm,gst:M.gst,gmx:M.gmx,gstop:M.gstop,
+  const R={at:Date.now(),from:T[0],to:T[T.length-1],D,G:w>0?G:[],w,tk:TK,cx:CX,set:(set.id=='ref'&&METHODS.donch.opt.refL||set.l)+' · '+set.p.n+'/'+set.p.x+'/'+fmt(set.p.atr,2)+'/'+(set.p.rr?'1:'+fmt(set.p.rr,1):'gồng'),risk,gm:M.gm,gst:M.gst,gmx:M.gmx,gstop:M.gstop,
    p:stat(Ts,pick(Ep)),d:stat(Ts,pick(Ed)),g:w>0&&G.length?stat(Ts,pick(Eg)):null,bn};
   const xs=[...X].sort((a,b)=>a-b);R.xAvg=X.reduce((a,b)=>a+b,0)/X.length;R.x99=xs[Math.floor(xs.length*0.99)];R.xMax=xs[xs.length-1];R.xDays=X.filter(x=>x>1).length*H4/DAY;
   if(SP){R.sp=stat(Ts,pick(Es));R.cut=SP.cut;R.drop=SP.drop;
@@ -3741,7 +3741,7 @@ function sizeTxt(e,sl,O){const z=pSize(e,sl),rk=Math.abs(e-sl);
 const EV={book:evBook,grid:evGrid,px:evPx,don:evDon};
 /* Bộ thông số PP6 cho form: mặc định, đề xuất chung, các bộ đã tối ưu ở tab Lọc & tối ưu */
 function donSets(){const m=METHODS.donch,o=m.opt,d={};m.params.forEach(q=>{if(['n','x','atr','rr'].includes(q.k))d[q.k]=q.v});
- return[{id:'def',l:'Mặc định',p:d},...(o&&o.ref?[{id:'ref',l:o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved('donch'):[])].map(x=>({...x,p:{n:x.p.n,x:x.p.x,atr:x.p.atr,rr:x.p.rr}}))}
+ return[{id:'def',l:'Mặc định',p:d},...(o&&o.ref?[{id:'ref',l:o.refS||o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved('donch'):[])].map(x=>({...x,p:{n:x.p.n,x:x.p.x,atr:x.p.atr,rr:x.p.rr}}))}
 function donFill(sel){const L=donSets(),v=sel||$b('dset').value||'ref';$b('dset').innerHTML=L.map(x=>`<option value="${esc(x.id)}">${esc(x.l)}</option>`).join('');
  $b('dset').value=L.some(x=>x.id==v)?v:'ref';donPut()}
 /* Sửa tay một thông số: ô chọn ghi “Đã sửa tay” (trạng thái, không chọn được); chọn lại một bộ thì bỏ dòng này */
@@ -4127,6 +4127,8 @@ const TR=[
 ["Bộ thông số PP6","PP6 parameter set","PP6 参数组"],
 ["Mặc định","Default","默认"],
 ["Đề xuất chung H4 (chạy thử 12 sản phẩm 2018–2026)","General H4 suggestion (backtest 12 assets 2018–2026)","通用 H4 建议（回测 12 个品种 2018–2026）"],
+["Đề xuất chung H4","General H4 suggestion","通用 H4 建议"],
+["Đề xuất chung H4: phá vỡ","General suggestion H4: breakout","通用建议 H4：突破"],
 ["Sau khi nhắc","After alert","提醒之后"],
 ["Tắt nhắc này","Turn this alert off","关闭此提醒"],
 ["Giữ lại, nhắc lần sau khi giá quay lại chạm mức","Keep it, alert again when price returns to the level","保留，价格再次触及时再提醒"],
@@ -4259,7 +4261,7 @@ const TR=[
 ["Phân tích","Analysis","分析"],
 ["Sản phẩm và dữ liệu","Assets and data","品种与数据"],
 ["Nguồn danh sách","List source","列表来源"],
-["Giao dịch nhiều nhất 24 giờ (Binance)","Most traded 24h (Binance)","24 小时成交最多（Binance）"],
+["Giao dịch nhiều nhất 24 giờ","Most traded 24h","24 小时成交最多"],
 ["Danh sách tự nhập","Custom list","自定义列表"],
 ["Số sản phẩm","Number of assets","品种数量"],
 ["Lưới (%)","Grid (%)","网格 (%)"],
@@ -4388,7 +4390,7 @@ const TR=[
 ["Nến Binance","Binance candles","Binance K 线"],
 ["Tự nhập","Enter data","自行输入"],
 ["Khoảng dữ liệu","Data range","数据范围"],
-["Số nến gần nhất","Latest candles","最近 K 线数"],
+["Gần nhất","Latest","最近"],
 ["Theo ngày","By date","按日期"],
 ["Từ ngày","From","开始日期"],
 ["Đến ngày","To","结束日期"],

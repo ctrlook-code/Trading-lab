@@ -1,5 +1,5 @@
 // Rà soát nhanh Trading Lab: 5 tab + 4 chế độ Lọc ở 390 px và 320 px.
-// In: tràn ngang, khung có hơn một nút chính, lỗi JS. Lưu ảnh toàn trang (390 px).
+// In: tràn ngang, khung có hơn một nút chính, chữ bị cắt trong ô chọn/ô nhập, ô nhập lệch hàng trong lưới ô, lỗi JS. Lưu ảnh toàn trang (390 px).
 // Thêm: chạy lại ở tiếng Anh và tiếng Trung (mở mọi mục thu gọn) để tìm câu chưa dịch (còn chữ tiếng Việt, bỏ qua mã và tên
 // không cần dịch), và ở giao diện Sáng (tràn ngang, ảnh sang_*.png để xem bằng mắt).
 // Dùng: node ra_soat.js /đường/dẫn/index.html [thư_mục_ảnh]
@@ -20,10 +20,18 @@ const TABS=[['tbLab','lab'],['tbGop','gop'],['tbLoc','loc'],['tbLive','gia'],['t
  const scan=pg=>pg.evaluate(()=>{const vis=e=>!!(e.offsetWidth||e.offsetHeight||e.getClientRects().length);
   const over=document.documentElement.scrollWidth-innerWidth;
   const prim=[...document.querySelectorAll('section.card')].filter(vis).map(c=>({h:((c.querySelector('h2')||{}).textContent||c.id||'').trim(),n:[...c.querySelectorAll('button')].filter(x=>vis(x)&&!x.closest('details:not([open])')&&!/\b(s|x|ovb)\b/.test(x.className)&&!x.closest('.seg,.chips,.tabs,#dock,.ov,table,.lr,.pk')).map(x=>x.textContent.trim().slice(0,20))})).filter(c=>c.n.length>1);
-  return{over,prim}});
+  /* Chữ bị cắt: ô chọn (chữ của lựa chọn đang chọn) hoặc ô nhập chữ dài hơn chỗ hiện */
+  const cv=document.createElement('canvas').getContext('2d'),cut=[...document.querySelectorAll('select,input[type=text],input:not([type])')].filter(e=>vis(e)&&!e.closest('details:not([open])')).map(e=>{
+   const cs=getComputedStyle(e);cv.font=cs.font;const t=e.tagName=='SELECT'?((e.options[e.selectedIndex]||{}).text||''):e.value;
+   const w=cv.measureText(t).width,av=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);return w>av+1?(e.id||e.name||'?')+' “'+t.slice(0,28)+'”':null}).filter(Boolean);
+  /* Ô nhập lệch hàng: trong một lưới ô (.grid), các ô cùng hàng phải thẳng hàng (nhãn dài xuống dòng từng đẩy ô bên cạnh xuống) */
+  const mis=[];for(const g of document.querySelectorAll('.grid')){if(!vis(g)||g.closest('details:not([open])'))continue;const R={};
+   for(const l of g.children){if(!vis(l))continue;const c=l.querySelector('input:not([type=checkbox]),select,textarea');if(!c||!vis(c))continue;const k=Math.round(l.getBoundingClientRect().top);(R[k]=R[k]||[]).push(c)}
+   for(const L of Object.values(R)){const t=L.map(c=>c.getBoundingClientRect().top);if(Math.max(...t)-Math.min(...t)>2)mis.push(L.map(c=>c.id).join('/'))}}
+  return{over,prim,cut,mis}});
  for(const w of [390,320]){const pg=await mo(w);
-  await diQua(pg,async lb=>{const r=await scan(pg);const ok=r.over<=0&&!r.prim.length;if(!ok)bad++;
-   console.log(`${w}px ${lb.padEnd(8)} ${ok?'ổn':'CẦN XEM'}${r.over>0?' · tràn ngang '+r.over+'px':''}${r.prim.length?' · nhiều nút chính: '+JSON.stringify(r.prim):''}`);
+  await diQua(pg,async lb=>{const r=await scan(pg);const ok=r.over<=0&&!r.prim.length&&!r.cut.length&&!r.mis.length;if(!ok)bad++;
+   console.log(`${w}px ${lb.padEnd(8)} ${ok?'ổn':'CẦN XEM'}${r.over>0?' · tràn ngang '+r.over+'px':''}${r.prim.length?' · nhiều nút chính: '+JSON.stringify(r.prim):''}${r.cut.length?' · chữ bị cắt: '+r.cut.join(', '):''}${r.mis.length?' · ô lệch hàng: '+r.mis.join(', '):''}`);
    if(w==390)await pg.screenshot({path:path.join(OUT,lb.replace('·','_')+'.png'),fullPage:true})});
   await pg.close()}
  /* Ngôn ngữ: mở mọi mục thu gọn ở từng màn hình rồi đọc danh sách câu bộ dịch chưa tìm thấy (tlMiss, tlMissP) */
