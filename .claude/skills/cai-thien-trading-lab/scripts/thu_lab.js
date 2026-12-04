@@ -323,13 +323,28 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
    for(let j=1;j<=3&&j<=n;j++){if(!await bam('c1Pv')){sai.push('không có nút Nến vàng trước');break}xet(await st(),n-j,'lùi '+j)}
    if(await bam('c1Nx'))xet(await st(),n-2,'tiến 1');else sai.push('không có nút Nến vàng sau');
    if(await bam('c1Nx'))xet(await st(),n-1,'tiến về cuối');else sai.push('không có nút Nến vàng sau (lần 2)')}
+  /* Dòng “thứ tự giá ngược lại”: chạy độc lập cùng thông số với đường đi trong nến đảo (nến tăng O→H→L→C, nến giảm O→L→H→C), dừng khi về 0;
+     có cả trường hợp tài khoản cháy (lưới bán, vốn 250) */
+  {const nguoc=(k,q,B)=>{const s=M[k].make(q,B[0].o);s.B=B;let dead=0;for(let di=0;di<B.length&&!dead;di++){const b=B[di];s.cb=di+1;
+     for(const v of b.c>=b.o?[b.o,b.h,b.l,b.c]:[b.o,b.l,b.h,b.c])if(Math.abs(v-s.x)>1e-12){s.feed(v);if(s.p.cap>0&&s.real+s.fl<=-s.p.cap){dead=di+1;break}}}return{t:s.real+s.fl,dead}};
+   const BC=nen(31,300,100,T0,H4,0.006);
+   /* Lưới bán, vốn nhỏ: cả hai thứ tự cháy · chỉ thứ tự ngược cháy · chỉ thứ tự hiện tại cháy */
+   for(const [k,p,B] of [['donch',{cost:0.1,risk:1,rr:3,side:'both'},BK],['buyrb',{mode:'pct',step:1,qty:1,max:10,cap:3000},BK],['sellgrid',{mode:'pct',step:1,qty:3,max:0,cap:250},BC],
+     ['sellgrid',{mode:'pct',step:1,qty:3,max:0,cap:200},nen(31,300,100,T0,H4)],['sellgrid',{mode:'pct',step:0.5,qty:3,max:0,cap:100},nen(1,300,100,T0,H4)]]){
+    await chay(k,p,B);await pg.evaluate(()=>{document.getElementById('d_ch').open=true});await W(200);
+    const q={...thuong(k),...p},G=nguoc(k,q,B),t=await pg.$eval('#c1Rev',e=>e.hidden?'':e.textContent),od=await pg.evaluate(()=>S.dead?S.dead.c:0),R0=lab(k,q,B),bad=x=>sai.push(`${k} ${JSON.stringify(p)} thứ tự ngược: ${t.slice(80,240)} · đúng ${x}`);
+    if(G.dead&&od){if(!t.includes(`cháy ở nến ${G.dead} thay vì nến ${od}.`))bad(`cháy ở nến ${G.dead} thay vì ${od}`)}
+    else if(G.dead){const m=t.match(/cháy ở nến (\d+); hiện tại tổng lãi\/lỗ ([^ ]+)\./);if(!m||+m[1]!==G.dead||Math.abs(vn(m[2])-(R0.s.real+R0.s.fl))>0.006)bad(`cháy ở nến ${G.dead}, hiện tại ${(R0.s.real+R0.s.fl).toFixed(2)}`)}
+    else if(od){const m=t.match(/không cháy, tổng lãi\/lỗ ([^ ]+) sau (\d+) nến; hiện tại cháy ở nến (\d+)/);if(!m||Math.abs(vn(m[1])-G.t)>0.006||+m[2]!==B.length||+m[3]!==od)bad(`không cháy ${G.t.toFixed(2)} sau ${B.length} nến, gốc cháy ở ${od}`)}
+    else{const m=t.match(/tổng lãi\/lỗ ([^ ]+) thay vì ([^ ]+)\./);if(!m||Math.abs(vn(m[1])-G.t)>0.006||Math.abs(vn(m[2])-(R0.s.real+R0.s.fl))>0.006)bad(G.t.toFixed(2))}
+    if(k=='sellgrid'&&!(p.cap==250?G.dead&&od:p.cap==200?G.dead&&!od:!G.dead&&od))sai.push(`bộ thử ${JSON.stringify(p)} không ra đúng trường hợp cháy (${G.dead}, ${od})`)}}
   /* Bấm tay: mỗi bước giá là một nến */
   await moThietLap();await pg.selectOption('#method','buygrid');await pg.click('#srcSeg [data-s=tay]');await pg.fill('#p0','100');await pg.click('#reset');await W(100);
   for(const d of [1,1,-1,-1,-1])await pg.click(d>0?'#up':'#dn');await pg.evaluate(()=>{document.getElementById('d_ch').open=true});await W(150);U=await dt();
   if(U.N!==5||!U.inf.startsWith('Bước 1–5 / 5'))sai.push('bấm tay: '+U.N+' nến · '+U.inf);
   {await pg.evaluate(()=>{document.getElementById('d_log').open=true});const i=await pg.evaluate(()=>S.log[S.log.length-1].i);await pg.evaluate(()=>document.querySelector('#log tr[data-k]').click());await W(300);U=await dt();
    if(!U.inf.startsWith('Bước '+i+' ·'))sai.push('bấm tay, chạm dòng nhật ký bước '+i+': '+U.inf.slice(0,60))}
-  ok('Kéo ngang lùi về nến cũ, chạm nến có lệnh hiện đúng các lần mua / bán, “Nến mới nhất ⏭” về cuối; chạm dòng nhật ký mở biểu đồ ở đúng nến; “Nến vàng trước / sau” đi đúng thứ tự, ghi đúng “k / n”, ẩn nút ở đầu/cuối; Bấm tay mỗi bước giá là một nến',!sai.length,sai.slice(0,4).join(' | '))}
+  ok('Kéo ngang lùi về nến cũ, chạm nến có lệnh hiện đúng các lần mua / bán, “Nến mới nhất ⏭” về cuối; chạm dòng nhật ký mở biểu đồ ở đúng nến; “Nến vàng trước / sau” đi đúng thứ tự, ghi đúng “k / n”, ẩn nút ở đầu/cuối; dòng “thứ tự giá ngược lại” khớp chạy độc lập (cả khi cháy); Bấm tay mỗi bước giá là một nến',!sai.length,sai.slice(0,4).join(' | '))}
 
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});

@@ -743,6 +743,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <canvas id="c1"></canvas>
 <div class="c1b"><p class="cap" id="c1Inf"></p><button class="s" id="c1New" hidden>Nến mới nhất ⏭</button></div>
 <p class="cap" id="c1Amb" hidden></p>
+<p class="cap" id="c1Rev" hidden></p>
 <div class="c1n" id="c1AmbB" hidden><button class="s" id="c1Pv">◀ Nến vàng trước</button><span class="cap" id="c1AmbI"></span><button class="s" id="c1Nx">Nến vàng sau ▶</button></div>
 <p class="cap" style="margin-top:12px" id="c2Cap">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá, nét đứt)</p>
 <canvas id="c2"></canvas></div></details>
@@ -1862,7 +1863,7 @@ function camb(D){const N=D.B.length,E=[],A=new Uint8Array(N),eq=(u,v)=>Math.abs(
 const cvD=ms=>{const d=new Date(ms),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(d.getHours()||d.getMinutes()?' '+z(d.getHours())+':'+z(d.getMinutes()):'')};
 function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)return;const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;
  const g=cv.getContext('2d');g.scale(r,r);const cs=getComputedStyle(document.documentElement),C=k=>cs.getPropertyValue(k).trim();
- const D=cdat(),N=D.B.length;CD=D;$('c1New').hidden=true;$('c1Amb').hidden=true;$('c1AmbB').hidden=true;
+ const D=cdat(),N=D.B.length;CD=D;$('c1New').hidden=true;$('c1Amb').hidden=true;$('c1AmbB').hidden=true;$('c1Rev').hidden=true;
  if(!N){$('c1Inf').textContent='';CV.w=null;return}
  const L=56,R=W-6,T=8,Bt=H-18,nv=Math.max(20,Math.min(120,Math.floor((R-L)/7)));
  if(CV.fol||CV.end>N)CV.end=N;CV.end=Math.max(Math.min(nv,N),CV.end);CV.fol=CV.end>=N;
@@ -1915,7 +1916,23 @@ function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)
  /* Nút nhảy giữa các nến tô vàng: chỉ hiện khi có nến vàng trước / sau nến đang chọn (chưa chọn: tính từ khoảng đang xem) */
  const AL=[];AM.A.forEach((v,c)=>{if(v)AL.push(c)});CV.amb=AL;const ki=AL.indexOf(c),pv=AL.filter(a=>a<(c>=0?c:e1)),nx=AL.filter(a=>a>(c>=0?c:e0-1));
  $('c1AmbB').hidden=!AL.length;$('c1Pv').hidden=!pv.length;$('c1Nx').hidden=!nx.length;$('c1AmbI').textContent=ki>=0?(ki+1)+' / '+AL.length:'';CV.pv=pv.length?pv[pv.length-1]:-1;CV.nx=nx.length?nx[0]:-1;
+ /* Kết quả nếu giá trong mọi nến đi theo thứ tự ngược lại (không tính khi đang chạy) */
+ const rv=!D.pt&&!timer?revRun():null,tn=S.real+S.fl,fM=v=>fmtS(v,Math.abs(v)<1?5:2),fz=v=>fmt(v,Math.abs(v)<1?5:2);
+ if(rv&&(AL.length||fz(rv.t)!==fz(tn))){const h='Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): ';$('c1Rev').hidden=false;
+  const od=S.dead?S.dead.c:0;
+  $('c1Rev').textContent=rv.dead&&od?h+'tài khoản cháy ở nến '+rv.dead+' thay vì nến '+od+'.'+RVN:rv.dead?h+'tài khoản cháy ở nến '+rv.dead+'; hiện tại tổng lãi/lỗ '+fM(tn)+'.'+RVN:
+   od?h+'tài khoản không cháy, tổng lãi/lỗ '+fM(rv.t)+' sau '+rv.n+' nến; hiện tại cháy ở nến '+od+'.'+RVN:fz(rv.t)===fz(tn)?h+'tổng lãi/lỗ không đổi.':h+'tổng lãi/lỗ '+fM(rv.t)+' thay vì '+fM(tn)+'.'+RVN}
  const na=AL.length;if(na){$('c1Amb').hidden=false;$('c1Amb').textContent=na+' / '+N+' nến ('+fmt(na/N*100,1)+'%) có cả mua lẫn bán'+(S.noLad?' hoặc chạm cả cắt lỗ lẫn chốt lời':'')+' (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.'}}
+/* Chạy lại cùng thông số, cùng nến với thứ tự giá ngược lại trong mọi nến (nến tăng O→H→L→C, nến giảm O→L→H→C), dừng khi tài khoản về 0 như Lab.
+   Nến không phụ thuộc thứ tự cho cùng kết quả, nên chênh lệch cho biết giả định thứ tự giá ảnh hưởng tới kết quả bao nhiêu. Nhớ theo mô phỏng và số nến đã chạy. */
+let RV=null;const RVN=' Giá thật có thể lên xuống nhiều lần trong một nến, nên kết quả thật có thể khác cả hai.';
+function revRun(){if(!S||!(S.cb>0))return null;const k=S.cb+'|'+S.pr.length;if(RV&&RV.S===S&&RV.k===k)return RV.r;let r=null;
+ try{const s=METHODS[$('method').value].make(S.p,S.a);let dead=0;
+  /* Mô phỏng gốc đã cháy thì chạy hết dữ liệu (thứ tự ngược có thể không cháy, hoặc cháy ở nến khác) */
+  const n=S.dead?bars.length:S.cb;
+  for(let di=0;di<n&&!dead;di++){const b=bars[di],P=b.c>=b.o?[b.o,b.h,b.l,b.c]:[b.o,b.l,b.h,b.c];s.cb=di+1;
+   for(const x of P)if(Math.abs(x-s.x)>1e-12){s.feed(x);if(s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap){dead=di+1;break}}}
+  r={t:s.real+s.fl,dead,n}}catch(e){r=null}RV={S,k,r};return r}
 /* Khoảng điểm giá (trục biểu đồ tổng tài sản) ứng với khoảng nến đang xem */
 function cwin(){if(!CD||!CV.e1)return null;if(CD.pt)return[CV.e0,CV.e1];const P=S.pc,f=v=>{let a=0,b=P.length;while(a<b){const m=(a+b)>>1;if(P[m]-1<v)a=m+1;else b=m}return a};return[Math.max(0,f(CV.e0)-1),Math.min(P.length-1,f(CV.e1)-1)]}
 function charts(){if(!S)return;cchart();draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up',dash:1}],null,null,cwin())}
@@ -6008,6 +6025,12 @@ const TR=[
 ["Bước 1", "Step 1", "步 1"],
 ["Nến mới nhất ⏭", "Latest candle ⏭", "最新 K 线 ⏭"],
 ["◀ Nến vàng trước", "◀ Previous yellow", "◀ 上一根黄色"],
+["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tài khoản cháy ở nến 1 thay vì nến 2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): the account burns at candle 1 instead of candle 2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：账户在第 1 根 K 线爆仓，而不是第 2 根。"],
+["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tài khoản không cháy, tổng lãi/lỗ +1 sau 2 nến; hiện tại cháy ở nến 3.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): the account does not burn, total P/L +1 after 2 candles; currently it burns at candle 3.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：账户不爆仓，2 根 K 线后总盈亏 +1；当前在第 3 根 K 线爆仓。"],
+["Giá thật có thể lên xuống nhiều lần trong một nến, nên kết quả thật có thể khác cả hai.", "The real price can move up and down several times within a candle, so the real result can differ from both.", "真实价格在一根 K 线内可能多次上下波动，所以真实结果可能与两者都不同。"],
+["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tổng lãi/lỗ +1 thay vì +2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): total P/L +1 instead of +2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：总盈亏 +1，而不是 +2。"],
+["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tổng lãi/lỗ không đổi.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): total P/L unchanged.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：总盈亏不变。"],
+["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tài khoản cháy ở nến 1; hiện tại tổng lãi/lỗ +2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): the account burns at candle 1; current total P/L +2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：账户在第 1 根 K 线爆仓；当前总盈亏 +2。"],
 ["Nến vàng sau ▶", "Next yellow ▶", "下一根黄色 ▶"],
 ["Mua 1", "Buy 1", "买入 1"],
 ["Bán 1", "Sell 1", "卖出 1"],
