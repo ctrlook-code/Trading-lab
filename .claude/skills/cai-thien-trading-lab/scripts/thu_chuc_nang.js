@@ -255,6 +255,36 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   ok('PP6 theo dõi liên tục: mua 106 → chốt lời → cùng nến không vào lại → giá đầu tiên của nến mới trên đỉnh kênh: nhắc MUA ngay → thủng cắt lỗ: nhắc THOÁT',
    co(G,mua())&&co(Ga,ra('chốt lời'))&&!Gb.length&&co(Gc,mua())&&co(Gd,ra('cắt lỗ')),[G,Ga,Gb,Gc,Gd].map(x=>x.map(y=>y.split('\n')[0]).join(' / ')||'–').join(' | '));
   SPIKE.SOLUSDT=null;await dayN('SOLUSDT',100);T0=Math.floor(pgNow/6e4)*6e4}
+ /* Mắc lưới và Theo sổ khi ẩn app 20 giờ (1.200 nến 1 phút, Binance trả tối đa 1.000 nến mỗi lần tải):
+    lưới ETHUSDT (mắc 0 = 2.000, cách 20), giá nền 2.010; phút 60 thủng 1.950, phút 600 vượt 2.070, phút 1.150 xuống 1.990 → đủ 11 lần chạm mắc, đúng thứ tự
+    (phút 60 nằm ngoài 1.000 phút cuối, phút 1.150 ngoài 1.000 phút đầu: tải một lần là sót); sổ BTCUSDT: phút 300 lên quá mọi giá đã nhắc, phút 900 xuống dưới mắc có lệnh
+    → nhắc lên trước, nhắc xuống sau (nhắc mới nhất phải đúng chiều giá đang ở). Ẩn rồi mở lại lần nữa: không nhắc trùng.
+    Giá lắc qua lại giữa hai mắc của sổ (sổ chưa xác nhận): kế hoạch đã nhắc thì không nhắc lại */
+ {const MN=6e4,luoi=G=>G.filter(g=>/^(Nhắc bù · )?ETHUSDT (lên|xuống) chạm mắc lưới/.test(g)),
+   so=G=>G.filter(g=>/^(Nhắc bù · )?BTCUSDT · PP1:/.test(g)),dayN=async(s,p)=>{const r=await day(s,p);await tua(3000);await luu();return r};
+  const S=await pg.evaluate(id=>{const G=tlGop,b=G.books()[id],k0=Math.floor((b.S.x-b.a)/b.st+1e-9),co=y=>{try{return G.plan(b,y).acts.length>0}catch(e){return false}};
+   let up=null,dn=null;for(let i=1;i<=40&&up==null;i++){const y=b.a+(k0+i)*b.st;if(co(y))up=y}
+   for(let i=0;i<=40&&dn==null;i++){const y=b.a+(k0-i)*b.st;if(y<b.S.x-1e-9&&co(y))dn=y}return{a:b.a,st:b.st,x:b.S.x,up,dn}},bookBTC);
+  const P0=(S.up+S.dn)/2,lo=S.dn-3.3*S.st;
+  await dayN('ETHUSDT',2050);await dayN('ETHUSDT',2010);await dayN('BTCUSDT',P0);
+  n=await nLog();PX.ETHUSDT=2010;PX.BTCUSDT=P0;await an(true);const B0=Math.floor(pgNow/MN)*MN;
+  SPIKE.ETHUSDT=[{t:B0+60*MN,l:1950},{t:B0+600*MN,h:2070},{t:B0+1150*MN,l:1990}];SPIKE.BTCUSDT=[{t:B0+300*MN,h:115.3},{t:B0+900*MN,l:lo}];
+  await tua(B0+1200*MN-pgNow);await an(false);await wsMo();await tua(3000);await luu();let G=(await moi(n)).reverse();
+  const L=luoi(G),cham=L.length==1?[...L[0].matchAll(/(▲ Lên|▼ Xuống) chạm mắc (-?\d+)/g)].map(m=>(m[1][0]=='▲'?'+':'-')+m[2]).join(' '):'',
+   mong='-0 --1 --2 +-1 +0 +1 +2 +3 -2 -1 -0';
+  ok('Mắc lưới, ẩn app 20 giờ (quá 1.000 nến 1 phút): một nhắc bù ghi đủ 11 lần chạm mắc theo đúng thứ tự (phút 60 thủng 1.950, phút 600 vượt 2.070, phút 1.150 xuống 1.990)',
+   L.length==1&&/^Nhắc bù · /.test(L[0])&&cham==mong,L.length+' nhắc · '+(cham||L.map(x=>x.split('\n')[0]).join(' / '))+' · đúng: '+mong);
+  const Bk=so(G),hg=Bk.map(g=>/\n(?:.*\n)*?BTCUSDT (lên|xuống) chạm mắc/.exec(g)).map(m=>m&&m[1]);
+  ok(`Theo sổ, ẩn app 20 giờ: giá lên 115,3 rồi xuống ${lo}: 2 nhắc bù, nhắc lên trước, nhắc xuống sau (nhắc mới nhất đúng chiều giá đang ở)`,
+   Bk.length==2&&Bk.every(g=>/^Nhắc bù · /.test(g))&&hg.join()=='lên,xuống',Bk.map(x=>x.split('\n')[0]).join(' / ')+' · chiều: '+hg.join(', '));
+  SPIKE.ETHUSDT=SPIKE.BTCUSDT=null;n=await nLog();await an(true);await tua(30*MN);await an(false);await wsMo();await tua(3000);await luu();G=await moi(n);T0=Math.floor(pgNow/MN)*MN;
+  ok('Ẩn rồi mở lại lần nữa: Mắc lưới và Theo sổ không nhắc trùng',!luoi(G).length&&!so(G).length,G.map(x=>x.split('\n')[0]).join(' / '));
+  /* Sổ chưa xác nhận, giá lắc qua lại: dưới mắc có lệnh 0,3 bước → 1,3 bước → 0,3 → 1,3 → về giữa → 0,3 bước: chỉ hai kế hoạch khác nhau, mỗi kế hoạch nhắc một lần */
+  const Y=[S.dn-0.3*S.st,S.dn-1.3*S.st,S.dn-0.3*S.st,S.dn-1.3*S.st,P0,S.dn-0.3*S.st],dem=[];
+  for(const y of Y){const m=await nLog();await dayN('BTCUSDT',y);dem.push(so(await moi(m)).length)}
+  ok('Theo sổ, giá lắc qua lại giữa các mắc khi sổ chưa xác nhận: mỗi kế hoạch chỉ nhắc một lần (không nhắc lại kế hoạch đã nhắc)',dem.join()=='1,1,0,0,0,0',
+   'số nhắc theo từng giá '+Y.map(v=>+v.toFixed(2)).join(' → ')+': '+dem.join(', ')+' · đúng 1, 1, 0, 0, 0, 0');
+  await dayN('BTCUSDT',P0);await dayN('ETHUSDT',2010);T0=Math.floor(pgNow/MN)*MN}
  /* Telegram báo lỗi rồi hết lỗi */
  TGFAIL=true;await pg.evaluate(()=>document.getElementById('r_test').click());await W(400);
  ok('Telegram lỗi: dòng trạng thái báo lỗi của Telegram',/Telegram: Telegram báo lỗi: Unauthorized/.test(await txt('#r_statT')),await txt('#r_statT'));
