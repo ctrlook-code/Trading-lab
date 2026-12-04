@@ -273,8 +273,8 @@ console.log('— Danh mục chạy trong app (nến Binance giả lập)');
    for(const q of R.ks)await pg.evaluate(([q,x])=>{const e=document.querySelector(`#o_resC select[data-q="${q}"]`);e.value=String(x);e.dispatchEvent(new Event('change',{bubbles:true}))},[q,R.P[i][q]]);
    const t=await pg.$eval('#o_resC',e=>e.innerText);
    if(!v)sai.push('bài thử: không bộ nào thiếu tiền mặt');else if(!t.includes('thiếu tiền mặt '+v))sai.push('thẻ thiếu “thiếu tiền mặt '+v+'”');
-   if(/hết vốn/.test(t))sai.push('thẻ còn ghi “hết vốn”')}
-  ok(`Tối ưu PP4: thẻ kết quả ghi “thiếu tiền mặt ${v}” (chu kỳ có lệnh mua bị bỏ), không ghi “hết vốn”`,!err&&!sai.length,err||sai.join(' | '));
+   if(/hết vốn/.test(t))sai.push('thẻ còn ghi “hết vốn”');if(!M.buyrb.warn||!t.includes('⚠ '+M.buyrb.warn))sai.push('thẻ thiếu cảnh báo “lưới hẹp lạc quan” của PP4')}
+  ok(`Tối ưu PP4: thẻ kết quả ghi “thiếu tiền mặt ${v}” (chu kỳ có lệnh mua bị bỏ), không ghi “hết vốn”; có cảnh báo lưới hẹp lạc quan (METHODS.buyrb.warn)`,!err&&!sai.length,err||sai.join(' | '));
   ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
 
  console.log('— Mã đã ngừng giao dịch ở Tối ưu và Danh mục');

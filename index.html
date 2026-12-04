@@ -932,6 +932,8 @@ const METHODS={buygrid:{name:'Buy grid',tag:'Lưới · chỉ BUY · spot',desc:
  {k:'capital',l:'Nguồn vốn',v:100000000},
  {k:'split',l:'Tỷ lệ chia cho sản phẩm (%)',v:70}]}};
 METHODS.buyrb={name:'Buy grid · Mua khi hồi',tag:'Lưới · chỉ BUY · spot · mua khi giá tăng',desc:'Như PP1 nhưng chỉ mua khi giá đi lên chạm mắc chưa có lệnh; giá giảm thì không mua. Cắt như PP1.',make:(p,a)=>makeBuyGrid(p,a,true),params:METHODS.buygrid.params};
+/* Chạy thử 12/2026 (nến thật BTC, ETH, SOL 6 năm, Tối ưu đề xuất lưới 0,5%, độ nhạy “Rất nhạy”): lưới hẹp lệch theo khung nến (xem warn); lưới 2% H4 +75%/năm, M15 +58%; 5% gần như không đổi */
+METHODS.buyrb.warn='Lưới hẹp cho kết quả chạy thử quá lạc quan: app giả định đường giá trong nến (O→L→H→C) nên lệnh mua khi giá lên dễ bán kịp ở mắc trên. Nến thật BTC, ETH, SOL (6 năm, lưới 0,5%): H4 +190%/năm, H1 +143%, M15 +102%; 12 tháng gần nhất từ +3% thành −20%. Từ lưới 2% lệch ít hơn; nên chạy thử trên nến nhỏ (H1 trở xuống) hoặc dùng lưới rộng.';METHODS.buyrb.warnS='lạc quan khi lưới hẹp';
 METHODS.buyrb.notes=['Ít vốn bị kẹt khi giá giảm, để dành vốn cho sản phẩm khác (ví dụ sản phẩm đi ngược chiều); đổi lại bỏ lỡ các mắc đáy.','Cắt vẫn xét ở mọi mắc, kể cả khi giá đi xuống.','Chưa xác nhận: giới hạn số lệnh hoặc vốn; việc cắt khi giá đang giảm; tên phương pháp là tên tạm.'];
 /* ===== PP2: Sell grid (ngược PP1) và PP3: Buy + Sell grid (PP1 và PP2 chạy chung trên cùng mắc lưới) =====
    sides = [-1]: chỉ SELL · [1,-1]: cả BUY và SELL. Mỗi chiều có sổ lệnh riêng và cắt theo quy tắc của chiều đó.
@@ -2802,7 +2804,7 @@ function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||
 <div><span>Kiểm tra 12 tháng</span><b class="${cls(R.rO[i])}">${pc(R.rO[i])}</b><small>mặc định ${iD>=0?pc(R.rO[iD]):'–'}${one&&iR>=0?' · bộ chung '+pc(R.rO[iR]):''}</small></div>
 ${o.win?`<div><span>Chu kỳ cháy tài khoản</span><b class="${burn?'neg':''}">${burn}</b><small>trong mẫu ${R.bI[i]} · kiểm tra ${R.bO[i]}${R.vI&&(R.vI[i]+R.vO[i])?' · '+(cashG(k)?'thiếu tiền mặt ':'hết vốn ')+(R.vI[i]+R.vO[i]):''}</small></div>`:`<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div>`}</div>
 ${o.win?`<div class="grid" style="margin-top:10px"><label>Vốn của bạn (tiền mặt)<input id="o_cap" type="number" step="any" inputmode="decimal" value="${esc(U.capIn)}"></label>${o.scale?'<label>Mỗi lệnh (tiền mặt)<input id="o_ord" type="number" step="any" inputmode="decimal"></label>':''}</div><p class="cap" id="o_capC" style="margin-top:6px"></p>`:''}
-${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${tickLines(R.tk,R.cx,METHODS[R.k].opt.fix.cost).map(t=>`<p class="verd wn">${esc(t)}</p>`).join('')}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
+${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${METHODS[k].warn?`<p class="verd wn">⚠ ${esc(METHODS[k].warn)}</p>`:''}${tickLines(R.tk,R.cx,METHODS[R.k].opt.fix.cost).map(t=>`<p class="verd wn">${esc(t)}</p>`).join('')}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
 ${sensH(R,i)}
 <div class="row"><button id="o_lab">Áp vào Lab</button>${k=='donch'?'<button class="s" id="o_bot">Tạo nhắc ở Robot</button>':''}<button class="s" id="o_again"${again(R)?'':' hidden'}>Tính lại</button></div>
 <p class="cap" style="margin-top:10px">Tính lúc ${dtm(R.at)} · dữ liệu ${dd(R.from)} → ${dd(R.to)} · kiểm tra từ ${dd(R.tS)} · ${R.P.length} bộ × ${R.cells.length} ô${R.ctl?' · đã kiểm soát theo kết quả Chung':one?' · chưa có kết quả Chung để kiểm soát':''}${R.skip&&R.skip.length?' · bỏ qua '+R.skip.length+' ô thiếu dữ liệu':''}</p>
@@ -4040,7 +4042,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-04.10';
+const APP_VER='2026-12-04.11';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -5275,6 +5277,9 @@ const TR=[
 ["Lưới tốt nhất","Best grid","最佳网格"],
 ["tốt nhất","best","最佳"],
 ["lạc quan","optimistic","偏乐观"],
+["lạc quan khi lưới hẹp","optimistic with narrow grids","窄网格时偏乐观"],
+["Lưới hẹp cho kết quả chạy thử quá lạc quan: app giả định đường giá trong nến (O→L→H→C) nên lệnh mua khi giá lên dễ bán kịp ở mắc trên. Nến thật BTC, ETH, SOL (6 năm, lưới 0,5%): H4 +190%/năm, H1 +143%, M15 +102%; 12 tháng gần nhất từ +3% thành −20%. Từ lưới 2% lệch ít hơn; nên chạy thử trên nến nhỏ (H1 trở xuống) hoặc dùng lưới rộng.","Narrow grids give overly optimistic backtests: the app assumes the in-candle price path (O→L→H→C), so a buy on a rise easily sells in time at the level above. Real candles of BTC, ETH, SOL (6 years, 0.5% grid): H4 +190%/year, H1 +143%, M15 +102%; the last 12 months go from +3% to −20%. From a 2% grid the gap is smaller; backtest on smaller candles (H1 or below) or use a wider grid.","窄网格的回测结果过于乐观：app 假设 K 线内的价格路径（O→L→H→C），所以上涨时买入的单很容易及时在上一格卖出。BTC、ETH、SOL 真实 K 线（6 年，网格 0.5%）：H4 +190%/年，H1 +143%，M15 +102%；最近 12 个月从 +3% 变为 −20%。网格 2% 起偏差较小；请用较小的 K 线（H1 或更小）回测，或使用更宽的网格。"],
+["⚠ Lưới hẹp cho kết quả chạy thử quá lạc quan: app giả định đường giá trong nến (O→L→H→C) nên lệnh mua khi giá lên dễ bán kịp ở mắc trên. Nến thật BTC, ETH, SOL (6 năm, lưới 0,5%): H4 +190%/năm, H1 +143%, M15 +102%; 12 tháng gần nhất từ +3% thành −20%. Từ lưới 2% lệch ít hơn; nên chạy thử trên nến nhỏ (H1 trở xuống) hoặc dùng lưới rộng.","⚠ Narrow grids give overly optimistic backtests: the app assumes the in-candle price path (O→L→H→C), so a buy on a rise easily sells in time at the level above. Real candles of BTC, ETH, SOL (6 years, 0.5% grid): H4 +190%/year, H1 +143%, M15 +102%; the last 12 months go from +3% to −20%. From a 2% grid the gap is smaller; backtest on smaller candles (H1 or below) or use a wider grid.","⚠ 窄网格的回测结果过于乐观：app 假设 K 线内的价格路径（O→L→H→C），所以上涨时买入的单很容易及时在上一格卖出。BTC、ETH、SOL 真实 K 线（6 年，网格 0.5%）：H4 +190%/年，H1 +143%，M15 +102%；最近 12 个月从 +3% 变为 −20%。网格 2% 起偏差较小；请用较小的 K 线（H1 或更小）回测，或使用更宽的网格。"],
 ["Thử trong Lab","Try in Lab","在 Lab 中试运行"],
 ["Tạo sổ ở Gộp lệnh","Create book in Order Merge","在合并下单中创建账本"],
 ["“Tạo sổ” điền sẵn sản phẩm, giá gần nhất và khoảng cách lưới ở Trợ lý gộp lệnh (chỉ PP1, PP4, PP5); sau đó có thể bật nhắc ở Robot.","“Create book” prefills the asset, latest price and grid spacing in the Order Merge Assistant (PP1, PP4, PP5 only); then you can turn on alerts in Robot.","“创建账本”会在合并下单助手中预填品种、最新价格和网格间距（仅 PP1、PP4、PP5）；之后可在 Robot 中开启提醒。"],
