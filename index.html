@@ -3572,7 +3572,7 @@ function evBook(r,P,cu){const G=window.tlGop,b=bookOf(r);if(!b){r.err='Không c�
  /* Chiều xuống xét giá thấp nhất, chiều lên xét giá cao nhất; nhắc theo thứ tự thời gian (lần cuối giá ở mức đó),
     để khi nhắc bù cả hai chiều thì nhắc mới nhất đúng chiều giá đang ở */
  const C2=[];if(T.kd!=null&&Math.ceil((lo-b.a)/b.st-E)<=T.kd)C2.push([il,lo]);if(T.ku!=null&&Math.floor((hi-b.a)/b.st+E)>=T.ku)C2.push([ih,hi]);
- for(const [,y] of C2.sort((u,v)=>u[0]-v[0])){
+ for(const [iy,y] of C2.sort((u,v)=>u[0]-v[0])){
   let pl;try{pl=G.plan(b,y)}catch(e){r.err=e.message;continue}if(!pl.acts.length)continue;
   const L=pl.acts[pl.acts.length-1],sig=L.k+'|'+pl.acts.length;
   /* Kế hoạch đã nhắc (sổ chưa đổi) thì không nhắc lại khi giá lắc qua lại giữa các mắc; muốn nhắc lại thì dùng “Nhắc lại lệnh theo sổ” */
@@ -3582,24 +3582,24 @@ function evBook(r,P,cu){const G=window.tlGop,b=bookOf(r);if(!b){r.err='Không c�
   const body=`${r.sym} ${y<b.S.x?'xuống':'lên'} chạm mắc ${L.k} · giá ${pf(L.x)}\nSổ ảo: ${pl.acts.map(a=>a.t+' mắc '+a.k).join('; ')}\n`+
    (q?`Lệnh trên sàn: ${q>0?'MUA':'BÁN'} ${fmt(Math.abs(q),8)} · giá tham khảo ${pf(L.x)}\nĐặt lệnh xong, xác nhận khớp ở tab Trợ lý gộp lệnh.`:'Mua và bán trong sổ ảo bù trừ nhau, trên sàn không cần đặt lệnh. Vào tab Trợ lý gộp lệnh để xác nhận cập nhật sổ.');
   r.sig=sig;r.at=r.at0=Date.now();r.msg=title+'\n'+body;r.y=y;save();
-  notify({r,title,body,book:r.book,y,cu})}}
+  notify({r,title,body,book:r.book,y,cu,at:Q[iy].t})}}
 
 /* ===== Nhắc khi giá chạm mắc lưới (không cần sổ) ===== */
 function evGrid(r,P,cu){const st=r.a*r.step/100,hit=[];let n=0;
- const push=(j,d)=>{n++;if(hit.length<40)hit.push([j,d]);else hit[hit.length-1]=[j,d]};
- for(const {p} of P){const k=(p-r.a)/st;
+ const push=(j,d,t)=>{n++;if(hit.length<40)hit.push([j,d,t]);else hit[hit.length-1]=[j,d,t]};
+ for(const {p,t} of P){const k=(p-r.a)/st;
   if(r.u==null){r.u=Math.floor(k+E)+1;r.d=Math.ceil(k-E)-1;save();continue}
-  if(k>=r.u-E){const K=Math.floor(k+E);for(let j=Math.max(r.u,K-200);j<=K;j++)push(j,1);r.u=K+1;r.d=K-1}
-  else if(k<=r.d+E){const K=Math.ceil(k-E);for(let j=Math.min(r.d,K+200);j>=K;j--)push(j,-1);r.d=K-1;r.u=K+1}}
+  if(k>=r.u-E){const K=Math.floor(k+E);for(let j=Math.max(r.u,K-200);j<=K;j++)push(j,1,t);r.u=K+1;r.d=K-1}
+  else if(k<=r.d+E){const K=Math.ceil(k-E);for(let j=Math.min(r.d,K+200);j>=K;j--)push(j,-1,t);r.d=K-1;r.u=K+1}}
  if(!n)return;save();const L=hit[hit.length-1];
- notify({r,title:`${r.sym} ${L[1]>0?'lên':'xuống'} chạm mắc lưới ${L[0]}`,cu,
+ notify({r,title:`${r.sym} ${L[1]>0?'lên':'xuống'} chạm mắc lưới ${L[0]}`,cu,at:L[2],
   body:hit.map(([j,d])=>`${d>0?'▲ Lên':'▼ Xuống'} chạm mắc ${j} · giá ${pf(r.a+j*st)}`).join('\n')+(n>hit.length?`\n(tổng cộng ${n} lần chạm mắc)`:'')})}
 
 /* ===== Nhắc khi giá chạm một mức ===== */
-function evPx(r,P,cu){for(const {p} of P){
+function evPx(r,P,cu){for(const {p,t} of P){
  if(r.armed===false){if(r.dir>0?p<r.x*(1-0.002):p>r.x*(1+0.002))r.armed=true;continue}
  if(r.dir>0?p>=r.x:p<=r.x){r.armed=false;if(!r.rep)r.on=false;save();
-  notify({r,title:`${r.sym} ${r.dir>0?'lên tới':'xuống tới'} ${pf(r.x)}`,body:`Giá ${pf(p)} đã ${r.dir>0?'lên tới hoặc cao hơn':'xuống tới hoặc thấp hơn'} mức ${pf(r.x)}.`+(r.rep?'\nRobot sẽ nhắc lại khi giá quay lại chạm mức này.':'\nNhắc này đã tự tắt.'),cu});break}}}
+  notify({r,title:`${r.sym} ${r.dir>0?'lên tới':'xuống tới'} ${pf(r.x)}`,body:`Giá ${pf(p)} đã ${r.dir>0?'lên tới hoặc cao hơn':'xuống tới hoặc thấp hơn'} mức ${pf(r.x)}.`+(r.rep?'\nRobot sẽ nhắc lại khi giá quay lại chạm mức này.':'\nNhắc này đã tự tắt.'),cu,at:t});break}}}
 /* Khung nến dùng cho nhắc theo nến đóng */
 const TFM={'15m':15*MIN,'1h':60*MIN,'4h':240*MIN,'1d':1440*MIN},TFL={'15m':'M15','1h':'H1','4h':'H4','1d':'D1'};
 /* ===== Nhắc theo PP6 Donchian (phá kênh), giống PP6 của Lab =====
@@ -3609,7 +3609,7 @@ const TFM={'15m':15*MIN,'1h':60*MIN,'4h':240*MIN,'1d':1440*MIN},TFL={'15m':'M15'
 /* Giá thuộc nến đã có kênh thì xét ngay. Giá của nến mới hơn (nến mới vừa mở, hoặc đợt nhắc bù trải qua nhiều nến) giữ lại ở R.dq,
    tải kênh rồi xét theo đúng thứ tự, mỗi giá với kênh của nến chứa nó: không bỏ giá đầu tiên của nến mới, không bỏ lần chạm cắt lỗ/chốt lời ở nến cũ khi nhắc bù */
 function evDon(r,P,cu){const ms=TFM[r.tf],Q=R.dq[r.id]||(R.dq[r.id]=[]);
- for(const {p,t} of P){const op=Math.floor(t/ms)*ms;if(Q.length||!r.ch||op>r.ch.op)Q.push({p,op,cu});else if(op===r.ch.op)donTick(r,p,op,cu)}
+ for(const {p,t} of P){const op=Math.floor(t/ms)*ms;if(Q.length||!r.ch||op>r.ch.op)Q.push({p,op,cu,t});else if(op===r.ch.op)donTick(r,p,op,cu,t)}
  if(Q.length>5e4)Q.splice(0,Q.length-5e4);
  if(Q.length&&!R.cq.has(r.id)){R.cq.add(r.id);let ok=false;
   setTimeout(()=>donChan(r,ms).then(()=>{ok=true},e=>{r.err=e.code==400?'Mã '+r.sym+' không có trên Binance.':net()}).finally(()=>{R.cq.delete(r.id);save();if(R.view)lazyRules();
@@ -3632,9 +3632,9 @@ async function donChan(r,ms){const q=r.p;let W=R.dq[r.id]||[];if(!W.length)retur
   if(!h){r.err='Chưa đủ nến để tính kênh.';while(j<W.length&&W[j].op<=op)j++;continue}
   r.ch=h;
   /* Đang có lệnh: dời cắt lỗ theo kênh thoát lúc nến trước đóng, chỉ theo hướng có lợi */
-  const P=r.pos;if(P){const ns=P.d>0?Math.max(P.sl,h.xl):Math.min(P.sl,h.xh);
-   if(ns!==P.sl){P.sl=ns;notify({r,title:`${r.sym} ${TFL[r.tf]}: dời cắt lỗ ${P.d>0?'lên':'xuống'} ${pf(ns)}`,body:`Lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)}: cắt lỗ mới ${pf(ns)} (${P.d>0?'đáy':'đỉnh'} ${q.x} nến gần nhất).`+(R.px[r.sym]?` Giá hiện tại ${pf(R.px[r.sym])}.`:'')+'\nHãy sửa lệnh cắt lỗ trên sàn.'})}}
-  for(;j<W.length&&W[j].op<=op;j++)if(W[j].op===op)donTick(r,W[j].p,op,W[j].cu)}
+  const P=r.pos;if(P){const ns=P.d>0?Math.max(P.sl,h.xl):Math.min(P.sl,h.xh),w=W[j];
+   if(ns!==P.sl){P.sl=ns;notify({r,cu:w&&w.cu,at:op,title:`${r.sym} ${TFL[r.tf]}: dời cắt lỗ ${P.d>0?'lên':'xuống'} ${pf(ns)}`,body:`Lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)}: cắt lỗ mới ${pf(ns)} (${P.d>0?'đáy':'đỉnh'} ${q.x} nến gần nhất).`+(R.px[r.sym]?` Giá hiện tại ${pf(R.px[r.sym])}.`:'')+'\nHãy sửa lệnh cắt lỗ trên sàn.'})}}
+  for(;j<W.length&&W[j].op<=op;j++)if(W[j].op===op)donTick(r,W[j].p,op,W[j].cu,W[j].t)}
  W.splice(0,j)}
 /* Khối lượng và rủi ro của một lệnh PP6 theo vốn, rủi ro mỗi lệnh đã đặt (spot: giá trị lệnh tối đa bằng vốn) */
 function pSize(e,s0){const dist=Math.abs(e-s0);if(!(dist>0&&e>0&&C.cap>0&&C.rk>0))return null;const q=Math.min(C.cap*C.rk/100/dist,C.cap/e);return{q,v:q*e,r0:q*dist}}
@@ -3642,11 +3642,11 @@ function openRisk(){const L=[];for(const r of C.rules){const P=r.t=='don'&&r.pos
   const cur=z.q*Math.max(0,(P.e-P.sl)*P.d);L.push({r,P,...z,cur,lock:(P.sl-P.e)*P.d>=0})}
  return{L,risk:L.reduce((a,x)=>a+x.cur,0),val:L.reduce((a,x)=>a+x.v,0)}}
 const pctC=v=>fmt(v/C.cap*100,1)+'%';
-function donTick(r,p,op,cu){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos;
+function donTick(r,p,op,cu,at){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos;
  if(P){const hs=P.d>0?p<=P.sl:p>=P.sl,ht=P.tp!=null&&(P.d>0?p>=P.tp:p<=P.tp);if(!hs&&!ht)return;
   const y=hs?P.sl:P.tp,rm=(y-P.e)*P.d/Math.abs(P.e-P.s0);r.pos=null;r.blk=op;
   const j=C.jr.find(z=>z.id===P.j);if(j&&j.st=='open'){j.st='closed';j.x=y;j.tx=Date.now();j.why=hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời';j.rS=rm}save();
-  notify({r,cu,title:`${r.sym} ${TF}: THOÁT lệnh ${P.d>0?'MUA':'BÁN'} · ${hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời'}`,
+  notify({r,cu,at,title:`${r.sym} ${TF}: THOÁT lệnh ${P.d>0?'MUA':'BÁN'} · ${hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời'}`,
    body:`Giá ${pf(p)} chạm ${hs?'mức cắt lỗ':'mức chốt lời'} ${pf(y)}. Lệnh vào ${pf(P.e)} · kết quả khoảng ${fmtS(rm,2)}R (chưa tính phí).`});return}
  if(r.blk===op)return;
  const d=p>=h.hi&&r.side!='sell'?1:p<=h.lo&&r.side=='both'?-1:0;if(!d)return;
@@ -3654,7 +3654,7 @@ function donTick(r,p,op,cu){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos;
  const rk=Math.abs(e-sl),tp=q.rr>0?e+d*q.rr*rk:null;
  const O=openRisk();const j={id:'j'+Date.now(),sym:r.sym,tf:r.tf,d,e,sl0:sl,tp,t:Date.now(),q:{...q},st:'open'};C.jr.unshift(j);if(C.jr.length>300)C.jr.length=300;
  r.pos={d,e,sl,s0:sl,tp,t:Date.now(),j:j.id};save();
- notify({r,cu,title:`${r.sym} ${TF}: PP6 → ${d>0?'MUA':'BÁN'} (phá ${d>0?'đỉnh':'đáy'} kênh ${q.n} nến)`,
+ notify({r,cu,at,title:`${r.sym} ${TF}: PP6 → ${d>0?'MUA':'BÁN'} (phá ${d>0?'đỉnh':'đáy'} kênh ${q.n} nến)`,
   body:`Giá ${pf(p)} ${d>0?'vượt đỉnh':'thủng đáy'} kênh ${pf(d>0?h.hi:h.lo)}.\nCắt lỗ ${pf(sl)} (${q.atr>0?fmt(q.atr,2)+' × ATR':d>0?'đáy kênh thoát':'đỉnh kênh thoát'}, cách ${fmt(rk/e*100,2)}%)`+
    (tp!=null?` · chốt lời ${pf(tp)} (1:${fmt(q.rr,1)})`:' · không chốt lời cố định, cắt lỗ dời theo kênh '+q.x+' nến')+
    sizeTxt(e,sl,O)+
@@ -3734,15 +3734,25 @@ function again(g,i){clearTimeout(R.rt);const w=Math.min(30000,1000*2**R.retry++)
  R.rt=setTimeout(async()=>{if(g!==R.gen)return;R.busy=true;try{await catchup(R.syms.split(',').filter(Boolean),g)}finally{if(g===R.gen)R.busy=false}if(g===R.gen)open(g,i)},w)}
 
 /* ===== Báo nhắc: trên màn hình, âm thanh, thông báo hệ thống, Telegram ===== */
-function notify(o){const ts=Date.now(),title=(o.cu?'Nhắc bù · ':'')+o.title,body=(o.cu?`Giá đã chạm trong lúc robot tạm dừng (từ ${dt(o.cu)}).\n`:'')+o.body;
+function notify(o){const ts=Date.now(),title=(o.cu?'Nhắc bù · ':'')+o.title,
+  body=(o.cu?(o.at?`Lúc ${dt(o.at)}, trong lúc robot tạm dừng (từ ${dt(o.cu)}).\n`:`Giá đã chạm trong lúc robot tạm dừng (từ ${dt(o.cu)}).\n`):'')+o.body;
  const e={ts,title,body,sym:o.r.sym,book:o.book||null,y:o.y||null};C.log.unshift(e);if(C.log.length>100)C.log.length=100;save();
+ /* Nhắc bù: gom vào một đợt để khung nhắc tóm tắt (đợt kết thúc khi bấm Đã xem hoặc có nhắc trực tiếp) */
+ if(o.cu){if(!R.cs)R.cs={from:o.cu,L:[]};R.cs.from=Math.min(R.cs.from,o.cu);R.cs.L.push({e,at:o.at||ts,t0:o.title})}else R.cs=null;
  toast(e);beep();sysN(e);if(C.tg.on)tg(title+'\n'+body);renderLog();renderJ()}
 let tN=0;
 function toast(e){let d=document.getElementById('botT');tN=d?tN+1:0;if(!d){d=document.createElement('div');d.id='botT';document.body.appendChild(d)}
- const G=window.tlGop,bk=e.book&&G&&G.books()[e.book];
- d.innerHTML=`<b>🔔 ${esc(e.title)}</b><div>${esc(e.body)}</div>${tN?`<p class="cap" style="margin:6px 0 0">Còn ${tN} nhắc khác, xem ở tab Robot nhắc lệnh.</p>`:''}<div class="row">${bk?'<button id="botTo">Mở sổ &amp; tính lệnh</button>':''}<button class="s" id="botTx">Đã xem</button></div>`;
- if(bk)document.getElementById('botTo').onclick=()=>{d.remove();G.open(e.book,e.y)};
- document.getElementById('botTx').onclick=()=>d.remove()}
+ const G=window.tlGop,S=R.cs&&R.cs.L.length>1?R.cs:null,eb=S?([...S.L].reverse().find(x=>x.e.book)||{}).e:e,bk=eb&&eb.book&&G&&G.books()[eb.book];
+ d.innerHTML=(S?cuSum(S):`<b>🔔 ${esc(e.title)}</b><div>${esc(e.body)}</div>${tN?`<p class="cap" style="margin:6px 0 0">Còn ${tN} nhắc khác, xem ở tab Robot nhắc lệnh.</p>`:''}`)+
+  `<div class="row">${bk?'<button id="botTo">Mở sổ &amp; tính lệnh</button>':''}<button class="s" id="botTx">Đã xem</button></div>`;
+ if(bk)document.getElementById('botTo').onclick=()=>{d.remove();R.cs=null;G.open(eb.book,eb.y)};
+ document.getElementById('botTx').onclick=()=>{d.remove();R.cs=null}}
+/* Tóm tắt đợt nhắc bù: các nhắc theo thứ tự thời gian xảy ra, rồi trạng thái lệnh PP6 lúc này (Robot giả định đã làm theo nhắc) */
+function cuSum(S){const L=[...S.L].sort((a,b)=>a.at-b.at),M=12,D=C.rules.filter(r=>r.t=='don'&&r.on);
+ const li=L.slice(0,M).map(x=>`${dt(x.at)} · ${esc(x.t0)}`).join('\n')+(L.length>M?`\n… và ${L.length-M} nhắc khác`:'');
+ const pp=D.map(r=>{const P=r.pos;return`PP6 ${esc(r.sym)} · ${TFL[r.tf]}: `+(P?`Đang theo dõi lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)} · cắt lỗ ${pf(P.sl)}${P.tp!=null?' · chốt lời '+pf(P.tp):''}`:'không có lệnh đang mở')}).join('\n');
+ return`<b>🔔 Nhắc bù: ${L.length} nhắc trong lúc robot tạm dừng</b><div>Từ ${dt(S.from)}, theo thứ tự thời gian:\n${li}</div>`+
+  (pp?`<b style="margin-top:8px">Lệnh PP6 lúc này</b><div>${pp}</div>`:'')+`<p class="cap" style="margin:6px 0 0">Chi tiết từng nhắc ở tab Robot nhắc lệnh.</p>`}
 function unlock(){try{if(!R.ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;R.ac=new A();const s=R.ac.createBufferSource();s.buffer=R.ac.createBuffer(1,1,22050);s.connect(R.ac.destination);s.start(0)}if(R.ac.state==='suspended')R.ac.resume()}catch(e){}}
 function beep(){if(!C.snd||!R.ac)return;try{const ac=R.ac,t=ac.currentTime+.05;
  for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.28;o.type='sine';o.frequency.value=i==1?1175:880;
@@ -3974,7 +3984,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-04.2';
+const APP_VER='2026-12-04.3';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -5496,6 +5506,13 @@ const TR=[
 ["Đang kiểm tra giá…","Checking prices…","正在检查价格…"],
 ["Nhắc bù","Catch-up alert","补发提醒"],
 ["Giá đã chạm trong lúc robot tạm dừng (từ {}).","Price touched while the robot was paused (since {}).","Robot 暂停期间价格已触及（自 {}）。"],
+["Lúc {}, trong lúc robot tạm dừng (từ {}).","At {}, while the robot was paused (since {}).","发生于 {}，Robot 暂停期间（自 {} 起）。"],
+["Nhắc bù: {#} nhắc trong lúc robot tạm dừng","Catch-up: {} alerts while the robot was paused","补发提醒：Robot 暂停期间共 {} 条提醒"],
+["Từ {}, theo thứ tự thời gian:","Since {}, in time order:","自 {} 起，按时间顺序："],
+["… và {#} nhắc khác","… and {} more alerts","…… 另有 {} 条提醒"],
+["Lệnh PP6 lúc này","PP6 trades now","当前 PP6 订单"],
+["không có lệnh đang mở","no open trade","无持仓订单"],
+["Chi tiết từng nhắc ở tab Robot nhắc lệnh.","Details of each alert are in the Alert Robot tab.","每条提醒的详情见「提醒 Robot」标签页。"],
 ["Hãy nhập mã bot.","Enter the bot token.","请输入 bot token。"],
 ["Không kết nối được Telegram. Hãy kiểm tra mạng.","Couldn't connect to Telegram. Check your network.","无法连接 Telegram。请检查网络。"],
 ["Telegram báo lỗi: {}","Telegram error: {}","Telegram 报错：{}"],
