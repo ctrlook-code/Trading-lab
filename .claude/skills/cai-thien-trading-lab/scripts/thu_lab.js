@@ -11,6 +11,7 @@
 //   8. Nguồn Nến Binance: tải đúng số nến (nhiều lần tải), chạy đúng nến đã tải; mã đã ngừng giao dịch (nến cũ) thì ghi ngày ngừng;
 //      mã bước giá lớn so với giá (kiểu BTTC) thì báo bước giá (% giá), % nến không đổi giá, “không đáng tin”; mã thường không báo.
 //   9. Giá rất nhỏ (khoảng 0,0000032): giá, thang giá đủ chữ số có nghĩa, không có “-0”.
+//  10. Lưới: dòng “Mỗi lệnh ≈ … tiền mặt” dưới ô Số lượng = số lượng × giá khởi tạo (Tự nhập, Bấm tay) hay giá hiện tại (Binance chưa tải mã đó); PP5, PP6 không có.
 // Dùng: node thu_lab.js /đường/dẫn/index.html   → thoát mã 1 nếu có mục sai
 const {chromium}=require('playwright');const path=require('path');const {loadMethods,PTS}=require('./methods.js');
 const HTML=path.resolve(process.argv[2]||'index.html'),M=loadMethods(HTML);
@@ -55,6 +56,8 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   const NB={BTCUSDT:BN,OLDUSDT:BO,STEPUSDT:BSt}[q.get('symbol')];
   if(u.host.includes('binance')&&u.pathname=='/api/v3/klines'&&NB&&q.get('interval')=='4h'){const end=+q.get('endTime')||Infinity,lim=+q.get('limit')||500;
    const A=NB.filter(b=>b.ms<=end).slice(-lim).map(b=>[b.ms,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.ms+H4-1]);return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(A)})}
+  /* Giá hiện tại (nến ngày mới nhất) cho dòng “Mỗi lệnh ≈ …”: giá đóng nến cuối của mã */
+  if(u.host.includes('binance')&&u.pathname=='/api/v3/klines'&&NB&&q.get('interval')=='1d'){const b=NB[NB.length-1];return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([[b.ms,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.ms+864e5-1]])})}
   return r.abort()});
  await pg.goto('file://'+HTML);await pg.waitForTimeout(500);await pg.click('#tbLab');
  const W=ms=>pg.waitForTimeout(ms);
@@ -173,6 +176,23 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
    for(const [n,t] of [['ô Tổng',Q.tot],['dòng Giá · Tổng',Q.pl],['Tổng lãi/lỗ (Tất cả số liệu)',mt]])if(!(Math.abs(vn(t)/net-1)<2e-3))sai.push(n+': app '+t+' · đúng '+(+net.toPrecision(4)));
    const z=Q.m.filter(x=>x[1]=='0'&&/pos|neg/.test(x[2])).map(x=>x[0]);if(z.length)sai.push('số hiện 0 mà tô màu: '+z.join(', '));if(/pos|neg/.test(Q.tc)&&Q.tot=='0')sai.push('ô Tổng hiện 0 mà tô màu')}
   ok('Giá khoảng 0,0000032 (lưới 1%, 1 đơn vị mỗi lệnh: lãi/lỗ cỡ 0,0000001): giá hiện tại và thang giá đủ 4 chữ số có nghĩa, mắc không trùng, số làm tròn về 0 ghi 0, không ghi “-0”, “+0”; ô Tổng, dòng Giá · Tổng, Tổng lãi/lỗ giữ 4 chữ số có nghĩa; số hiện 0 không tô màu; số khớp code',!sai.length,sai.slice(0,4).join(' | '))}
+
+ console.log('— Giá trị mỗi lệnh của lưới');
+ {const B=nen(61,200,250,T0,H4),sai=[],qv=()=>pg.evaluate(()=>{const e=document.getElementById('p__qv');return e?(e.hidden?'':e.textContent):null}),
+   so=(t,v,w,n)=>{const m=(t||'').match(/^Mỗi lệnh ≈ (\S+) tiền mặt \((.+) (\S+)\)$/);if(!m||!(Math.abs(vn(m[1])/v-1)<1e-3)||m[2]!==w||!(Math.abs(vn(m[3])/(v/n)-1)<1e-3))sai.push('dòng mỗi lệnh: “'+t+'” · đúng ≈ '+(+v.toPrecision(5))+', '+w)},
+   qty=v=>pg.evaluate(v=>{const e=document.getElementById('p_qty');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
+  await chay('buygrid',{mode:'pct',step:1,qty:2,max:20,cap:0},B);so(await qv(),2*B[0].o,'giá khởi tạo',2);
+  await qty(0.5);so(await qv(),0.5*B[0].o,'giá khởi tạo',0.5);
+  await qty(0);if(await qv())sai.push('số lượng 0 mà vẫn hiện: '+await qv());await qty(2);
+  /* Bấm tay: theo ô Giá khởi tạo */
+  await moThietLap();await pg.click('#srcSeg [data-s=tay]');await pg.fill('#p0','300');so(await qv(),600,'giá khởi tạo',2);
+  /* Nguồn Binance, ô dữ liệu đang là dữ liệu tự nhập: theo giá hiện tại của mã đang chọn */
+  await pg.fill('#p0','');await pg.click('#srcSeg [data-s=bn]');
+  await pg.evaluate(()=>{const e=document.getElementById('b_sym');if(![...e.options].some(o=>o.value=='BTCUSDT'))e.insertAdjacentHTML('beforeend','<option value="BTCUSDT">BTCUSDT</option>');e.value='BTCUSDT';e.dispatchEvent(new Event('change'))});
+  await W(400);so(await qv(),2*BN[BN.length-1].c,'giá hiện tại BTCUSDT',2);
+  for(const k of ['sellgrid','bothgrid','buyrb']){await pg.selectOption('#method',k);await pg.click('#srcSeg [data-s=tu]');if(!await qv())sai.push(k+': không có dòng mỗi lệnh')}
+  for(const k of ['infinity','donch','crt']){await pg.selectOption('#method',k);if(await qv()!==null)sai.push(k+': có dòng mỗi lệnh')}
+  ok('Lưới: “Mỗi lệnh ≈ … tiền mặt” = số lượng × giá khởi tạo (Tự nhập, đổi số lượng, Bấm tay theo ô Giá khởi tạo), Binance chưa tải mã thì theo giá hiện tại; PP2–PP4 có, PP5–PP7 không',!sai.length,sai.join(' | '))}
 
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});
