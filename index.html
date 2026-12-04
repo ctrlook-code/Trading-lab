@@ -3551,7 +3551,7 @@ try{const raw=localStorage.getItem('tl_bot');let v=null;try{v=JSON.parse(raw||'n
 {const n=C.rules.filter(r=>r.t=='crt').length;if(n){C.rules=C.rules.filter(r=>r.t!='crt');C.log.unshift({ts:Date.now(),title:'Đã bỏ '+n+' nhắc nến quét CRT',body:'Robot không còn nhắc theo CRT vì phương pháp này chưa có lợi thế sau phí trong các lần chạy thử. CRT vẫn có trong Lab để nghiên cứu.',sym:'–'});try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}}}
 let svT=0;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('tl_bot',JSON.stringify(C))}catch(e){}},300)};
 /* Trạng thái lúc chạy (không lưu) */
-const R={ws:null,gen:0,rt:0,retry:0,syms:'',px:{},pt:{},kl:{},last:0,ok:false,msg:'',wl:null,ac:null,view:false,T:new Map(),tq:Promise.resolve(),tgErr:'',rr:0,del:null,cq:new Set()};
+const R={ws:null,gen:0,rt:0,retry:0,syms:'',px:{},pt:{},kl:{},last:0,ok:false,msg:'',wl:null,ac:null,view:false,T:new Map(),tq:Promise.resolve(),tgErr:'',rr:0,del:null,cq:new Set(),dq:{}};
 const syms=()=>[...new Set(C.rules.filter(r=>r.on).map(r=>r.sym))].sort();
 const getJ=bnGet;
 
@@ -3603,23 +3603,36 @@ const TFM={'15m':15*MIN,'1h':60*MIN,'4h':240*MIN,'1d':1440*MIN},TFL={'15m':'M15'
    Mỗi khi một nến của khung đã chọn đóng: lấy nến đã đóng từ Binance, tính kênh vào (đỉnh/đáy N nến), kênh thoát (X nến) và ATR 20 (Wilder);
    đang có lệnh thì dời cắt lỗ theo kênh thoát (chỉ theo hướng có lợi). Giữa các lần đóng nến, xét giá trực tiếp: chạm đỉnh kênh → nhắc mua
    (chạm đáy → bán nếu chọn cả hai chiều); đang có lệnh mà chạm cắt lỗ hoặc chốt lời → nhắc thoát. Robot giả định bạn làm theo nhắc. */
-function evDon(r,P,cu){const ms=TFM[r.tf],op=Math.floor(P[P.length-1].t/ms)*ms;
- if((!r.ch||r.ch.op<op)&&!R.cq.has(r.id)){R.cq.add(r.id);
-  setTimeout(()=>donChan(r,op,ms).catch(e=>{r.err=e.code==400?'Mã '+r.sym+' không có trên Binance.':net()}).finally(()=>{R.cq.delete(r.id);save();if(R.view)lazyRules()}),r.ch?2500:0)}
- if(!r.ch||r.ch.op!==op)return;
- for(const {p,t} of P)if(t>=op)donTick(r,p,op,cu)}
-async function donChan(r,op,ms){const q=r.p,need=Math.max(q.n,q.x,20)+40;
- const k=await getJ(`/api/v3/klines?symbol=${r.sym}&interval=${r.tf}&endTime=${op-1}&limit=${Math.min(1000,need)}`);
- if(!r.on||!C.rules.includes(r))return;r.err='';
- const B=k.map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).filter(b=>b.t+ms<=op),c=B.length;
- if(c<q.n||c<q.x){r.err='Chưa đủ nến để tính kênh.';return}
+/* Giá thuộc nến đã có kênh thì xét ngay. Giá của nến mới hơn (nến mới vừa mở, hoặc đợt nhắc bù trải qua nhiều nến) giữ lại ở R.dq,
+   tải kênh rồi xét theo đúng thứ tự, mỗi giá với kênh của nến chứa nó: không bỏ giá đầu tiên của nến mới, không bỏ lần chạm cắt lỗ/chốt lời ở nến cũ khi nhắc bù */
+function evDon(r,P,cu){const ms=TFM[r.tf],Q=R.dq[r.id]||(R.dq[r.id]=[]);
+ for(const {p,t} of P){const op=Math.floor(t/ms)*ms;if(Q.length||!r.ch||op>r.ch.op)Q.push({p,op,cu});else if(op===r.ch.op)donTick(r,p,op,cu)}
+ if(Q.length>5000)Q.splice(0,Q.length-5000);
+ if(Q.length&&!R.cq.has(r.id)){R.cq.add(r.id);let ok=false;
+  setTimeout(()=>donChan(r,ms).then(()=>{ok=true},e=>{r.err=e.code==400?'Mã '+r.sym+' không có trên Binance.':net()}).finally(()=>{R.cq.delete(r.id);save();if(R.view)lazyRules();
+   /* Giá mới đến trong lúc tải (nến còn mới hơn) thì xét tiếp */
+   if(ok&&r.on&&(R.dq[r.id]||[]).length)evDon(r,[],null)}),r.ch?2500:0)}}
+/* Kênh của nến mở lúc op: đỉnh/đáy N nến, kênh thoát X nến và ATR 20 (Wilder) tính trên các nến đã đóng trước op */
+function donAt(A,op,ms,q){const B=A.filter(b=>b.t+ms<=op),c=B.length;if(c<q.n||c<q.x)return null;
  let hi=-Infinity,lo=Infinity,xh=-Infinity,xl=Infinity;for(let i=1;i<=q.n;i++){hi=Math.max(hi,B[c-i].h);lo=Math.min(lo,B[c-i].l)}
  for(let i=1;i<=q.x;i++){xh=Math.max(xh,B[c-i].h);xl=Math.min(xl,B[c-i].l)}
  let v=null,sm=0;B.forEach((b,i)=>{const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l;if(v==null){sm+=tr;if(i==19)v=sm/20}else v=(v*19+tr)/20});
- r.ch={op,hi,lo,xh,xl,atr:v};
- /* Đang có lệnh: dời cắt lỗ theo kênh thoát, chỉ theo hướng có lợi */
- const P=r.pos;if(P){const ns=P.d>0?Math.max(P.sl,xl):Math.min(P.sl,xh);
-  if(ns!==P.sl){P.sl=ns;notify({r,title:`${r.sym} ${TFL[r.tf]}: dời cắt lỗ ${P.d>0?'lên':'xuống'} ${pf(ns)}`,body:`Lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)}: cắt lỗ mới ${pf(ns)} (${P.d>0?'đáy':'đỉnh'} ${q.x} nến gần nhất).`+(R.px[r.sym]?` Giá hiện tại ${pf(R.px[r.sym])}.`:'')+'\nHãy sửa lệnh cắt lỗ trên sàn.'})}}}
+ return{op,hi,lo,xh,xl,atr:v}}
+async function donChan(r,ms){const q=r.p;let W=R.dq[r.id]||[];if(!W.length)return;
+ /* Lần đầu (chưa có kênh): chỉ xét giá của nến mới nhất, không nhắc chuyện của các nến trước khi có nhắc */
+ if(!r.ch){const L=W[W.length-1].op;W.splice(0,W.findIndex(z=>z.op===L))}
+ const o0=W[0].op,o1=W[W.length-1].op,need=Math.max(q.n,q.x,20)+40+Math.round((o1-o0)/ms);
+ const k=await getJ(`/api/v3/klines?symbol=${r.sym}&interval=${r.tf}&endTime=${o1-1}&limit=${Math.min(1000,need)}`);
+ if(!r.on||!C.rules.includes(r)){W.length=0;return}r.err='';
+ const A=k.map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}));let j=0;
+ for(let op=o0;op<=o1;op+=ms){const h=donAt(A,op,ms,q);
+  if(!h){r.err='Chưa đủ nến để tính kênh.';while(j<W.length&&W[j].op<=op)j++;continue}
+  r.ch=h;
+  /* Đang có lệnh: dời cắt lỗ theo kênh thoát lúc nến trước đóng, chỉ theo hướng có lợi */
+  const P=r.pos;if(P){const ns=P.d>0?Math.max(P.sl,h.xl):Math.min(P.sl,h.xh);
+   if(ns!==P.sl){P.sl=ns;notify({r,title:`${r.sym} ${TFL[r.tf]}: dời cắt lỗ ${P.d>0?'lên':'xuống'} ${pf(ns)}`,body:`Lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)}: cắt lỗ mới ${pf(ns)} (${P.d>0?'đáy':'đỉnh'} ${q.x} nến gần nhất).`+(R.px[r.sym]?` Giá hiện tại ${pf(R.px[r.sym])}.`:'')+'\nHãy sửa lệnh cắt lỗ trên sàn.'})}}
+  for(;j<W.length&&W[j].op<=op;j++)if(W[j].op===op)donTick(r,W[j].p,op,W[j].cu)}
+ W.splice(0,j)}
 /* Khối lượng và rủi ro của một lệnh PP6 theo vốn, rủi ro mỗi lệnh đã đặt (spot: giá trị lệnh tối đa bằng vốn) */
 function pSize(e,s0){const dist=Math.abs(e-s0);if(!(dist>0&&e>0&&C.cap>0&&C.rk>0))return null;const q=Math.min(C.cap*C.rk/100/dist,C.cap/e);return{q,v:q*e,r0:q*dist}}
 function openRisk(){const L=[];for(const r of C.rules){const P=r.t=='don'&&r.pos;if(!P)continue;const z=pSize(P.e,P.s0);if(!z)continue;
@@ -3953,7 +3966,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-03.31';
+const APP_VER='2026-12-04.1';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;

@@ -26,9 +26,9 @@ async function binance(r){const u=new URL(r.request().url()),q=u.searchParams,s=
  if(s&&!(s in PX))return r.fulfill({status:400,contentType:'application/json',body:'{"code":-1121,"msg":"Invalid symbol."}'});
  if(u.pathname=='/api/v3/ticker/price')return J({symbol:s,price:String(PX[s])});
  if(u.pathname=='/api/v3/klines'){const ms=INT[q.get('interval')]||144e5;
-  /* Nến 1 phút: không có startTime → 1 nến trước; có → từ startTime tới phút hiện tại (theo đồng hồ của trang), SPIKE[mã] = {t,h,l} chèn nến đột biến */
-  if(ms==6e4){const now=Math.floor(NOW()/6e4)*6e4,st=+q.get('startTime'),p=String(PX[s]),B=[],z=SPIKE[s];
-   for(let t=st?Math.ceil(st/6e4)*6e4:now-6e4;t<=now&&B.length<1000;t+=6e4){const x=z&&z.t==t;B.push([t,p,String(x&&z.h||PX[s]),String(x&&z.l||PX[s]),p,'1',t+6e4-1])}return J(B)}
+  /* Nến 1 phút: không có startTime → 1 nến trước; có → từ startTime tới phút hiện tại (theo đồng hồ của trang), SPIKE[mã] = {t,h,l} (hoặc mảng) chèn nến đột biến */
+  if(ms==6e4){const now=Math.floor(NOW()/6e4)*6e4,st=+q.get('startTime'),p=String(PX[s]),B=[],Z=[].concat(SPIKE[s]||[]);
+   for(let t=st?Math.ceil(st/6e4)*6e4:now-6e4;t<=now&&B.length<1000;t+=6e4){const x=Z.find(z=>z.t==t);B.push([t,p,String(x&&x.h||PX[s]),String(x&&x.l||PX[s]),p,'1',t+6e4-1])}return J(B)}
   /* Nến đã đóng đi ngang: đỉnh 105, đáy 95, mở = đóng = 100 → kênh 95–105, ATR 20 = 10 */
   /* Theo đồng hồ của trang (đã tua) như nến 1 phút, không thì nến mới nhất trông như mã đã ngừng giao dịch */
   const op=(+q.get('endTime')||NOW()-(OLD[s]||0))+1,n=Math.min(+q.get('limit')||500,1000),B=[];
@@ -231,6 +231,30 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  ok('Kết nối lại sau 3–4 phút: nhắc bù giá đã xuống 1.940 lúc mất kết nối',G2.some(x=>/ETHUSDT xuống tới 1\.950/.test(x)),G2.join(' | ')||'không có nhắc nào');
  ok('Nhắc trong lúc mất kết nối ghi rõ “Nhắc bù”',G2.some(x=>/^Nhắc bù · ETHUSDT xuống tới 1\.950/.test(x)),G2.join(' | '));
  T0=Math.floor(pgNow/6e4)*6e4;
+  /* PP6 qua ranh giới nến H4 (kênh giả lập 95–105, ATR 10). Giống tình huống “chốt lời xong vào lại ngay rồi cắt lỗ” của nến thật:
+    (a) theo dõi liên tục: giá đầu tiên của nến mới đã vượt đỉnh kênh thì phải nhắc MUA (kênh của nến mới tải xong mới xét, không bỏ giá đó);
+    (b) nhắc bù khi mở lại app, ẩn qua hai ranh giới nến H4: nến k+1 mở thì dời cắt lỗ theo kênh thoát (91 → 95), cuối nến k+1 chạm chốt lời,
+        nến k+2 vượt đỉnh kênh rồi thủng cắt lỗ trong cùng một nến 1 phút → dời cắt lỗ và 3 nhắc bù, đúng thứ tự (kênh tính riêng từng nến) */
+ {const H4=144e5,R0=D.atr*10,sang=async(ph=1)=>{await tua(Math.floor(pgNow/H4)*H4+H4+ph*6e4-pgNow);T0=Math.floor(pgNow/6e4)*6e4},
+   dayN=async(s,p)=>{const r=await day(s,p);await tua(3000);await luu();return r},
+   mua=e=>`SOLUSDT H4: PP6 → MUA`,tp1=106+D.rr*R0,ra=w=>`SOLUSDT H4: THOÁT lệnh MUA · ${w}`,co=(G,x)=>G.some(g=>g.split("\n")[0].includes(x));
+  await sang();n=await nLog();await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);let G=await moi(n);const vao=co(G,mua());
+  /* Lúc ẩn, giá nến 1 phút giả lập đi ngang ở 100 (giữa kênh), chỉ hai nến đột biến */
+  n=await nLog();PX.SOLUSDT=100;await an(true);const Bd=Math.floor(pgNow/H4)*H4+H4;
+  SPIKE.SOLUSDT=[{t:Bd+H4-5*6e4,h:tp1+1},{t:Bd+H4+2*6e4,h:153}];await tua(Bd+H4+10*6e4-pgNow);
+  await an(false);await wsMo();await tua(3000);await luu();await tua(3000);await luu();G=await moi(n);
+  const K=G.map(g=>g.split('\n')[0]).filter(g=>/SOLUSDT H4/.test(g)).reverse(),mong=['SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('chốt lời'),'Nhắc bù · '+mua(),'Nhắc bù · '+ra('cắt lỗ')];
+  ok('PP6 nhắc bù qua hai ranh giới nến H4: dời cắt lỗ lúc nến k+1 mở → chốt lời cuối nến k+1 → nến k+2 vượt đỉnh kênh vào MUA → thủng cắt lỗ trong cùng nến 1 phút: đủ nhắc, đúng thứ tự',
+   vao&&K.length==4&&K.every((g,i)=>g.startsWith(mong[i])),(vao?'':'không vào lệnh trước khi ẩn · ')+(K.join(' / ')||'không có nhắc PP6 nào'));
+  SPIKE.SOLUSDT=null;await dayN('SOLUSDT',100);
+  await sang();n=await nLog();await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);G=await moi(n);
+  n=await nLog();await dayN('SOLUSDT',tp1+1);const Ga=await moi(n);
+  n=await nLog();await dayN('SOLUSDT',tp1+1);const Gb=await moi(n);
+  await sang();n=await nLog();await dayN('SOLUSDT',tp1+1);const Gc=await moi(n);
+  n=await nLog();await dayN('SOLUSDT',tp1+1-R0-1);const Gd=await moi(n);
+  ok('PP6 theo dõi liên tục: mua 106 → chốt lời → cùng nến không vào lại → giá đầu tiên của nến mới trên đỉnh kênh: nhắc MUA ngay → thủng cắt lỗ: nhắc THOÁT',
+   co(G,mua())&&co(Ga,ra('chốt lời'))&&!Gb.length&&co(Gc,mua())&&co(Gd,ra('cắt lỗ')),[G,Ga,Gb,Gc,Gd].map(x=>x.map(y=>y.split('\n')[0]).join(' / ')||'–').join(' | '));
+  SPIKE.SOLUSDT=null;await dayN('SOLUSDT',100);T0=Math.floor(pgNow/6e4)*6e4}
  /* Telegram báo lỗi rồi hết lỗi */
  TGFAIL=true;await pg.evaluate(()=>document.getElementById('r_test').click());await W(400);
  ok('Telegram lỗi: dòng trạng thái báo lỗi của Telegram',/Telegram: Telegram báo lỗi: Unauthorized/.test(await txt('#r_statT')),await txt('#r_statT'));
