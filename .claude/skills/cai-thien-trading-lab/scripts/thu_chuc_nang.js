@@ -378,6 +378,20 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  ok('Dữ liệu cũ: nhắc CRT đã bỏ được xóa và ghi vào nhật ký, nhắc mức giá giữ nguyên',cu.b.rules.length==1&&cu.b.rules[0].t=='px'&&/Đã bỏ 1 nhắc nến quét CRT/.test(cu.b.log[0]&&cu.b.log[0].title),JSON.stringify(cu.b.rules));
  ok(`Dữ liệu cũ: kịch bản PP9 Donchian đổi thành ${cu.dn}, Direction Grid hiện “Đã bỏ”`,cu.k.includes(cu.dn+' · vào 20')&&/Đã bỏ: Direction Grid/.test(cu.k),cu.k.replace(/\s+/g,' ').slice(0,200));
  ok('Dữ liệu cũ: không lỗi JS',!E1.length,E1.join(' | '));
+ /* Nhắc PP6 còn dùng bộ “Đề xuất chung H4” cũ 30/15/1,5/1:3 (trước bản sửa vào lại sau chốt lời, 12/2026): đánh dấu; chưa có lệnh thì có nút “Dùng bộ mới”,
+    đang theo dõi lệnh thì chỉ ghi “Đổi được khi … đã đóng”; bấm nút thì nhắc dùng bộ đề xuất mới, hết dấu; nhắc dùng bộ khác không bị đánh dấu */
+ {const OLDP={n:30,x:15,atr:1.5,rr:3},rl=(id,p,pos)=>({id,t:'don',sym:'SOLUSDT',tf:'4h',side:'buy',p:{...p},on:true,pos:pos||null,since:0});
+  const [dr,E3]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[rl('d1',OLDP),rl('d2',OLDP,{d:1,e:100,sl:90,s0:90,tp:130,t:0,j:'x'}),rl('d3',{n:20,x:10,atr:2,rr:0})],log:[]})},async P=>{
+   const the=()=>P.$$eval('#r_rules .rule',D=>D.map(d=>({t:d.innerText,nr:!!d.querySelector('[data-a=nr]')})));
+   const a=await the();await P.click('#r_rules [data-a=nr]');await P.waitForTimeout(600);/* Robot lưu trễ 300 ms */
+   const ref=await P.evaluate(()=>METHODS.donch.opt.ref);
+   return{a,b:await the(),ref,p:JSON.parse(await P.evaluate(()=>localStorage.getItem('tl_bot'))).rules.map(r=>r.p)}});
+  const cu=/Bộ đề xuất cũ 30\/15\/1,5\/1:3/,{a,b,ref,p}=dr,ten=`Kênh vào ${ref.n} · ra ${ref.x} nến · cắt lỗ ${String(ref.atr).replace('.',',')} × ATR · chốt 1:${ref.rr}`;
+  ok('Robot: nhắc PP6 dùng bộ đề xuất cũ được đánh dấu, có nút “Dùng bộ mới”; đang theo dõi lệnh thì chỉ ghi “Đổi được khi lệnh đang theo dõi đã đóng”; bộ khác không bị đánh dấu',
+   a.length==3&&cu.test(a[0].t)&&a[0].nr&&!/Đổi được khi/.test(a[0].t)&&cu.test(a[1].t)&&!a[1].nr&&/Đổi được khi lệnh đang theo dõi đã đóng/.test(a[1].t)&&!cu.test(a[2].t)&&!a[2].nr,JSON.stringify(a));
+  ok(`Robot: bấm “Dùng bộ mới” thì nhắc dùng bộ đề xuất mới (${ten}), lưu lại, hết dấu; nhắc đang có lệnh giữ bộ cũ`,
+   JSON.stringify(p[0])==JSON.stringify(ref)&&JSON.stringify(p[1])==JSON.stringify(OLDP)&&b[0].t.includes(ten)&&!cu.test(b[0].t)&&!b[0].nr&&cu.test(b[1].t),JSON.stringify({p,b}));
+  ok('Nhắc PP6 bộ cũ: không lỗi JS',!E3.length,E3.join(' | '))}
  const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
  const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
   st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});

@@ -4061,9 +4061,13 @@ function ruleHTML(r){const x=R.px[r.sym],G=window.tlGop,cur=x?`Giá hiện tại
  else if(r.t=='don'){const ms=TFM[r.tf],T=TFL[r.tf],h=r.ch,q=r.p,P=r.pos;t=`PP6 ${esc(r.sym)} · ${T}`;
   d=`Kênh vào ${q.n} · ra ${q.x} nến · cắt lỗ ${q.atr>0?fmt(q.atr,2)+' × ATR':'đáy kênh thoát'} · ${q.rr>0?'chốt 1:'+fmt(q.rr,1):'gồng theo kênh'} · ${r.side=='both'?'mua và bán':'chỉ mua'}<br>${cur} · nến ${T} đang chạy đóng lúc ${dt((Math.floor(Date.now()/ms)+1)*ms)}`+
    (h?`<br>Đỉnh kênh ${pf(h.hi)}${x?' ('+pc(h.hi,x)+')':''}${r.side=='both'?` · đáy kênh ${pf(h.lo)}${x?' ('+pc(h.lo,x)+')':''}`:''}`:'<br>Đang chờ tính kênh…')+
-   (P?`<br><span class="wn">Đang theo dõi lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)} · cắt lỗ ${pf(P.sl)}${x?' ('+pc(P.sl,x)+')':''}${P.tp!=null?' · chốt lời '+pf(P.tp):''}${x?` · tạm tính ${fmtS((x-P.e)*P.d/Math.abs(P.e-P.s0),2)}R`:''}</span>`:'<br>Chưa có lệnh: giá chạm đỉnh kênh sẽ nhắc mua.')}
+   (P?`<br><span class="wn">Đang theo dõi lệnh ${P.d>0?'MUA':'BÁN'} vào ${pf(P.e)} · cắt lỗ ${pf(P.sl)}${x?' ('+pc(P.sl,x)+')':''}${P.tp!=null?' · chốt lời '+pf(P.tp):''}${x?` · tạm tính ${fmtS((x-P.e)*P.d/Math.abs(P.e-P.s0),2)}R`:''}</span>`:'<br>Chưa có lệnh: giá chạm đỉnh kênh sẽ nhắc mua.')+
+   (donOld(q)?`<br><span class="wn">Bộ đề xuất cũ ${donSet(DON_OLD)}: lãi chạy thử trước đây bị thổi phồng (vào lại ở đỉnh kênh sau chốt lời). Bộ “Đề xuất chung H4” mới: ${donSet(METHODS.donch.opt.ref)}.${P?' Đổi được khi lệnh đang theo dõi đã đóng.':''}</span>${P?'':` <button type="button" class="lnk" data-a="nr" data-i="${r.id}">Dùng bộ mới</button>`}`:'')}
  return`<div class="rule${r.on?'':' off'}"><b>${t}<small class="cap" style="font-weight:400"> · ${TYN[r.t]}${r.on?'':' · đang tắt'}</small></b><p class="cap">${d}</p>${r.err?`<p class="err" style="margin:4px 0 0">${esc(r.err)}</p>`:''}
  <div class="row"><button class="s" data-a="tg" data-i="${r.id}">${r.on?'Tạm tắt':'Bật lại'}</button>${r.t=='book'&&bookOf(r)?`<button class="s" data-a="op" data-i="${r.id}">Mở sổ</button>`:''}${r.t=='don'&&r.pos?`<button class="s" data-a="np" data-i="${r.id}">Bỏ lệnh đang theo dõi</button>`:''}<button class="x" data-a="del" data-i="${r.id}">${R.del===r.id?'Bấm lần nữa để xóa':'Xóa'}</button></div></div>`}
+/* Bộ “Đề xuất chung H4” trước 12/2026 (chọn khi PP6 còn vào lại ở đỉnh/đáy kênh sau chốt lời, lãi bị thổi phồng): nhắc nào còn dùng thì đánh dấu, cho đổi sang bộ mới */
+const DON_OLD={n:30,x:15,atr:1.5,rr:3},donOld=q=>{const n=METHODS.donch.opt.ref;return['n','x','atr','rr'].every(k=>q[k]===DON_OLD[k])&&!['n','x','atr','rr'].every(k=>n[k]===DON_OLD[k])};
+const donSet=q=>q.n+'/'+q.x+'/'+fmt(q.atr,2)+'/'+(q.rr>0?'1:'+fmt(q.rr,1):'gồng');
 function renderRk(){const box=$b('rkC'),has=C.rules.some(r=>r.t=='don');box.hidden=!has;if(!has)return;
  for(const k of ['cap','rk','rmax'])if(document.activeElement!==$b(k))$b(k).value=C[k];
  const O=openRisk(),ok=C.cap>0&&C.rk>0,over=ok&&C.rmax>0&&O.risk>C.cap*C.rmax/100+1e-9,full=ok&&O.val>C.cap*1.000001;
@@ -4155,6 +4159,7 @@ $b('rules').onclick=e=>{const el=e.target.closest('button[data-a]');if(!el)retur
  if(a=='del'){if(R.del!==r.id){R.del=r.id;renderRules();return}C.rules=C.rules.filter(x=>x!==r);R.T.delete(r.id);R.del=null}
  else if(a=='tg'){r.on=!r.on;if(r.on){r.since=Date.now();r.armed=true;r.u=r.d=null;r.ck=null;r.ch=null}}
  else if(a=='op'){window.tlGop.open(r.book,R.px[r.sym]);return}
+ else if(a=='nr'){if(r.pos||!donOld(r.p))return;Object.assign(r.p,METHODS.donch.opt.ref);r.ch=null;r.err=''}
  else if(a=='np'){const j=r.pos&&C.jr.find(z=>z.id===r.pos.j);if(j&&j.st=='open')j.st='skip';r.pos=null;if(r.ch){r.eo=r.ch.op;r.ed=[1,-1]}}
  R.del=null;save();if(C.on&&syms().join(',')!==R.syms)connect();renderAll()};
 $b('log').onclick=e=>{const el=e.target.closest('button[data-lo]');if(!el)return;const x=C.log[+el.dataset.lo];if(x&&x.book)window.tlGop.open(x.book,x.y)};
@@ -5775,6 +5780,10 @@ const TR=[
 ["không chốt lời cố định, cắt lỗ dời theo kênh {} nến","no fixed take profit, stop trails the {}-candle channel","无固定止盈，止损随 {} 根 K 线通道移动"],
 ["Robot sẽ nhắc dời cắt lỗ và nhắc thoát. Không vào lệnh thì bấm “Bỏ lệnh đang theo dõi”.","Robot will alert you to move the stop and to exit. If you don't take the trade, tap “Drop tracked trade”.","Robot 会提醒移动止损和离场。若未入场，请点击“放弃跟踪的交易”。"],
 ["Bỏ lệnh đang theo dõi","Drop tracked trade","放弃跟踪的交易"],
+["Dùng bộ mới","Use new set","使用新参数组"],
+["Bộ đề xuất cũ 30/15/1,5/1:3: lãi chạy thử trước đây bị thổi phồng (vào lại ở đỉnh kênh sau chốt lời).","Old suggested set 30/15/1.5/1:3: its backtest profit used to be inflated (re-entry at the channel top after take profit).","旧建议参数组 30/15/1.5/1:3：以前的回测盈利被高估（止盈后在通道上沿再次入场）。"],
+["Bộ “Đề xuất chung H4” mới: 30/10/3/1:5.","New “General H4 suggestion” set: 30/10/3/1:5.","新的“通用 H4 建议”参数组：30/10/3/1:5。"],
+["Đổi được khi lệnh đang theo dõi đã đóng.","You can switch once the tracked trade has closed.","跟踪中的交易平仓后即可更换。"],
 ["Robot tính lệnh từ giá vào {} (lệnh chờ ở đỉnh kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Robot tracks the trade from entry {} (a stop order at the channel top, as in the backtest); your real fill goes in the PP6 trade journal.","Robot 按入场价 {} 跟踪订单（在通道顶部挂单，与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
 ["Robot tính lệnh từ giá vào {} (lệnh chờ ở đáy kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Robot tracks the trade from entry {} (a stop order at the channel bottom, as in the backtest); your real fill goes in the PP6 trade journal.","Robot 按入场价 {} 跟踪订单（在通道底部挂单，与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
 ["Vừa chốt lời mà giá vẫn trên đỉnh kênh: vào lại ngay, Robot tính lệnh từ giá chốt lời {} (như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Take profit just hit while price is still above the channel top: re-enter right away; Robot tracks the trade from the take-profit price {} (as in the backtest); your real fill goes in the PP6 trade journal.","刚止盈而价格仍高于通道上沿：立即再次入场，Robot 按止盈价 {} 跟踪订单（与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
