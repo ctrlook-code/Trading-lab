@@ -1893,8 +1893,8 @@ function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)
  const pd=(h2-l2)*.05;lo=l2-pd;hi=h2+pd;const y=v=>T+(Bt-T)*(1-(v-lo)/(hi-lo));
  CV.yr=[lo,hi,T,Bt];
  g.save();g.beginPath();g.rect(L,0,R-L,Bt+2);g.clip();
- /* Nền vàng: kết quả phụ thuộc thứ tự giá trong nến; viền: nến đang chọn */
- g.fillStyle=C('--wn');g.globalAlpha=.16;for(let c=e0;c<e1;c++)if(AM.A[c])g.fillRect(x(c)-cw/2,T,cw,Bt-T);g.globalAlpha=1;
+ /* Nền vàng: kết quả có thể phụ thuộc thứ tự giá trong nến (vàng đậm: đổi lệnh khi đi theo nến nhỏ); viền: nến đang chọn */
+ const FY=fineY();g.fillStyle=C('--wn');for(let c=e0;c<e1;c++)if(AM.A[c]){g.globalAlpha=FY&&FY.has(c)?.42:.16;g.fillRect(x(c)-cw/2,T,cw,Bt-T)}g.globalAlpha=1;
  if(CV.sel>=e0&&CV.sel<e1){g.strokeStyle=C('--mu');g.lineWidth=1;g.strokeRect(x(CV.sel)-cw/2+.5,T+.5,cw-1,Bt-T-1)}
  /* Mắc lưới (nét đứt; mức giá khởi tạo màu xanh lá) */
  if(!S.noLad&&S.st>0){const k0=Math.ceil((lo-S.a)/S.st),k1=Math.floor((hi-S.a)/S.st);if(k1-k0<=60){g.setLineDash([2,3]);g.lineWidth=1;
@@ -1927,7 +1927,8 @@ function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)
   for(const m of AM.E[c]||[])P.push((m.o?'Mua ':'Bán ')+f6(m.x));
   const m=S.cpos[c];if(m&&!D.pt)for(const q of m.values()){P.push('Cắt lỗ '+f6(q.sl));if(q.tp!=null)P.push('Chốt lời '+f6(q.tp))}
   const lv=S.lines&&!D.pt?S.lines(c):[];if(LK)lv.forEach((v,j)=>{if(v!=null)P.push(LK[Math.min(LK.length-1,lv.length>1?j+1:1)]+' '+f6(v))});
-  if(AM.A[c])P.push('Thứ tự giá trong nến là giả định');t=P.join(' · ')}
+  if(AM.A[c]){P.push('Thứ tự giá trong nến là giả định');const r=FN&&FN.S===S&&FN.k===S.cb+'|'+S.pr.length?FN.r:null;
+   if(r&&FY.has(c))P.push('Theo nến '+LTN[r.f]+': lệnh khác giả định');else if(r&&r.yc&&r.yc.has(c))P.push('Theo nến '+LTN[r.f]+': lệnh như giả định')}t=P.join(' · ')}
  else{t=(D.pt?'Bước ':'Nến ')+(e0+1)+'–'+e1+' / '+N;if(D.B[e0].ms!=null)t+=' · '+cvD(D.B[e0].ms)+' – '+cvD(D.B[e1-1].ms)}
  $('c1Inf').textContent=t;$('c1New').hidden=CV.fol;
  /* Nút nhảy giữa các nến tô vàng: chỉ hiện khi có nến vàng trước / sau nến đang chọn (chưa chọn: tính từ khoảng đang xem) */
@@ -1939,7 +1940,8 @@ function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)
  /* Nến nhỏ hơn: nút tải và tính (chỉ nguồn Nến Binance, không khi đang chạy); có kết quả cho đúng mô phỏng này thì ghi kết quả */
  if(!D.pt&&!timer&&fineOk()){const f=LFIN[window.tlLabBn.tf],ok=FN&&FN.S===S&&FN.k===S.cb+'|'+S.pr.length;$('c1FineW').hidden=false;
   $('c1Fine').textContent='Tính theo đường đi từ nến '+LTN[f];$('c1Fine').hidden=ok;
-  if(ok){const r=FN.r;$('c1FineR').textContent=cmpTx('Theo đường đi trong nến lấy từ '+fmt(r.nf,0)+' nến '+LTN[r.f]+': ',r)+(r.miss?' '+r.miss+' nến thiếu nến nhỏ, dùng đường đi giả định.':'')+' Trong mỗi nến '+LTN[r.f]+' vẫn dùng đường đi giả định.'}
+  if(ok){const r=FN.r,y=r.yd;$('c1FineR').textContent=cmpTx('Theo đường đi trong nến lấy từ '+fmt(r.nf,0)+' nến '+LTN[r.f]+': ',r)+(r.miss?' '+r.miss+' nến thiếu nến nhỏ, dùng đường đi giả định.':'')+' Trong mỗi nến '+LTN[r.f]+' vẫn dùng đường đi giả định.'+
+   (y.n?' '+y.d.length+' / '+y.n+' nến vàng đổi lệnh khi riêng nến đó đi theo nến '+LTN[r.f]+(y.d.length?' (nền vàng đậm).':'.'):'')}
   else if(!FNB)$('c1FineR').textContent=FNX&&FNX.S===S?FNX.t:''}
  const na=AL.length;if(na){$('c1Amb').hidden=false;$('c1Amb').textContent=na+' / '+N+' nến ('+fmt(na/N*100,1)+'%) nền vàng: lệnh ở các nến này có thể khác nếu giá trong nến đi theo thứ tự ngược lại.'}}
 /* Chạy lại cùng thông số, cùng nến với thứ tự giá ngược lại trong mọi nến (nến tăng O→H→L→C, nến giảm O→L→H→C), dừng khi tài khoản về 0 như Lab.
@@ -1964,12 +1966,24 @@ async function fineRun(){if(!fineOk()||!S||!(S.cb>0)||FNB)return;const I=window.
  FNB=true;$('c1Fine').disabled=true;const R=$('c1FineR');R.textContent='Đang tải nến '+LTN[f]+'…';
  let F;try{F=await window.tlFine(I.sym,f,bars[0].ms,bars[n-1].ms+ms-1,c=>{R.textContent='Đang tải nến '+LTN[f]+'… '+fmt(c,0)+' nến'})}
  catch(e){FNB=false;$('c1Fine').disabled=false;FNX={S:S0,t:'Không tải được nến '+LTN[f]+'. Chi tiết: '+e.message};charts();return}
- FNB=false;$('c1Fine').disabled=false;if(S!==S0){charts();return}
+ const done=()=>{FNB=false;$('c1Fine').disabled=false};if(S!==S0){done();charts();return}
  /* Gom nến nhỏ theo nến lớn (giờ mở nến lớn); nến lớn thiếu nến nhỏ thì dùng đường đi giả định thường */
  const G=new Map();for(const x of F){const t=Math.floor(x.t/ms)*ms;let a=G.get(t);if(!a)G.set(t,a=[]);a.push(x)}let miss=0;
  /* Nến lớn mới nhất có thể đang chạy: đủ nến nhỏ tới hiện tại là đủ */
- const last=bars[bars.length-1].ms,pth=b=>{const a=G.get(b.ms);if(!a||(a.length<ms/fm&&!(b.ms===last&&a.length))){miss++;return null}const P=[];for(const x of a)P.push(...PTS(x));return P};
- let r=null;try{r=pathRun(pth)}catch(e){FNX={S:S0,t:'Không chạy được: '+e.message};charts();return}r.nf=F.length;r.miss=miss;r.f=f;FN={S:S0,k,r};charts()}
+ const last=bars[bars.length-1].ms,fp=b=>{const a=G.get(b.ms);if(!a||(a.length<ms/fm&&!(b.ms===last&&a.length)))return null;const P=[];for(const x of a)P.push(...PTS(x));return P},pth=b=>{const P=fp(b);if(!P)miss++;return P};
+ let r=null;try{r=pathRun(pth);r.nf=F.length;r.miss=miss;r.f=f;r.yd=await fineYel(fp,S0)}catch(e){done();FNX={S:S0,t:'Không chạy được: '+e.message};charts();return}done();if(!r.yd){charts();return}FN={S:S0,k,r};charts()}
+/* Nến vàng nào thật sự đổi lệnh theo nến nhỏ: chạy lại với giả định thường, riêng nến đó đi theo nến nhỏ, so lãi/lỗ và số lệnh đang mở ngay sau nến đó
+   với mô phỏng giả định. Mỗi nến vàng chạy lại từ đầu (không sao chép được trạng thái phương pháp), chia nhỏ để màn hình không đứng; S đổi thì bỏ (trả null). */
+async function fineYel(fp,S0){const A=camb(cdat()).A,Y=[],mk=()=>METHODS[$('method').value].make(S0.p,S0.a),fd=(s,P)=>{for(const x of P)if(Math.abs(x-s.x)>1e-12)s.feed(x)};
+ const cut=S0.dead?S0.dead.c-1:S0.cb;A.forEach((v,c)=>{if(v&&c<cut&&fp(bars[c]))Y.push(c)});
+ const s0=mk(),SG=[];for(let c=0;c<cut;c++){s0.cb=c+1;fd(s0,PTS(bars[c]));SG.push([s0.real+s0.fl,s0.open.size])}
+ const d=[];let t0=Date.now();
+ for(let i=0;i<Y.length;i++){const c=Y[i],s=mk();for(let j=0;j<c;j++){s.cb=j+1;fd(s,PTS(bars[j]))}s.cb=c+1;fd(s,fp(bars[c]));
+  const g=SG[c];if(Math.abs(s.real+s.fl-g[0])>1e-6*Math.max(1,Math.abs(g[0]))||s.open.size!==g[1])d.push(c);
+  if(Date.now()-t0>40){$('c1FineR').textContent='Đang so từng nến vàng… '+(i+1)+' / '+Y.length;await new Promise(r=>setTimeout(r));if(S!==S0)return null;t0=Date.now()}}
+ return{n:Y.length,d,c:Y}}
+/* Nến vàng đổi lệnh theo nến nhỏ của mô phỏng hiện tại (null: chưa tính) */
+function fineY(){const r=FN&&S&&FN.S===S&&FN.k===S.cb+'|'+S.pr.length?FN.r:null;if(!r)return null;if(!r.ys){r.ys=new Set(r.yd.d);r.yc=new Set(r.yd.c)}return r.ys}
 /* Khoảng điểm giá (trục biểu đồ tổng tài sản) ứng với khoảng nến đang xem */
 function cwin(){if(!CD||!CV.e1)return null;if(CD.pt)return[CV.e0,CV.e1];const P=S.pc,f=v=>{let a=0,b=P.length;while(a<b){const m=(a+b)>>1;if(P[m]-1<v)a=m+1;else b=m}return a};return[Math.max(0,f(CV.e0)-1),Math.min(P.length-1,f(CV.e1)-1)]}
 function charts(){if(!S)return;cchart();draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up',dash:1}],null,null,cwin())}
@@ -6083,6 +6097,14 @@ const TR=[
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tổng lãi/lỗ không đổi.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): total P/L unchanged.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：总盈亏不变。"],
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tài khoản cháy ở nến 1; hiện tại tổng lãi/lỗ +2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): the account burns at candle 1; current total P/L +2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：账户在第 1 根 K 线爆仓；当前总盈亏 +2。"],
 ["1 / 900 nến (2,5%) nền vàng: lệnh ở các nến này có thể khác nếu giá trong nến đi theo thứ tự ngược lại.", "1 / 900 candles (2.5%) yellow background: trades in these candles could differ if the price inside the candle moved in the opposite order.", "1 / 900 根 K 线（2.5%）黄色背景：如果 K 线内价格以相反顺序运行，这些 K 线中的交易可能不同。"],
+["Đang so từng nến vàng… 3 / 10", "Comparing each yellow candle… 3 / 10", "正在逐根比较黄色 K 线… 3 / 10"],
+["3 / 10 nến vàng đổi lệnh khi riêng nến đó đi theo nến H1 (nền vàng đậm).", "3 / 10 yellow candles change trades when only that candle follows the H1 candles (dark yellow background).", "3 / 10 根黄色 K 线在仅该 K 线按 H1 K 线运行时交易改变（深黄色背景）。"],
+["3 / 10 nến vàng đổi lệnh khi riêng nến đó đi theo nến H1.", "3 / 10 yellow candles change trades when only that candle follows the H1 candles.", "3 / 10 根黄色 K 线在仅该 K 线按 H1 K 线运行时交易改变。"],
+["Theo nến H1: lệnh khác giả định", "Per H1 candles: trades differ from the assumption", "按 H1 K 线：交易与假设不同"],
+["Theo nến H1: lệnh như giả định", "Per H1 candles: trades same as the assumption", "按 H1 K 线：交易与假设相同"],
+["Theo nến H1", "Per H1 candles", "按 H1 K 线"],
+["lệnh khác giả định", "trades differ from the assumption", "交易与假设不同"],
+["lệnh như giả định", "trades same as the assumption", "交易与假设相同"],
 ["Nến vàng sau ▶", "Next yellow ▶", "下一根黄色 ▶"],
 ["Mua 1", "Buy 1", "买入 1"],
 ["Bán 1", "Sell 1", "卖出 1"],
