@@ -1695,7 +1695,9 @@ function stop(){clearInterval(timer);timer=null;ctlB()}
 /* Nút điều khiển chỉ hiện khi dùng được: hết dữ liệu (hoặc cháy) thì ẩn ▶ ⏭ và tốc độ; ⏸ chỉ hiện khi đang chạy; ↶ khi còn thao tác */
 function ctlB(){const end=!S||!!S.dead||di>=bars.length,run=!!timer,set=(c,h)=>{$(c).hidden=h;const d=document.querySelector('#dkA [data-c='+c+']');if(d)d.hidden=h};
  set('play',end||run);set('pause',!run);set('nxt',end);$('spd').closest('label').hidden=end;
- const u=!acts.length;$('undo').hidden=u;document.querySelectorAll('[data-c=undo]').forEach(b=>b.hidden=u)}
+ const u=!acts.length;$('undo').hidden=u;document.querySelectorAll('[data-c=undo]').forEach(b=>b.hidden=u);
+ /* Hết dữ liệu (hoặc cháy) và không chạy: bỏ chiều cao đã giữ chống giật, không để khoảng trống dưới các nút đã ẩn */
+ if(end&&!run)steady(true)}
 function reset(){stop();err();steady(true);
  try{const p=readP(),raw=$('csv').value.trim(),man=$('mode').value=='man';bars=raw?parseData(raw):[];
   let a;

@@ -162,10 +162,13 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
    S('b_sym','BTCUSDT');S('b_tf','4h');S('b_rg','n');S('b_n','1500')});
   await datSpd('0');await pg.click('#reset');await pg.waitForFunction(()=>!document.getElementById('res').hidden||document.getElementById('b_err').textContent,null,{timeout:15000});await W(300);
   const U=await doc(pg),B=BN.slice(-1500),sai=[];const be=await pg.$eval('#b_err',e=>e.textContent);if(be)sai.push(be);
+  /* Chạy xong (Tức thì): khung điều khiển gọn lại, không giữ chiều cao lúc còn nút ▶ ⏭ và ô Tốc độ (từng để trống khoảng 40 px dưới ↶ Hoàn tác) */
+  const hc=await pg.evaluate(()=>{const e=document.getElementById('labCtl'),a=e.getBoundingClientRect().height,m=e.style.minHeight;e.style.minHeight='';const b=e.getBoundingClientRect().height;e.style.minHeight=m;return{a,b}});
+  if(hc.a-hc.b>=1)sai.push(`khung điều khiển cao ${hc.a.toFixed(0)} px, đúng ${hc.b.toFixed(0)} px (khoảng trống sau khi chạy xong)`);
   if(!U.bars||U.bars.length!==1500||!U.bars.every((b,i)=>b.join()==[B[i].o,B[i].h,B[i].l,B[i].c].join()))sai.push('nến đã tải khác nến Binance ('+(U.bars||[]).length+')');
   else sai.push(...soSanh(U,lab('donch',{...thuong('donch'),cost:0.1,risk:1},B)));
   const sd=await pg.$eval('#sumData',e=>e.textContent);if(/ngừng/.test(sd))sai.push('mã đang giao dịch bị ghi là đã ngừng: '+sd);if(/bước giá/i.test(sd+await pg.$eval('#b_stat',e=>e.textContent)))sai.push('BTC bị báo bước giá lớn: '+sd);
-  ok('Nguồn Nến Binance: tải đúng 1.500 nến H4 mới nhất (2 lần tải, lùi theo endTime), chạy PP6 ra đúng số',!sai.length,sai.slice(0,4).join(' | '))}
+  ok('Nguồn Nến Binance: tải đúng 1.500 nến H4 mới nhất (2 lần tải, lùi theo endTime), chạy PP6 ra đúng số, chạy xong khung điều khiển gọn lại',!sai.length,sai.slice(0,4).join(' | '))}
  {await moThietLap();await pg.evaluate(()=>{const e=document.getElementById('b_sym');if(![...e.options].some(o=>o.value=='OLDUSDT'))e.insertAdjacentHTML('beforeend','<option value="OLDUSDT">OLDUSDT</option>');e.value='OLDUSDT';(e.onchange||(()=>{}))();e.dispatchEvent(new Event('change'));
    const n=document.getElementById('b_n');n.value='300';n.dispatchEvent(new Event('change'));n.dispatchEvent(new Event('input'))});
   await pg.click('#reset');await pg.waitForFunction(()=>/OLDUSDT/.test(document.getElementById('sumData').textContent)||document.getElementById('b_err').textContent,null,{timeout:15000});await W(300);
