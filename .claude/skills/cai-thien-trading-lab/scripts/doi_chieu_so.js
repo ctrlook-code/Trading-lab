@@ -275,8 +275,10 @@ console.log('— Danh mục chạy trong app (nến Binance giả lập)');
    for(const q of R.ks)await pg.evaluate(([q,x])=>{const e=document.querySelector(`#o_resC select[data-q="${q}"]`);e.value=String(x);e.dispatchEvent(new Event('change',{bubbles:true}))},[q,R.P[i][q]]);
    const t=await pg.$eval('#o_resC',e=>e.innerText);
    if(!v)sai.push('bài thử: không bộ nào thiếu tiền mặt');else if(!t.includes('thiếu tiền mặt '+v))sai.push('thẻ thiếu “thiếu tiền mặt '+v+'”');
-   if(/hết vốn/.test(t))sai.push('thẻ còn ghi “hết vốn”');if(!M.buyrb.warn||!t.includes('⚠ '+M.buyrb.warn))sai.push('thẻ thiếu cảnh báo “lưới hẹp lạc quan” của PP4');if(!/cơ sở [+−-]?\d/.test(t))sai.push('thẻ thiếu “cơ sở …” (kiểm tra 12 tháng của bộ cơ sở lưới 2%)')}
-  ok(`Tối ưu PP4: thẻ kết quả ghi “thiếu tiền mặt ${v}” (chu kỳ có lệnh mua bị bỏ), không ghi “hết vốn”; có cảnh báo lưới hẹp lạc quan (METHODS.buyrb.warn); chỉ thử lưới từ 2%, so với bộ cơ sở lưới 2%`,!err&&!sai.length,err||sai.join(' | '));
+   if(/hết vốn/.test(t))sai.push('thẻ còn ghi “hết vốn”');if(!M.buyrb.warn||!t.includes('⚠ '+M.buyrb.warn))sai.push('thẻ thiếu cảnh báo “lưới hẹp lạc quan” của PP4');if(!/cơ sở [+−-]?\d/.test(t))sai.push('thẻ thiếu “cơ sở …” (kiểm tra 12 tháng của bộ cơ sở lưới 2%)');
+   /* Các cảnh báo liền nhau gộp thành một khung (mỗi ý một dòng), không xếp chồng nhiều khung vàng */
+   if(await pg.$('#o_resC .verd.wn + .verd.wn'))sai.push('hai khung cảnh báo liền nhau')}
+  ok(`Tối ưu PP4: thẻ kết quả ghi “thiếu tiền mặt ${v}” (chu kỳ có lệnh mua bị bỏ), không ghi “hết vốn”; có cảnh báo lưới hẹp lạc quan (METHODS.buyrb.warn); chỉ thử lưới từ 2%, so với bộ cơ sở lưới 2%; cảnh báo gộp một khung`,!err&&!sai.length,err||sai.join(' | '));
   ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
 
  console.log('— Mã đã ngừng giao dịch ở Tối ưu và Danh mục');
@@ -338,7 +340,7 @@ console.log('— Danh mục chạy trong app (nến Binance giả lập)');
   await pg.evaluate(S=>{for(const [k,v] of Object.entries(S)){const e=document.getElementById('m_'+k);e.value=v;e.dispatchEvent(new Event('change'))}},S2);
   const set2=await pg.$eval('#m_set',e=>e.value);
   await pg.click('#m_run');await pg.waitForFunction(()=>document.getElementById('m_err').textContent||!document.getElementById('m_res').hidden,null,{timeout:120000});
-  const me=await pg.$eval('#m_err',e=>e.textContent),V=await pg.$$eval('#m_res .verd',P=>P.map(p=>p.textContent)),s2=[];if(me)s2.push(me);
+  const me=await pg.$eval('#m_err',e=>e.textContent),V=await pg.$$eval('#m_res .verd',P=>P.flatMap(p=>p.tagName=='UL'?[...p.children].map(l=>l.textContent):[p.textContent])),s2=[];if(me)s2.push(me);
   const v=V.filter(t=>/Bước giá|nấc lớn/.test(t));if(v.length!==1||v[0]!==dung)s2.push('lời báo: '+(v.join(' / ')||'không có')+' · đúng '+dung);
   if(!V.includes(dcx))s2.push('thiếu dòng chi phí: '+dcx);
   /* “Chỉ PP6” = PP6 từng sản phẩm như Lab, chi phí BTC 0,1%, STEP 0,1% + bước giá; Spot tính lại bằng pp6Cash của app với cùng chi phí */
@@ -356,7 +358,7 @@ console.log('— Danh mục chạy trong app (nến Binance giả lập)');
    feedBars(m,A,(m,i)=>{if(tc==null&&1+m.real+m.fl<=0)tc=A[i].t});
    /* Spot không đòn bẩy nên không về 0, kể cả lệnh vào rồi ra trong cùng một điểm giá (giá nhảy cả nấc lớn, khoảng cắt lỗ gần 0: PP6 thường cháy vì phí của lệnh rất to) */
    const Zs=DM.pp6Cash(['STEPUSDT'],{STEPUSDT:A},A.map(b=>b.t),p2,S3.risk,()=>[0,0],0,{STEPUSDT:ad});let mS=1;for(const b of A){const v=Zs.P.STEPUSDT.get(b.t);if(v)mS=Math.min(mS,1+v[0])}
-   const V3=await pg.$$eval('#m_res .verd',P=>P.map(p=>p.textContent)),man3=await pg.$$eval('#m_res table tr',R=>R.map(r=>[...r.children].map(c=>c.textContent.trim()))),s3=[];
+   const V3=await pg.$$eval('#m_res .verd',P=>P.flatMap(p=>p.tagName=='UL'?[...p.children].map(l=>l.textContent):[p.textContent])),man3=await pg.$$eval('#m_res table tr',R=>R.map(r=>[...r.children].map(c=>c.textContent.trim()))),s3=[];
    if(tc==null)s3.push('bài thử: tài khoản không về 0');else{const q2=v=>String(v).padStart(2,'0'),nf=t=>{const d=new Date(t);return q2(d.getDate())+'/'+q2(d.getMonth()+1)+'/'+d.getFullYear()},ng=nf(tc),dg=`Tài khoản cháy (về 0), từ đó tính là 0: Danh mục ngày ${ng} · Chỉ PP6 ngày ${ng}.`;if(!(mS>0))s3.push('Spot về '+mS.toFixed(4));
     if(!V3.some(t=>t.startsWith(dg)))s3.push('lời báo: '+(V3.find(t=>/cháy/.test(t))||'không có')+' · đúng '+dg);
     for(const n of ['Danh mục','Chỉ PP6']){const r=man3.find(r=>r[0]==n);if(!r){s3.push('thiếu dòng '+n);continue}const [c,dd]=r.slice(1).map(so);if(Math.abs(c+1)>1e-6||Math.abs(dd+1)>1e-6)s3.push(n+': '+r.slice(1).join(' '))}

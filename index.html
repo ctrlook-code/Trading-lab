@@ -142,6 +142,7 @@ body:has(#tabLab:not([hidden]) #dock:not([hidden])) main{padding-bottom:calc(84p
 .opar{font-size:16px;font-weight:600;line-height:1.45;margin:8px 0 12px}
 #o_resC .m b{font-size:19px}#o_resC .m small{display:block;font-size:11px;color:var(--mu);margin-top:2px}
 .verd{margin:10px 0 0;font-size:13.5px;padding:8px 10px;border-radius:8px;background:var(--bg)}.verd.wn{color:var(--wn)}.verd.ok{color:var(--up)}
+ul.verd{padding-left:26px}ul.verd li+li{margin-top:6px}
 .lk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 #o_resC tr.on td:first-child{color:var(--ac)}
 /* Lọc sản phẩm */
@@ -1213,6 +1214,10 @@ const NO=k=>Object.keys(METHODS).indexOf(k)+1;
 /* Lưới spot (PP1, PP4): có Vốn tài khoản thì lệnh mua chỉ khớp khi tiền mặt đủ (trong makeBuyGrid), thiếu thì bỏ lệnh, vẫn giữ lệnh cũ.
    Lưới CFD (PP2, PP3): mua bán theo ký quỹ nên không có giới hạn tiền mặt; Lab báo cháy, Tối ưu dừng khi vượt mức đòn bẩy */
 function cashG(k){const m=METHODS[k];return!!(m&&m.spot!==false&&m.opt&&m.opt.scale)}
+/* Lời nhận xét, cảnh báo của thẻ kết quả (Tối ưu, Danh mục): V = [[lớp, chữ]]; các cảnh báo (wn) liền nhau gộp thành một khung, mỗi ý một dòng */
+function verdH(V){const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),G=[];
+ for(const [c,t] of V.filter(v=>v&&v[1])){const z=G[G.length-1];if(c=='wn'&&z&&z.c=='wn')z.t.push(t);else G.push({c,t:[t]})}
+ return G.map(g=>g.t.length>1?`<ul class="verd ${g.c} vl">${g.t.map(t=>`<li>${e(t)}</li>`).join('')}</ul>`:`<p class="verd ${g.c}">${e(g.t[0])}</p>`).join('')}
 /* ===== Khai báo cho bộ tối ưu thông số (tab Lọc & tối ưu, chế độ Tối ưu) =====
    opt: thông số được dò và các giá trị thử (grid), điều kiện hợp lệ (ok), thông số cố định khi chạy thử (fix),
    khung nến cho cách Riêng (tfs) và cách Chung (tfAll), nhãn và cách hiện giá trị, bộ đề xuất chung có sẵn (ref).
@@ -2813,7 +2818,7 @@ function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||
 <div><span>Kiểm tra 12 tháng</span><b class="${cls(R.rO[i])}">${pc(R.rO[i])}</b><small>${o.defS||'mặc định'} ${iD>=0?pc(R.rO[iD]):'–'}${one&&iR>=0?' · bộ chung '+pc(R.rO[iR]):''}</small></div>
 ${o.win?`<div><span>Chu kỳ cháy tài khoản</span><b class="${burn?'neg':''}">${burn}</b><small>trong mẫu ${R.bI[i]} · kiểm tra ${R.bO[i]}${R.vI&&(R.vI[i]+R.vO[i])?' · '+(cashG(k)?'thiếu tiền mặt ':'hết vốn ')+(R.vI[i]+R.vO[i]):''}</small></div>`:`<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div>`}</div>
 ${o.win?`<div class="grid" style="margin-top:10px"><label>Vốn của bạn (tiền mặt)<input id="o_cap" type="number" step="any" inputmode="decimal" value="${esc(U.capIn)}"></label>${o.scale?'<label>Mỗi lệnh (tiền mặt)<input id="o_ord" type="number" step="any" inputmode="decimal"></label>':''}</div><p class="cap" id="o_capC" style="margin-top:6px"></p>`:''}
-${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${METHODS[k].warn?`<p class="verd wn">⚠ ${esc(METHODS[k].warn)}</p>`:''}${tickLines(R.tk,R.cx,METHODS[R.k].opt.fix.cost).map(t=>`<p class="verd wn">${esc(t)}</p>`).join('')}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
+${verdH([[vc,vd],['wn',METHODS[k].warn&&'⚠ '+METHODS[k].warn],...tickLines(R.tk,R.cx,METHODS[R.k].opt.fix.cost).map(t=>['wn',t]),['wn',old&&`Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.`]])}
 ${sensH(R,i)}
 <div class="row"><button id="o_lab">Áp vào Lab</button>${k=='donch'?'<button class="s" id="o_bot">Tạo nhắc ở Robot</button>':''}<button class="s" id="o_again"${again(R)?'':' hidden'}>Tính lại</button></div>
 <p class="cap" style="margin-top:10px">Tính lúc ${dtm(R.at)} · dữ liệu ${dd(R.from)} → ${dd(R.to)} · kiểm tra từ ${dd(R.tS)} · ${R.P.length} bộ × ${R.cells.length} ô${R.ctl?' · đã kiểm soát theo kết quả Chung':one?' · chưa có kết quả Chung để kiểm soát':''}${R.skip&&R.skip.length?' · bỏ qua '+R.skip.length+' ô thiếu dữ liệu':''}</p>
@@ -3086,7 +3091,7 @@ function show(R){const C=$('res');C.hidden=false;const p=R.p,d=R.d,g=R.g,yrs=Obj
  C.innerHTML=`<span class="lbl">Danh mục · ${R.D.length} sản phẩm PP6${R.G.length?' + '+R.G.length+' sản phẩm lưới ('+fmt(R.w*100,0)+'% vốn)':''} · H4</span>
 <div class="m" style="margin-top:8px"><div><span>Lãi/năm</span><b class="${cls(p.c)}">${pc(p.c)}</b></div><div><span>Sụt giảm lớn nhất</span><b class="neg">${pc(-p.dd)}</b></div>
 <div><span>Năm tệ nhất</span><b class="${cls(p.worst)}">${pc(p.worst)}</b></div><div><span>Vốn dùng TB</span><b>${fmt(R.xAvg*100,0)}%</b><small style="display:block;font-size:11px;color:var(--mu);margin-top:2px">cao nhất ${fmt(R.xMax*100,0)}%</small></div></div>
-${V.map(([c,t])=>`<p class="verd ${c}">${esc(t)}</p>`).join('')}
+${verdH(V)}
 ${rdH(R)}
 <div class="sc" style="margin-top:10px"><table style="font-size:12px"><tr><th></th><th>Lãi/năm</th><th>Sụt giảm</th><th>Năm tệ</th></tr>${row('Danh mục',p)}${row('Spot',R.sp)}${row('Chỉ PP6',d)}${g?row('Chỉ lưới',g):''}</table></div>
 <p class="cap" style="margin-top:8px">PP6: ${esc(R.set)} · rủi ro ${fmt(R.risk,2)}%/lệnh${R.G.length?` · lưới ${NM(R.gm)} ${fmt(R.gst,2)}% · tối đa ${R.gmx} lệnh · dừng khi lỗ ${R.gstop>0?fmt(R.gstop,0)+'%':'không'}${stops?' · đã dừng '+stops+' chu kỳ':''}`:''} · phí 0,1%</p>
