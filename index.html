@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
 th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
 ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .err{color:var(--dn);font-size:13px;margin-top:8px}.err.okm{color:var(--mu)}
-#log tr[data-k]{cursor:pointer}#log tr[data-k]:active td{background:var(--bd)}#c1{height:300px;touch-action:pan-y;cursor:grab}.c1b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.c1b .cap{flex:1 1 100%;min-height:2.7em;margin:0}.c1b button{margin-left:auto;padding:6px 10px;font-size:12px}
+#log tr[data-k]{cursor:pointer}.c1n{display:flex;align-items:center;gap:8px;margin:-2px 0 10px}.c1n .cap{flex:1;text-align:center;margin:0;font-variant-numeric:tabular-nums}.c1n button{padding:6px 10px;font-size:12px}.c1n button[hidden]{display:block;visibility:hidden}#log tr[data-k]:active td{background:var(--bd)}#c1{height:300px;touch-action:pan-y;cursor:grab}.c1b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.c1b .cap{flex:1 1 100%;min-height:2.7em;margin:0}.c1b button{margin-left:auto;padding:6px 10px;font-size:12px}
 .mcard{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--bg)}
 .mcard.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .mcard b{display:block}.mcard small{color:var(--ac);font-size:11.5px}
@@ -743,6 +743,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <canvas id="c1"></canvas>
 <div class="c1b"><p class="cap" id="c1Inf"></p><button class="s" id="c1New" hidden>Nến mới nhất ⏭</button></div>
 <p class="cap" id="c1Amb" hidden></p>
+<div class="c1n" id="c1AmbB" hidden><button class="s" id="c1Pv">◀ Nến vàng trước</button><span class="cap" id="c1AmbI"></span><button class="s" id="c1Nx">Nến vàng sau ▶</button></div>
 <p class="cap" style="margin-top:12px" id="c2Cap">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá, nét đứt)</p>
 <canvas id="c2"></canvas></div></details>
 <details id="d_log"><summary>Nhật ký giao dịch<i id="d_logN"></i></summary><div class="dc"><p class="cap">Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel). Chạm một dòng để xem nến đó trên biểu đồ.</p>
@@ -1861,7 +1862,7 @@ function camb(D){const N=D.B.length,E=[],A=new Uint8Array(N),eq=(u,v)=>Math.abs(
 const cvD=ms=>{const d=new Date(ms),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(d.getHours()||d.getMinutes()?' '+z(d.getHours())+':'+z(d.getMinutes()):'')};
 function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)return;const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;
  const g=cv.getContext('2d');g.scale(r,r);const cs=getComputedStyle(document.documentElement),C=k=>cs.getPropertyValue(k).trim();
- const D=cdat(),N=D.B.length;CD=D;$('c1New').hidden=true;$('c1Amb').hidden=true;
+ const D=cdat(),N=D.B.length;CD=D;$('c1New').hidden=true;$('c1Amb').hidden=true;$('c1AmbB').hidden=true;
  if(!N){$('c1Inf').textContent='';CV.w=null;return}
  const L=56,R=W-6,T=8,Bt=H-18,nv=Math.max(20,Math.min(120,Math.floor((R-L)/7)));
  if(CV.fol||CV.end>N)CV.end=N;CV.end=Math.max(Math.min(nv,N),CV.end);CV.fol=CV.end>=N;
@@ -1911,7 +1912,10 @@ function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)
   if(AM.A[c])P.push('Thứ tự giá trong nến là giả định');t=P.join(' · ')}
  else{t=(D.pt?'Bước ':'Nến ')+(e0+1)+'–'+e1+' / '+N;if(D.B[e0].ms!=null)t+=' · '+cvD(D.B[e0].ms)+' – '+cvD(D.B[e1-1].ms)}
  $('c1Inf').textContent=t;$('c1New').hidden=CV.fol;
- const na=AM.A.reduce((u,v)=>u+v,0);if(na){$('c1Amb').hidden=false;$('c1Amb').textContent=na+' / '+N+' nến ('+fmt(na/N*100,1)+'%) có cả mua lẫn bán'+(S.noLad?' hoặc chạm cả cắt lỗ lẫn chốt lời':'')+' (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.'}}
+ /* Nút nhảy giữa các nến tô vàng: chỉ hiện khi có nến vàng trước / sau nến đang chọn (chưa chọn: tính từ khoảng đang xem) */
+ const AL=[];AM.A.forEach((v,c)=>{if(v)AL.push(c)});CV.amb=AL;const ki=AL.indexOf(c),pv=AL.filter(a=>a<(c>=0?c:e1)),nx=AL.filter(a=>a>(c>=0?c:e0-1));
+ $('c1AmbB').hidden=!AL.length;$('c1Pv').hidden=!pv.length;$('c1Nx').hidden=!nx.length;$('c1AmbI').textContent=ki>=0?(ki+1)+' / '+AL.length:'';CV.pv=pv.length?pv[pv.length-1]:-1;CV.nx=nx.length?nx[0]:-1;
+ const na=AL.length;if(na){$('c1Amb').hidden=false;$('c1Amb').textContent=na+' / '+N+' nến ('+fmt(na/N*100,1)+'%) có cả mua lẫn bán'+(S.noLad?' hoặc chạm cả cắt lỗ lẫn chốt lời':'')+' (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.'}}
 /* Khoảng điểm giá (trục biểu đồ tổng tài sản) ứng với khoảng nến đang xem */
 function cwin(){if(!CD||!CV.e1)return null;if(CD.pt)return[CV.e0,CV.e1];const P=S.pc,f=v=>{let a=0,b=P.length;while(a<b){const m=(a+b)>>1;if(P[m]-1<v)a=m+1;else b=m}return a};return[Math.max(0,f(CV.e0)-1),Math.min(P.length-1,f(CV.e1)-1)]}
 function charts(){if(!S)return;cchart();draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up',dash:1}],null,null,cwin())}
@@ -1924,8 +1928,10 @@ function chartsRaf(){cancelAnimationFrame(cvRaf);cvRaf=requestAnimationFrame(cha
  cv.addEventListener('pointercancel',()=>{p0=null});
  $('c1New').onclick=()=>{CV.fol=true;CV.sel=-1;charts()}})();
 /* Chạm một dòng nhật ký: mở biểu đồ nến, đưa nến của dòng đó vào giữa khoảng đang xem và chọn nến đó */
-$('log').addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(!tr||!S)return;const c=+tr.dataset.k,d=$('d_ch');d.open=true;CV.sel=c;charts();if(!CD)return;
- const N=CD.B.length,nv=Math.max(1,CV.e1-CV.e0);CV.end=Math.max(Math.min(nv,N),Math.min(N,c+1+Math.floor(nv/2)));CV.fol=CV.end>=N;charts();
+/* Chọn nến c và đưa vào giữa khoảng đang xem */
+function cvGo(c){if(!CD||c<0)return;const N=CD.B.length,nv=Math.max(1,CV.e1-CV.e0);CV.sel=c;CV.end=Math.max(Math.min(nv,N),Math.min(N,c+1+Math.floor(nv/2)));CV.fol=CV.end>=N;charts()}
+$('c1Pv').onclick=()=>cvGo(CV.pv);$('c1Nx').onclick=()=>cvGo(CV.nx);
+$('log').addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(!tr||!S)return;const c=+tr.dataset.k,d=$('d_ch');d.open=true;CV.sel=c;charts();cvGo(c);
  /* Cuộn để đầu biểu đồ ở gần mép trên: dòng chi tiết bên dưới không bị thanh điều khiển nổi che */
  scrollTo({top:$('c1').getBoundingClientRect().top+scrollY-60,behavior:'smooth'})});
 /* So sánh kịch bản: mỗi kịch bản một thẻ (bảng 10 cột không vừa điện thoại); ô không có số thì bỏ qua */
@@ -6001,6 +6007,8 @@ const TR=[
 ["Bước 1–80 / 900", "Steps 1–80 / 900", "步 1–80 / 900"],
 ["Bước 1", "Step 1", "步 1"],
 ["Nến mới nhất ⏭", "Latest candle ⏭", "最新 K 线 ⏭"],
+["◀ Nến vàng trước", "◀ Previous yellow", "◀ 上一根黄色"],
+["Nến vàng sau ▶", "Next yellow ▶", "下一根黄色 ▶"],
 ["Mua 1", "Buy 1", "买入 1"],
 ["Bán 1", "Sell 1", "卖出 1"],
 ["Cắt lỗ 1", "Stop loss 1", "止损 1"],

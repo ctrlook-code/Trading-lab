@@ -267,9 +267,9 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   const P=new Map(),lv=B.map(()=>[]);
   for(const e of s.trace){const c0=e.c!=null?e.c:e.c2+1;if(e.k=='in')P.set(e.id,{c0,c1:B.length-1,tp:e.tp,sl:[[c0,e.sl]]});else if(e.k=='mv')P.get(e.id).sl.push([e.c,e.sl]);else if(e.k=='out'&&P.has(e.id))P.get(e.id).c1=e.c}
   for(const z of P.values())for(let c=z.c0;c<=z.c1;c++){let sl=null;for(const [u,v] of z.sl)if(u<=c)sl=v;lv[c].push([sl,z.tp])}
-  const eq=(u,v)=>Math.abs(u-v)<=1e-9*Math.abs(u);let amb=0;
-  for(let c=0;c<B.length;c++){const b=B[c],f=ev[c].filter(m=>!eq(m[0],b.o)),A=f.filter(m=>m[1]).some(u=>f.filter(m=>!m[1]).some(v=>!eq(u[0],v[0])))||lv[c].some(([sl,tp])=>tp!=null&&sl>=b.l&&sl<=b.h&&tp>=b.l&&tp<=b.h);if(A)amb++}
-  return{s,ev,lv,amb}};
+  const eq=(u,v)=>Math.abs(u-v)<=1e-9*Math.abs(u);let amb=0;const ambL=[];
+  for(let c=0;c<B.length;c++){const b=B[c],f=ev[c].filter(m=>!eq(m[0],b.o)),A=f.filter(m=>m[1]).some(u=>f.filter(m=>!m[1]).some(v=>!eq(u[0],v[0])))||lv[c].some(([sl,tp])=>tp!=null&&sl>=b.l&&sl<=b.h&&tp>=b.l&&tp<=b.h);if(A){amb++;ambL.push(c)}}
+  return{s,ev,lv,amb,ambL}};
  const r6=v=>v==null?null:+v.toPrecision(9),srt=a=>a.map(x=>x.map(r6)).sort((u,v)=>u[0]-v[0]||u[1]-v[1]),JS=a=>JSON.stringify(a);
  const dt=async()=>pg.evaluate(()=>{const D=cdat(),A=camb(D),N=D.B.length,css=getComputedStyle(document.documentElement);
   return{N,ev:D.B.map((_,c)=>(A.E[c]||[]).map(m=>[m.x,m.o])),lv:D.B.map((_,c)=>S.cpos[c]?[...S.cpos[c].values()].map(q=>[q.sl,q.tp]):[]),ln:S.lines?D.B.map((_,c)=>S.lines(c)):null,
@@ -315,13 +315,21 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
    await pg.evaluate(j=>document.querySelectorAll('#log tr[data-k]')[j].click(),j);await W(400);U=await dt();const c=L[j].cc,op=await pg.$eval('#d_ch',e=>e.open),sel=await pg.evaluate(()=>CV.sel);
    const nM=(U.inf.match(/Mua |Bán /g)||[]).length;
    if(!op||sel!==c||!(U.cv.e0<=c&&c<U.cv.e1)||!U.inf.startsWith('Nến '+(c+1)+' ·')||nM!==R.ev[c].length||U.cv.e1-c<5)sai.push(`chạm dòng nhật ký nến ${c+1}: biểu đồ ${op?'mở':'đóng'}, chọn ${sel+1}, khoảng ${U.cv.e0+1}–${U.cv.e1} · ${U.inf.slice(0,60)}`)}
+  /* Nút “Nến vàng trước / sau”: từ khoảng mới nhất lùi 3 nến vàng, tiến 1, rồi về nến vàng cuối thì ẩn nút “sau” */
+  {const A=R.ambL,n=A.length,st=()=>pg.evaluate(()=>({sel:CV.sel,i:document.getElementById('c1AmbI').textContent,pv:!document.getElementById('c1Pv').hidden,nx:!document.getElementById('c1Nx').hidden,e0:CV.e0,e1:CV.e1})),
+    bam=id=>pg.evaluate(id=>{const b=document.getElementById(id);if(b.hidden)return false;b.click();return true},id);
+   await pg.evaluate(()=>{CV.fol=true;CV.sel=-1;charts()});if(n<4)sai.push('bộ thử chỉ có '+n+' nến vàng');
+   const xet=(V,k,ten)=>{if(V.sel!==A[k]||V.i!==`${k+1} / ${n}`||!(V.e0<=V.sel&&V.sel<V.e1)||V.pv!==(k>0)||V.nx!==(k<n-1))sai.push(`${ten}: chọn ${V.sel+1} “${V.i}” trước ${V.pv} sau ${V.nx} · đúng ${A[k]+1} “${k+1} / ${n}”`)};
+   for(let j=1;j<=3&&j<=n;j++){if(!await bam('c1Pv')){sai.push('không có nút Nến vàng trước');break}xet(await st(),n-j,'lùi '+j)}
+   if(await bam('c1Nx'))xet(await st(),n-2,'tiến 1');else sai.push('không có nút Nến vàng sau');
+   if(await bam('c1Nx'))xet(await st(),n-1,'tiến về cuối');else sai.push('không có nút Nến vàng sau (lần 2)')}
   /* Bấm tay: mỗi bước giá là một nến */
   await moThietLap();await pg.selectOption('#method','buygrid');await pg.click('#srcSeg [data-s=tay]');await pg.fill('#p0','100');await pg.click('#reset');await W(100);
   for(const d of [1,1,-1,-1,-1])await pg.click(d>0?'#up':'#dn');await pg.evaluate(()=>{document.getElementById('d_ch').open=true});await W(150);U=await dt();
   if(U.N!==5||!U.inf.startsWith('Bước 1–5 / 5'))sai.push('bấm tay: '+U.N+' nến · '+U.inf);
   {await pg.evaluate(()=>{document.getElementById('d_log').open=true});const i=await pg.evaluate(()=>S.log[S.log.length-1].i);await pg.evaluate(()=>document.querySelector('#log tr[data-k]').click());await W(300);U=await dt();
    if(!U.inf.startsWith('Bước '+i+' ·'))sai.push('bấm tay, chạm dòng nhật ký bước '+i+': '+U.inf.slice(0,60))}
-  ok('Kéo ngang lùi về nến cũ, chạm nến có lệnh hiện đúng các lần mua / bán, “Nến mới nhất ⏭” về cuối; chạm dòng nhật ký mở biểu đồ ở đúng nến; Bấm tay mỗi bước giá là một nến',!sai.length,sai.slice(0,4).join(' | '))}
+  ok('Kéo ngang lùi về nến cũ, chạm nến có lệnh hiện đúng các lần mua / bán, “Nến mới nhất ⏭” về cuối; chạm dòng nhật ký mở biểu đồ ở đúng nến; “Nến vàng trước / sau” đi đúng thứ tự, ghi đúng “k / n”, ẩn nút ở đầu/cuối; Bấm tay mỗi bước giá là một nến',!sai.length,sai.slice(0,4).join(' | '))}
 
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});
