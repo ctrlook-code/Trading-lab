@@ -392,6 +392,29 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   ok(`Robot: bấm “Dùng bộ mới” thì nhắc dùng bộ đề xuất mới (${ten}), lưu lại, hết dấu; nhắc đang có lệnh giữ bộ cũ`,
    JSON.stringify(p[0])==JSON.stringify(ref)&&JSON.stringify(p[1])==JSON.stringify(OLDP)&&b[0].t.includes(ten)&&!cu.test(b[0].t)&&!b[0].nr&&cu.test(b[1].t),JSON.stringify({p,b}));
   ok('Nhắc PP6 bộ cũ: không lỗi JS',!E3.length,E3.join(' | '))}
+ /* Nhật ký lệnh PP6 tách theo bộ thông số: ô chọn bộ (mặc định bộ của lệnh mới nhất), số liệu và câu so với chạy thử theo bộ đang chọn; “Tất cả” thì nhắc đang gộp;
+    một bộ thì ẩn ô chọn; CSV có cột bộ thông số. Số liệu tính lại độc lập: R thực tế = ((giá ra − giá vào) × chiều − phí × giá vào) ÷ |giá vào − cắt lỗ ban đầu| */
+ {const NEW={n:30,x:10,atr:3,rr:5},OLD={n:30,x:15,atr:1.5,rr:3},J=(id,t,q,rS,ef,xf)=>({id,sym:'BTCUSDT',tf:'4h',d:1,e:100,sl0:90,tp:100+10*q.rr,t,q,st:'closed',x:xf||110,tx:t+1e6,why:'chốt lời',rS,ef,xf});
+  const jr=[J('a',5e12,NEW,1.2,100.1,110),J('b',4e12,NEW,-1,100,90),J('c',3e12,OLD,3,100,130),J('d',2e12,OLD,-1,100,90),J('e',1e12,OLD,-1,null,null)],fee=0.1;
+  const rT=j=>j.ef&&j.xf?((j.xf-j.ef)-fee/100*j.ef)/Math.abs(j.ef-j.sl0):null,tb=L=>{const a=L.map(rT).filter(v=>v!=null);return a.reduce((x,y)=>x+y,0)/a.length};
+  const so=t=>parseFloat(String(t).replace(/−/g,'-').replace(',','.'));
+  const doc=async P=>({o:await P.$$eval('#r_jset option',O=>O.map(o=>({v:o.value,t:o.textContent,s:o.selected}))),an:await P.$eval('#r_jsetW',e=>e.hidden),
+   S:await P.$$eval('#r_jS div',D=>Object.fromEntries(D.map(d=>[d.querySelector('span').textContent,d.querySelector('b').textContent]))),N:await P.$eval('#r_jN',e=>e.textContent),n:await P.$$eval('#r_j [data-j]',D=>D.length)});
+  const [nk,E4]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr,jfee:fee})},async P=>{const a=await doc(P);
+   await P.selectOption('#r_jset','4h|30/15/1.5/3');await P.waitForTimeout(100);const b=await doc(P);await P.selectOption('#r_jset','');await P.waitForTimeout(100);const c=await doc(P);
+   await P.evaluate(()=>document.getElementById('r_jcsv').click());const csv=await P.$eval('#r_jtx',e=>e.value);return{a,b,c,csv}});
+  const {a,b,c,csv}=nk,s1=[],s2=[],s3=[];
+  if(a.an||a.o.length!=3||!a.o[1].s||a.o[1].v!='4h|30/10/3/5'||!/^Tất cả · 5 lệnh$/.test(a.o[0].t)||!/30\/10\/3\/1:5 · 2 lệnh · Đề xuất chung H4/.test(a.o[1].t)||!/30\/15\/1,5\/1:3 · 3 lệnh · bộ đề xuất cũ/.test(a.o[2].t))s1.push('ô chọn: '+JSON.stringify(a.o));
+  if(a.S['Lệnh đã đóng']!='2'||Math.abs(so(a.S['R TB thực tế sau phí'])-tb(jr.slice(0,2)))>0.006||!/khoảng \+0,18R mỗi lệnh, thắng khoảng 37%/.test(a.N)||a.n!=2)s1.push('bộ mới: '+JSON.stringify({S:a.S,N:a.N,n:a.n})+' · R TB đúng '+tb(jr.slice(0,2)).toFixed(3));
+  if(b.S['Lệnh đã đóng']!='3 (2 có giá khớp)'||Math.abs(so(b.S['R TB thực tế sau phí'])-tb(jr.slice(2)))>0.006||Math.abs(so(b.S['R TB theo tín hiệu'])-1/3)>0.006||!/khoảng \+0,15R mỗi lệnh, thắng khoảng 32%/.test(b.N)||b.n!=3)s2.push('bộ cũ: '+JSON.stringify({S:b.S,N:b.N,n:b.n})+' · R TB đúng '+tb(jr.slice(2)).toFixed(3));
+  if(c.S['Lệnh đã đóng']!='5 (4 có giá khớp)'||Math.abs(so(c.S['R TB thực tế sau phí'])-tb(jr))>0.006||!/Đang gộp nhiều bộ thông số/.test(c.N)||/khoảng \+0,/.test(c.N)||c.n!=5)s2.push('tất cả: '+JSON.stringify({S:c.S,N:c.N,n:c.n}));
+  const CL=csv.split('\n');if(!/,bo_thong_so$/.test(CL[0])||!CL[CL.length-1].endsWith(',30/10/3/5')||!CL[1].endsWith(',30/15/1.5/3'))s3.push('CSV: '+CL[0]+' … '+CL[1]+' … '+CL[CL.length-1]);
+  ok('Nhật ký lệnh PP6 nhiều bộ thông số: ô chọn bộ (mặc định bộ của lệnh mới nhất, số lệnh từng bộ); số liệu và câu chạy thử của bộ mới (+0,18R, thắng 37%)',!s1.length,s1.join(' | '));
+  ok('Nhật ký lệnh PP6: chọn bộ cũ thì số liệu chỉ của bộ đó và câu chạy thử của bộ cũ (+0,15R, thắng 32%); “Tất cả” thì gộp và nhắc chọn một bộ để so',!s2.length,s2.join(' | '));
+  ok('Nhật ký lệnh PP6: CSV có cột bộ thông số',!s3.length,s3.join(' | '));
+  const [mt,E5]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr:jr.slice(2),jfee:fee})},doc);
+  ok('Nhật ký lệnh PP6 một bộ thông số: ẩn ô chọn, câu chạy thử theo bộ đó',mt.an&&/khoảng \+0,15R mỗi lệnh, thắng khoảng 32%/.test(mt.N)&&mt.n==3,JSON.stringify(mt));
+  ok('Nhật ký theo bộ thông số: không lỗi JS',!E4.length&&!E5.length,[...E4,...E5].join(' | '))}
  const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
  const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
   st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});

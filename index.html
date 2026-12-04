@@ -360,6 +360,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 
 <section class="card" id="r_jC" hidden>
 <h2>Nhật ký lệnh PP6</h2>
+<div class="grid" id="r_jsetW" hidden><label class="full">Bộ thông số<select id="r_jset"></select></label></div>
 <div class="m" id="r_jS"></div>
 <p class="cap" id="r_jN" style="margin-top:8px"></p>
 <div id="r_j"></div>
@@ -4086,17 +4087,29 @@ function renderLog(){if(!R.view)return;const L=C.log.slice(0,50),G=window.tlGop;
 /* ===== Nhật ký lệnh PP6: R theo tín hiệu và R thực tế (theo giá khớp bạn điền, sau phí) ===== */
 function jR(j){if(!(j.ef>0&&j.xf>0))return null;let rk=Math.abs(j.ef-j.sl0);if(!((j.ef-j.sl0)*j.d>0))rk=Math.abs(j.e-j.sl0);if(!(rk>0))return null;
  return((j.xf-j.ef)*j.d-(C.jfee/100)*j.ef)/rk}
+/* Nhật ký tách theo bộ thông số (khung + kênh vào/ra/cắt lỗ/chốt lời): so với chạy thử chỉ có nghĩa trong cùng một bộ.
+   DONBT: chạy thử 12 sản phẩm H4, chỉ mua, 12/2020–12/2026, phí 0,1% (12/2026, sau bản sửa vào lại sau chốt lời): [R TB mỗi lệnh, % thắng] */
+const DONBT={'4h|30/10/3/5':[0.18,37],'4h|30/15/1.5/3':[0.15,32],'4h|20/10/2/0':[0.26,34]};
+const jKey=j=>j.q?`${j.tf}|${j.q.n}/${j.q.x}/${j.q.atr}/${j.q.rr}`:'?',jSame=(q,p)=>['n','x','atr','rr'].every(k=>q[k]===p[k]);
+function jLbl(j,n){const c=' · '+fmt(n,0)+' lệnh';if(!j.q)return'Không rõ bộ thông số'+c;const D={};METHODS.donch.params.forEach(z=>{D[z.k]=z.v});
+ return`${TFL[j.tf]||j.tf} · ${donSet(j.q)}`+c+(jSame(j.q,METHODS.donch.opt.ref)?' · Đề xuất chung H4':jSame(j.q,DON_OLD)?' · bộ đề xuất cũ':jSame(j.q,D)?' · Mặc định':'')}
 function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules.some(r=>r.t=='don');box.hidden=!has;if(!has)return;
  $b('jfee').value=C.jfee;
  /* Chưa có lệnh thì không hiện các ô số liệu trống */
  $b('jS').hidden=$b('jN').hidden=!C.jr.length;
- const D=C.jr.filter(j=>j.st=='closed'),A=D.map(jR).filter(v=>v!=null),S=D.filter(j=>j.rS!=null).map(j=>j.rS),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f2=v=>v==null?'–':fmtS(v,2)+'R';
+ /* Nhiều bộ thông số: ô chọn bộ, mặc định bộ của lệnh mới nhất */
+ const K=[...new Set(C.jr.map(jKey))],kn=k=>C.jr.filter(j=>jKey(j)==k).length;if(R.jset==null||R.jset&&!K.includes(R.jset))R.jset=K.length>1?jKey(C.jr[0]):'';
+ if(K.length<2)R.jset='';$b('jsetW').hidden=K.length<2;
+ if(K.length>1)$b('jset').innerHTML=`<option value="">Tất cả · ${fmt(C.jr.length,0)} lệnh</option>`+K.map(k=>`<option value="${esc(k)}">${esc(jLbl(C.jr.find(j=>jKey(j)==k),kn(k)))}</option>`).join(''),$b('jset').value=R.jset;
+ const JR=R.jset?C.jr.filter(j=>jKey(j)==R.jset):C.jr,bt=R.jset?DONBT[R.jset]:K.length==1?DONBT[K[0]]:null;
+ const D=JR.filter(j=>j.st=='closed'),A=D.map(jR).filter(v=>v!=null),S=D.filter(j=>j.rS!=null).map(j=>j.rS),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f2=v=>v==null?'–':fmtS(v,2)+'R';
  const W=A.filter(v=>v>0).length,both=D.filter(j=>jR(j)!=null&&j.rS!=null),gap=avg(both.map(j=>jR(j)-j.rS));
  $b('jS').innerHTML=[['Lệnh đã đóng',fmt(D.length,0)+(A.length<D.length?` (${A.length} có giá khớp)`:''),''],['Thắng (thực tế)',A.length?fmt(W/A.length*100,0)+'%':'–',''],
   ['R TB theo tín hiệu',f2(avg(S)),cls(avg(S)||0)],['R TB thực tế sau phí',f2(avg(A)),cls(avg(A)||0)],['Tổng R thực tế',A.length?f2(A.reduce((x,y)=>x+y,0)):'–',cls(A.reduce((x,y)=>x+y,0))],['Trượt giá + phí TB',f2(gap),cls(gap||0)]]
   .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
- $b('jN').textContent=(A.length<20?`Mới có ${A.length}/20 lệnh có giá khớp: chưa đủ để kết luận. `:'')+'Chạy thử PP6 (H4, 12 sản phẩm, 2020–2026, sau phí 0,1%): khoảng +0,2R mỗi lệnh, thắng khoảng 37%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.';
- const L=C.jr.slice(0,40),TF=t=>TFL[t]||t,st={open:'đang mở',closed:'đã đóng',skip:'không vào'};
+ $b('jN').textContent=(A.length<20?`Mới có ${A.length}/20 lệnh có giá khớp: chưa đủ để kết luận. `:'')+(bt?`Chạy thử bộ này (H4, chỉ mua, 12 sản phẩm, 2020–2026, sau phí ${fmt(0.1,1)}%): khoảng ${fmtS(bt[0],2)}R mỗi lệnh, thắng khoảng ${bt[1]}%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.`:
+   !R.jset&&K.length>1?'Đang gộp nhiều bộ thông số: chọn một bộ để so với chạy thử.':'Chưa có số chạy thử chung cho bộ này: xem thẻ kết quả tối ưu của nó ở tab Lọc & tối ưu.');
+ const L=JR.slice(0,40),TF=t=>TFL[t]||t,st={open:'đang mở',closed:'đã đóng',skip:'không vào'};
  $b('j').innerHTML=L.map(j=>{const ra=jR(j);return`<div class="rule${j.st=='skip'?' off':''}" data-j="${j.id}"><b>${esc(j.sym)} ${TF(j.tf)} · ${j.d>0?'MUA':'BÁN'} · ${st[j.st]}<small class="cap" style="font-weight:400"> · ${dt(j.t)}</small></b>
 <p class="cap">Tín hiệu vào ${pf(j.e)} · cắt lỗ ban đầu ${pf(j.sl0)}${j.tp!=null?' · chốt lời '+pf(j.tp):''}${j.st=='closed'?`<br>Tín hiệu ra ${pf(j.x)} (${j.why}, ${dt(j.tx)}) · <b style="display:inline" class="${cls(j.rS)}">${f2(j.rS)}</b> theo tín hiệu`:''}${ra!=null?`<br>Thực tế sau phí: <b style="display:inline" class="${cls(ra)}">${f2(ra)}</b>`:''}</p>
 ${j.st=='skip'?'':`<div class="grid g2" style="margin-top:6px"><label>Giá khớp vào<input data-f="ef" type="number" step="any" inputmode="decimal" value="${j.ef??''}"></label><label>Giá khớp ra<input data-f="xf" type="number" step="any" inputmode="decimal" value="${j.xf??''}"${j.st=='open'?' placeholder="khi đã thoát"':''}></label></div>`}
@@ -4173,9 +4186,10 @@ $b('j').addEventListener('click',e=>{const b=e.target.closest('button[data-ja]')
  if(b.dataset.ja=='del'){if(R.jdel!==j.id){R.jdel=j.id;renderJ();return}C.jr=C.jr.filter(z=>z!==j);for(const r of C.rules)if(r.pos&&r.pos.j===j.id)r.pos.j=null}
  else j.st=j.st=='skip'?(j.x!=null?'closed':'open'):'skip';R.jdel=null;save();renderJ()});
 for(const k of ['cap','rk','rmax'])$b(k).onchange=()=>{const v=parseFloat($b(k).value);if(v>=0)C[k]=v;save();renderRk()};
+$b('jset').onchange=()=>{R.jset=$b('jset').value;renderJ()};
 $b('jfee').onchange=()=>{const v=parseFloat($b('jfee').value);C.jfee=v>=0?v:0.1;save();renderJ()};
-$b('jcsv').onclick=()=>{const t=$b('jtx'),q=v=>v==null?'':String(v),L=[['thoi_gian_vao','san_pham','khung','chieu','tin_hieu_vao','cat_lo_ban_dau','chot_loi','trang_thai','thoi_gian_ra','tin_hieu_ra','ly_do','R_tin_hieu','gia_khop_vao','gia_khop_ra','R_thuc_te_sau_phi'].join(',')]
-  .concat(C.jr.slice().reverse().map(j=>[new Date(j.t).toISOString(),j.sym,TFL[j.tf]||j.tf,j.d>0?'MUA':'BAN',j.e,j.sl0,q(j.tp),j.st,j.tx?new Date(j.tx).toISOString():'',q(j.x),q(j.why),j.rS!=null?j.rS.toFixed(3):'',q(j.ef),q(j.xf),jR(j)!=null?jR(j).toFixed(3):''].join(',')));
+$b('jcsv').onclick=()=>{const t=$b('jtx'),q=v=>v==null?'':String(v),L=[['thoi_gian_vao','san_pham','khung','chieu','tin_hieu_vao','cat_lo_ban_dau','chot_loi','trang_thai','thoi_gian_ra','tin_hieu_ra','ly_do','R_tin_hieu','gia_khop_vao','gia_khop_ra','R_thuc_te_sau_phi','bo_thong_so'].join(',')]
+  .concat(C.jr.slice().reverse().map(j=>[new Date(j.t).toISOString(),j.sym,TFL[j.tf]||j.tf,j.d>0?'MUA':'BAN',j.e,j.sl0,q(j.tp),j.st,j.tx?new Date(j.tx).toISOString():'',q(j.x),q(j.why),j.rS!=null?j.rS.toFixed(3):'',q(j.ef),q(j.xf),jR(j)!=null?jR(j).toFixed(3):'',j.q?`${j.q.n}/${j.q.x}/${j.q.atr}/${j.q.rr}`:''].join(',')));
  t.value=L.join('\n');t.hidden=false;t.select()};
 const tgS=(m,c)=>{const s=$b('tgS');s.hidden=!m;s.innerHTML=m?`<span class="${c||''}">${esc(m)}</span>`:''};
 $b('tk').onchange=()=>{C.tg.tk=$b('tk').value.trim();save()};$b('chat').onchange=()=>{C.tg.chat=$b('chat').value.trim();save()};
@@ -5781,6 +5795,11 @@ const TR=[
 ["Robot sẽ nhắc dời cắt lỗ và nhắc thoát. Không vào lệnh thì bấm “Bỏ lệnh đang theo dõi”.","Robot will alert you to move the stop and to exit. If you don't take the trade, tap “Drop tracked trade”.","Robot 会提醒移动止损和离场。若未入场，请点击“放弃跟踪的交易”。"],
 ["Bỏ lệnh đang theo dõi","Drop tracked trade","放弃跟踪的交易"],
 ["Dùng bộ mới","Use new set","使用新参数组"],
+["bộ đề xuất cũ","old suggested set","旧建议参数组"],
+["Không rõ bộ thông số","Unknown parameter set","参数组未知"],
+["Chạy thử bộ này (H4, chỉ mua, 12 sản phẩm, 2020–2026, sau phí 0,1%): khoảng +0,18R mỗi lệnh, thắng khoảng 37%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.","Backtest of this set (H4, buy only, 12 assets, 2020–2026, after a 0.1% fee): about +0.18R per trade, about 37% winners; profit comes from a few big trades, so many trades are needed to compare.","该参数组回测（H4，仅买入，12 个品种，2020–2026，扣除 0.1% 手续费）：每笔约 +0.18R，胜率约 37%，利润集中在少数大单上，因此需要较多交易才能比较。"],
+["Đang gộp nhiều bộ thông số: chọn một bộ để so với chạy thử.","Several parameter sets are mixed: pick one set to compare with the backtest.","当前混合了多个参数组：请选择一个参数组与回测比较。"],
+["Chưa có số chạy thử chung cho bộ này: xem thẻ kết quả tối ưu của nó ở tab Lọc & tối ưu.","No general backtest figures for this set yet: see its optimization result card in the Screen & Optimize tab.","该参数组暂无通用回测数据：请在“筛选与优化”页查看其优化结果卡片。"],
 ["Bộ đề xuất cũ 30/15/1,5/1:3: lãi chạy thử trước đây bị thổi phồng (vào lại ở đỉnh kênh sau chốt lời).","Old suggested set 30/15/1.5/1:3: its backtest profit used to be inflated (re-entry at the channel top after take profit).","旧建议参数组 30/15/1.5/1:3：以前的回测盈利被高估（止盈后在通道上沿再次入场）。"],
 ["Bộ “Đề xuất chung H4” mới: 30/10/3/1:5.","New “General H4 suggestion” set: 30/10/3/1:5.","新的“通用 H4 建议”参数组：30/10/3/1:5。"],
 ["Đổi được khi lệnh đang theo dõi đã đóng.","You can switch once the tracked trade has closed.","跟踪中的交易平仓后即可更换。"],
