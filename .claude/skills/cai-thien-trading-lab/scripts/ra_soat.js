@@ -34,9 +34,14 @@ const TABS=[['tbLab','lab'],['tbGop','gop'],['tbLoc','loc'],['tbLive','gia'],['t
    console.log(`${w}px ${lb.padEnd(8)} ${ok?'ổn':'CẦN XEM'}${r.over>0?' · tràn ngang '+r.over+'px':''}${r.prim.length?' · nhiều nút chính: '+JSON.stringify(r.prim):''}${r.cut.length?' · chữ bị cắt: '+r.cut.join(', '):''}${r.mis.length?' · ô lệch hàng: '+r.mis.join(', '):''}`);
    if(w==390)await pg.screenshot({path:path.join(OUT,lb.replace('·','_')+'.png'),fullPage:true})});
   await pg.close()}
+ /* Mở mọi mục thu gọn (Thông số khác, form Thêm nhắc, Tạo sổ…) rồi quét lại chữ bị cắt, ô lệch hàng (390 và 320 px) */
+ for(const w of [390,320]){const pg=await mo(w);await diQua(pg,async lb=>{await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));await pg.waitForTimeout(200);
+  const r=await scan(pg);if(r.cut.length||r.mis.length){bad++;console.log(`${w}px ${lb.padEnd(8)} CẦN XEM (mở mục)${r.cut.length?' · chữ bị cắt: '+r.cut.join(', '):''}${r.mis.length?' · ô lệch hàng: '+r.mis.join(', '):''}`)}});await pg.close()}
  /* Ngôn ngữ: mở mọi mục thu gọn ở từng màn hình rồi đọc danh sách câu bộ dịch chưa tìm thấy (tlMiss, tlMissP) */
  for(const lang of ['en','zh']){const pg=await mo(390,{lang});
-  await diQua(pg,async()=>{await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));await pg.waitForTimeout(250)});
+  const lay=[];await diQua(pg,async lb=>{await pg.waitForTimeout(250);const r=await scan(pg);if(r.cut.length||r.mis.length){bad++;lay.push(`${lb}${r.cut.length?' · chữ bị cắt: '+r.cut.join(', '):''}${r.mis.length?' · ô lệch hàng: '+r.mis.join(', '):''}`)}
+   await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));await pg.waitForTimeout(250)});
+  if(lay.length)console.log(`${lang.padEnd(5)} CẦN XEM · bố cục:\n  `+lay.join('\n  '));
   const m=await pg.evaluate(()=>[...(window.tlMiss||[]),...(window.tlMissP||[])]);const v=[...new Set(m.filter(s=>VI.test(s)))];if(v.length)bad++;
   console.log(`${lang.padEnd(5)} ${v.length?'CẦN XEM · '+v.length+' câu chưa dịch:\n  '+v.slice(0,15).map(s=>s.slice(0,90)).join('\n  '):'ổn · không còn câu tiếng Việt chưa dịch'}`);await pg.close()}
  /* Giao diện Sáng: tràn ngang và ảnh để xem bằng mắt */
