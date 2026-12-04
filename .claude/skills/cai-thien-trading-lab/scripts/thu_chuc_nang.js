@@ -243,9 +243,12 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   n=await nLog();PX.SOLUSDT=100;await an(true);const Bd=Math.floor(pgNow/H4)*H4+H4;
   SPIKE.SOLUSDT=[{t:Bd+H4-5*6e4,h:tp1+1},{t:Bd+H4+2*6e4,h:153}];await tua(Bd+H4+10*6e4-pgNow);
   await an(false);await wsMo();await tua(3000);await luu();await tua(3000);await luu();G=await moi(n);
-  const K=G.map(g=>g.split('\n')[0]).filter(g=>/SOLUSDT H4/.test(g)).reverse(),mong=['SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('chốt lời'),'Nhắc bù · '+mua(),'Nhắc bù · '+ra('cắt lỗ')];
+  const K=G.map(g=>g.split('\n')[0]).filter(g=>/SOLUSDT H4/.test(g)).reverse(),mong=['Nhắc bù · SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('chốt lời'),'Nhắc bù · '+mua(),'Nhắc bù · '+ra('cắt lỗ')];
   ok('PP6 nhắc bù qua hai ranh giới nến H4: dời cắt lỗ lúc nến k+1 mở → chốt lời cuối nến k+1 → nến k+2 vượt đỉnh kênh vào MUA → thủng cắt lỗ trong cùng nến 1 phút: đủ nhắc, đúng thứ tự',
    vao&&K.length==4&&K.every((g,i)=>g.startsWith(mong[i])),(vao?'':'không vào lệnh trước khi ẩn · ')+(K.join(' / ')||'không có nhắc PP6 nào'));
+  {const tt=await txt('#botT'),ld=await pg.evaluate(()=>[...document.querySelectorAll('#botT div')].map(d=>d.innerText));
+   ok('Khung nhắc tóm tắt đợt nhắc bù: 4 nhắc theo thứ tự thời gian, rồi “Lệnh PP6 lúc này: không có lệnh đang mở” (đã cắt lỗ)',
+    /Nhắc bù: 4 nhắc trong lúc robot tạm dừng/.test(tt)&&/dời cắt lỗ[^]*chốt lời[^]*PP6 → MUA[^]*cắt lỗ/.test(ld[0]||'')&&/PP6 SOLUSDT · H4: không có lệnh đang mở/.test(tt),tt.replace(/\n/g,' ⏎ '))}
   SPIKE.SOLUSDT=null;await dayN('SOLUSDT',100);
   await sang();n=await nLog();await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);G=await moi(n);
   n=await nLog();await dayN('SOLUSDT',tp1+1);const Ga=await moi(n);
@@ -266,8 +269,10 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
    let up=null,dn=null;for(let i=1;i<=40&&up==null;i++){const y=b.a+(k0+i)*b.st;if(co(y))up=y}
    for(let i=0;i<=40&&dn==null;i++){const y=b.a+(k0-i)*b.st;if(y<b.S.x-1e-9&&co(y))dn=y}return{a:b.a,st:b.st,x:b.S.x,up,dn}},bookBTC);
   const P0=(S.up+S.dn)/2,lo=S.dn-3.3*S.st;
+  const H4=144e5,sl0=106-D.atr*10,sl1=Math.max(sl0,95),tp=D.rr>0?106+D.rr*(106-sl0):null;
+  await tua(Math.floor(pgNow/H4)*H4+H4+MN-pgNow);T0=Math.floor(pgNow/MN)*MN;await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);
   await dayN('ETHUSDT',2050);await dayN('ETHUSDT',2010);await dayN('BTCUSDT',P0);
-  n=await nLog();PX.ETHUSDT=2010;PX.BTCUSDT=P0;await an(true);const B0=Math.floor(pgNow/MN)*MN;
+  n=await nLog();PX.ETHUSDT=2010;PX.BTCUSDT=P0;PX.SOLUSDT=100;await an(true);const B0=Math.floor(pgNow/MN)*MN,Hb=Math.floor(B0/H4)*H4+H4;
   SPIKE.ETHUSDT=[{t:B0+60*MN,l:1950},{t:B0+600*MN,h:2070},{t:B0+1150*MN,l:1990}];SPIKE.BTCUSDT=[{t:B0+300*MN,h:115.3},{t:B0+900*MN,l:lo}];
   await tua(B0+1200*MN-pgNow);await an(false);await wsMo();await tua(3000);await luu();let G=(await moi(n)).reverse();
   const L=luoi(G),cham=L.length==1?[...L[0].matchAll(/(▲ Lên|▼ Xuống) chạm mắc (-?\d+)/g)].map(m=>(m[1][0]=='▲'?'+':'-')+m[2]).join(' '):'',
@@ -277,14 +282,22 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   const Bk=so(G),hg=Bk.map(g=>/\n(?:.*\n)*?BTCUSDT (lên|xuống) chạm mắc/.exec(g)).map(m=>m&&m[1]);
   ok(`Theo sổ, ẩn app 20 giờ: giá lên 115,3 rồi xuống ${lo}: 2 nhắc bù, nhắc lên trước, nhắc xuống sau (nhắc mới nhất đúng chiều giá đang ở)`,
    Bk.length==2&&Bk.every(g=>/^Nhắc bù · /.test(g))&&hg.join()=='lên,xuống',Bk.map(x=>x.split('\n')[0]).join(' / ')+' · chiều: '+hg.join(', '));
-  SPIKE.ETHUSDT=SPIKE.BTCUSDT=null;n=await nLog();await an(true);await tua(30*MN);await an(false);await wsMo();await tua(3000);await luu();G=await moi(n);T0=Math.floor(pgNow/MN)*MN;
+  {const H=await pg.evaluate(T=>T.map(t=>{const d=new Date(t),q=v=>String(v).padStart(2,'0');return q(d.getDate())+'/'+q(d.getMonth()+1)+' '+q(d.getHours())+':'+q(d.getMinutes())}),[300,600,900,1150].map(m=>B0+m*MN).concat(Hb)),
+    tt=await txt('#botT'),dong=(await pg.evaluate(()=>(document.querySelector('#botT div')||{}).innerText||'')).split('\n').slice(1),
+    can=[...(sl1>sl0?[[H[4],/SOLUSDT H4: dời cắt lỗ lên /]]:[]),[H[0],/BTCUSDT · PP1: MUA/],[H[0],/BTCUSDT lên tới 110\b/],[H[0],/BTCUSDT xuống tới 100\b/],[H[1],/ETHUSDT lên tới 2\.050/],[H[2],/BTCUSDT · PP1: MUA/],[H[3],/ETHUSDT xuống chạm mắc lưới 0\b/]];
+   ok('Nhắc bù ghi giờ xảy ra (“Lúc …”, theo nến 1 phút): sổ phút 300 và 900, lưới lần chạm mắc cuối phút 1.150',
+    Bk.length==2&&Bk[0].includes('Lúc '+H[0]+',')&&Bk[1].includes('Lúc '+H[2]+',')&&L.length==1&&L[0].includes('Lúc '+H[3]+','),[...Bk,...L].map(g=>(/Lúc [^,]*/.exec(g)||['không ghi giờ'])[0]).join(' / ')+' · đúng: '+[H[0],H[2],H[3]].join(' / '));
+   const pp=`PP6 SOLUSDT · H4: Đang theo dõi lệnh MUA vào 106 · cắt lỗ ${String(sl1).replace('.',',')}`+(tp!=null?` · chốt lời ${String(tp).replace('.',',')}`:'');
+   ok(`Khung nhắc tóm tắt cả đợt nhắc bù theo thứ tự thời gian xảy ra, có giờ từng nhắc (${can.length} nhắc: ${sl1>sl0?'PP6 dời cắt lỗ lúc nến H4 mới mở, ':''}sổ, hai mức giá BTCUSDT lặp lại 110 và 100 cùng phút 300, mức 2.050, sổ, lưới), rồi lệnh PP6 đang giữ: “${pp}”`,
+    tt.includes(`Nhắc bù: ${can.length} nhắc trong lúc robot tạm dừng`)&&tt.includes(pp)&&dong.length==can.length&&can.every(([h,re],i)=>dong[i].startsWith(h+' · ')&&re.test(dong[i])),tt.replace(/\n/g,' ⏎ '))}
+  SPIKE.ETHUSDT=SPIKE.BTCUSDT=null;await pg.evaluate(()=>{const b=document.getElementById('botTx');if(b)b.click()});n=await nLog();await an(true);await tua(30*MN);await an(false);await wsMo();await tua(3000);await luu();G=await moi(n);T0=Math.floor(pgNow/MN)*MN;
   ok('Ẩn rồi mở lại lần nữa: Mắc lưới và Theo sổ không nhắc trùng',!luoi(G).length&&!so(G).length,G.map(x=>x.split('\n')[0]).join(' / '));
   /* Sổ chưa xác nhận, giá lắc qua lại: dưới mắc có lệnh 0,3 bước → 1,3 bước → 0,3 → 1,3 → về giữa → 0,3 bước: chỉ hai kế hoạch khác nhau, mỗi kế hoạch nhắc một lần */
   const Y=[S.dn-0.3*S.st,S.dn-1.3*S.st,S.dn-0.3*S.st,S.dn-1.3*S.st,P0,S.dn-0.3*S.st],dem=[];
   for(const y of Y){const m=await nLog();await dayN('BTCUSDT',y);dem.push(so(await moi(m)).length)}
   ok('Theo sổ, giá lắc qua lại giữa các mắc khi sổ chưa xác nhận: mỗi kế hoạch chỉ nhắc một lần (không nhắc lại kế hoạch đã nhắc)',dem.join()=='1,1,0,0,0,0',
    'số nhắc theo từng giá '+Y.map(v=>+v.toFixed(2)).join(' → ')+': '+dem.join(', ')+' · đúng 1, 1, 0, 0, 0, 0');
-  await dayN('BTCUSDT',P0);await dayN('ETHUSDT',2010);T0=Math.floor(pgNow/MN)*MN}
+  await dayN('BTCUSDT',P0);await dayN('ETHUSDT',2010);await dayN('SOLUSDT',sl1-1);await dayN('SOLUSDT',100);T0=Math.floor(pgNow/MN)*MN}
  /* Telegram báo lỗi rồi hết lỗi */
  TGFAIL=true;await pg.evaluate(()=>document.getElementById('r_test').click());await W(400);
  ok('Telegram lỗi: dòng trạng thái báo lỗi của Telegram',/Telegram: Telegram báo lỗi: Unauthorized/.test(await txt('#r_statT')),await txt('#r_statT'));
