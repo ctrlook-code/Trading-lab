@@ -134,6 +134,22 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
    if(v.an||/Không chạy được|undefined|NaN/.test(v.t))sai.push(k+': '+(v.an?'video ẩn':v.t.slice(0,80)));if(v.w)sai.push(k+': '+v.w.slice(0,80))}
   ok('Video minh hoạ: dựng theo thông số đang nhập ngay khi mở app và với cả 7 phương pháp, không còn chế độ Ví dụ',!sai.length,sai.slice(0,4).join(' | '))}
 
+ /* Bước Tổng kết: lý do tình huống không có trong video hiện thành danh sách riêng, không nối vào câu tổng kết; lưới không giới hạn lệnh và chưa nhập vốn phải có lý do.
+    Bản dịch: mọi lý do dịch được với ngưỡng bất kỳ (câu PP7 “luôn đạt ≤ X%” từng chỉ dịch được khi X = 100) */
+ {const sai=[],cuoi=async(P,k,v)=>{await P.selectOption('#method',k);await P.evaluate(v=>{for(const [q,x] of Object.entries(v)){const e=document.getElementById('p_'+q);e.value=x;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}},v);await P.waitForTimeout(450);
+   await P.evaluate(()=>{document.getElementById('d_notes').open=true;document.getElementById('demo').open=true;const s=document.getElementById('demoCh'),o=[...s.options].pop();if(o){s.value=o.value;s.dispatchEvent(new Event('change'))}});await P.waitForTimeout(250);
+   return P.evaluate(()=>({cap:[...document.getElementById('demoT').childNodes].filter(n=>!(n.classList&&n.classList.contains('dls'))).map(n=>n.textContent).join(''),ls:[...document.querySelectorAll('#demoT ul.dls li')].map(e=>e.textContent),all:document.getElementById('demoT').innerText}))};
+  let v=await cuoi(pg,'buygrid',{max:0,cap:0});
+  if(v.ls.length!=2||!v.ls.some(t=>/Tối đa lệnh mở = 0/.test(t))||!v.ls.some(t=>/Chưa nhập Vốn tài khoản/.test(t)))sai.push('PP1 không giới hạn, chưa nhập vốn: '+JSON.stringify(v.ls));
+  if(/Chưa nhập|Tối đa lệnh mở/.test(v.cap))sai.push('lý do còn nối vào câu tổng kết: '+v.cap.slice(0,80));
+  v=await cuoi(pg,'buygrid',{max:5,cap:510});if(v.ls.length)sai.push('PP1 đủ tình huống mà vẫn có lý do: '+JSON.stringify(v.ls));
+  const cx=await br.newContext({viewport:{width:390,height:800}}),P=await cx.newPage();await P.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+  await P.goto('file://'+HTML);await P.evaluate(()=>localStorage.setItem('tl_set',JSON.stringify({lang:'en'})));await P.reload();await P.waitForTimeout(500);
+  for(const [k,x] of [['crt',{pat:'both',b2p:50}],['crt',{pat:'sw',b2p:150}],['buygrid',{max:0,cap:0}],['buygrid',{max:2,cap:0}]]){const r=await cuoi(P,k,x);
+   const vn=r.all.split('\n').filter(t=>/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(t));if(vn.length)sai.push('en '+k+' '+JSON.stringify(x)+': '+vn[0].slice(0,80))}
+  await cx.close();
+  ok('Video, bước Tổng kết: lý do tình huống không có trong video là danh sách riêng (lưới không giới hạn lệnh, chưa nhập vốn có lý do), dịch đủ với ngưỡng bất kỳ',!sai.length,sai.slice(0,4).join(' | '))}
+
  console.log('— Bấm tay');
  {await moThietLap();await pg.selectOption('#method','buygrid');await pg.click('#srcSeg [data-s=tay]');await pg.fill('#p0','100');const p={mode:'pct',step:1,qty:1,max:20,cap:0};await datP(p,thuong('buygrid'));
   await pg.click('#reset');await W(100);const seq=[1,1,1,-1,-1,-1,-1,-1];for(const d of seq)await pg.click(d>0?'#up':'#dn');
