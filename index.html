@@ -1765,14 +1765,18 @@ function addHold(B){const k='hold|'+B.length+'|'+B[0].o+'|'+B[B.length-1].c;if(s
  saved.push({k,l:'Chỉ giữ sản phẩm (mua ở giá đầu, giữ đến cuối) · '+B.length+' nến',ddp:dd,pc:r,rc:r})}
 /* ===== Hiển thị ===== */
 /* Thanh điều khiển nổi: chỉ hiện khi đã có mô phỏng và khung điều khiển gốc không nằm trên màn hình */
-let ctlSeen=true;
-function dock(){const d=$('dock');if(!d)return;const on=!!S&&!ctlSeen;d.hidden=!on;if(!on)return;const man=$('mode').value=='man';$('dkA').hidden=man;$('dkM').hidden=!man;
+let ctlSeen=true,notesVis=false,notesSeen=false;
+function dock(){const d=$('dock');if(!d)return;const on=!!S&&!ctlSeen&&!notesSeen;d.hidden=!on;if(!on)return;const man=$('mode').value=='man';$('dkA').hidden=man;$('dkM').hidden=!man;
  ctlTxt('dk')}
 /* Dòng Giá · Tổng giống nhau ở thanh nổi (dk_) và khung điều khiển gốc (ct_) */
 function ctlTxt(p){const man=$('mode').value=='man',net=S.real+S.fl;$(p+'_px').textContent='Giá '+fmt(S.x,5);$(p+'_pl').textContent='Tổng '+fmtM(net);$(p+'_pl').className=fmtM(net)=='0'?'':cls(net);
  /* Dòng 2 giống nhau ở hai hộp: cháy (nếu có) · nến đã chạy · vị trí so với giá khởi tạo */
  $(p+'_sub').innerHTML=(S.dead?'<b class="neg">TÀI KHOẢN CHÁY</b> · ':'')+(man?'':'Nến '+di+'/'+bars.length+' · ')+(S.noLad?'giá đầu '+fmt(S.a,5):'mắc '+fmt(Math.round((S.x-S.a)/S.st),0)+' · khởi tạo '+fmt(S.a,5))}
 if('IntersectionObserver' in window)new IntersectionObserver(E=>{ctlSeen=E[0].isIntersecting;dock()},{threshold:0}).observe($('labCtl'));
+/* Đang xem “Cách hoạt động” (mở và trên màn hình) thì ẩn thanh nổi: nó từng che hàng nút của video minh hoạ */
+const notesUp=()=>{notesSeen=notesVis&&$('d_notes').open;dock()};
+if('IntersectionObserver' in window)new IntersectionObserver(E=>{notesVis=E[0].isIntersecting;notesUp()},{threshold:0}).observe($('d_notes'));
+$('d_notes').addEventListener('toggle',notesUp);
 $('dock').onclick=$('ctM').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)$(b.dataset.c).click()};
 /* Chữ giải thích thang giá, lệnh đang mở và biểu đồ giá theo loại phương pháp: PP6, PP7 (có cắt lỗ, không có mắc lưới), PP5 (lô mua thêm), lưới thường */
 /* Tên màu nhấn (Cài đặt → Màu nhấn) để chú thích không ghi sai màu khi người dùng đổi màu */

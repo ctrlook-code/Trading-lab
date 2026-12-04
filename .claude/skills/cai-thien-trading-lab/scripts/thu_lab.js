@@ -117,8 +117,22 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   await pg.evaluate(()=>scrollTo(0,document.body.scrollHeight));await W(300);U=await doc(pg);const s2=[];
   if(!U.dock)s2.push('không hiện thanh nổi khi khung gốc cuộn khỏi màn hình');else{await pg.click('#dock [data-c=nxt]');await W(200);U=await doc(pg);
    if(!U.ctsub.includes('Nến 5/'))s2.push('nút ⏭ của thanh nổi: '+U.ctsub);if(!U.dock||U.dock.sub!==U.ctsub||U.dock.pl!==U.ctpl||U.dock.px!==U.ctpx)s2.push('thanh nổi khác khung gốc: '+JSON.stringify(U.dock)+' / '+U.ctsub)}
+  /* Đang xem “Cách hoạt động” (mở, trên màn hình): thanh nổi ẩn để không che hàng nút của video; đóng mục thì hiện lại */
+  await pg.evaluate(()=>{const n=document.getElementById('d_notes');n.open=true;const v=document.getElementById('demo');if(v)v.open=true;n.scrollIntoView()});await W(400);
+  if((await doc(pg)).dock)s2.push('thanh nổi che “Cách hoạt động” đang mở');
+  await pg.evaluate(()=>{document.getElementById('d_notes').open=false;scrollTo(0,document.body.scrollHeight)});await W(400);
+  if(!(await doc(pg)).dock)s2.push('đóng “Cách hoạt động” mà thanh nổi không hiện lại');
   await pg.evaluate(()=>scrollTo(0,0));await W(300);if((await doc(pg)).dock)s2.push('thanh nổi vẫn hiện khi khung gốc trên màn hình');
-  ok('Thanh điều khiển nổi: hiện khi khung gốc cuộn khỏi màn hình, nút gọi lại nút gốc, cùng dòng số, ẩn khi cuộn lại',!s2.length,s2.join(' | '))}
+  ok('Thanh điều khiển nổi: hiện khi khung gốc cuộn khỏi màn hình, nút gọi lại nút gốc, cùng dòng số, ẩn khi cuộn lại và khi đang xem “Cách hoạt động”',!s2.length,s2.join(' | '))}
+
+ console.log('— Video minh hoạ theo thông số đang nhập');
+ {await pg.reload();await W(500);const sai=[];
+  /* Lúc mở app video dựng trước khi ô thông số hiện ra: từng báo “Không chạy được … reading 'value'” */
+  const xem=async()=>pg.evaluate(()=>{const d=document.getElementById('demo');return{an:d.hidden,ex:!!document.getElementById('demoM'),t:(document.getElementById('demoT')||{}).textContent||'',w:document.getElementById('demoW').hidden?'':document.getElementById('demoW').textContent}});
+  let v=await xem();if(v.an||/Không chạy được/.test(v.t))sai.push('mở app: '+(v.an?'video ẩn':v.t));if(v.ex)sai.push('còn thanh chọn Ví dụ / Thông số của tôi');
+  for(const k of await pg.evaluate(()=>Object.keys(METHODS))){await pg.selectOption('#method',k);await W(150);v=await xem();
+   if(v.an||/Không chạy được|undefined|NaN/.test(v.t))sai.push(k+': '+(v.an?'video ẩn':v.t.slice(0,80)));if(v.w)sai.push(k+': '+v.w.slice(0,80))}
+  ok('Video minh hoạ: dựng theo thông số đang nhập ngay khi mở app và với cả 7 phương pháp, không còn chế độ Ví dụ',!sai.length,sai.slice(0,4).join(' | '))}
 
  console.log('— Bấm tay');
  {await moThietLap();await pg.selectOption('#method','buygrid');await pg.click('#srcSeg [data-s=tay]');await pg.fill('#p0','100');const p={mode:'pct',step:1,qty:1,max:20,cap:0};await datP(p,thuong('buygrid'));
