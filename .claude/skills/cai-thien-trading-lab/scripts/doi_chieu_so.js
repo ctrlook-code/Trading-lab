@@ -169,8 +169,8 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
 /* Độ tin cậy của Tối ưu (hàm rel nguyên văn): kết quả dựng sẵn đủ 4 chấm; bước giá lớn “không đáng tin” ở cách Riêng → tối đa 1 chấm,
    bước giá chỉ nhắc hoặc cách Chung → không đổi */
 {const rel=new Function(ham(MOC_T,'rel')+';return rel')(),G=k=>({kind:k,cells:[1],nI:[100],rO:[0.2],raw:[0.3],sm:[0.3]}),c=(R,tk)=>rel({...R,tk},0,[]).s;
- const v=[c(G('one')),c(G('one'),[['X',{pc:3,fl:0,bad:true}]]),c(G('one'),[['X',{pc:.3,fl:0,bad:false}]]),c(G('all'),[['X',{pc:3,fl:0,bad:true}]])];
- ok('Độ tin cậy Tối ưu: đủ điều kiện 4 chấm; Riêng + giá nhảy từng nấc lớn tối đa 1 chấm; bước giá chỉ nhắc hoặc cách Chung không đổi',v.join()=='4,1,4,4',v.join()+' (đúng 4,1,4,4)')}
+ const v=[c(G('one')),c(G('one'),[['X',{pc:3,fl:0,bad:true}]]),c(G('one'),[['X',{pc:.3,fl:0,bad:false}]]),c(G('all'),[['X',{pc:3,fl:0,bad:true}]]),c({...G('all'),rO:[-0.12]}),c({...G('all'),rO:[0]}),c({...G('all'),rO:[-0.12],bI:[1],bO:[0]})];
+ ok('Độ tin cậy Tối ưu: đủ điều kiện 4 chấm; Riêng + giá nhảy từng nấc lớn tối đa 1 chấm; bước giá chỉ nhắc hoặc cách Chung không đổi; lỗ (hoặc 0) ở phần kiểm tra tối đa 2 chấm dù không thua bộ so sánh; lỗ + cháy 1 chấm',v.join()=='4,1,4,4,2,2,1',v.join()+' (đúng 4,1,4,4,2,2,1)')}
 
 /* ===== Phần 2: chạy trong app với nến Binance giả lập ===== */
 (async()=>{const {chromium}=require('playwright');const br=await chromium.launch();
