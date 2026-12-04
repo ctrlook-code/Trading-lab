@@ -783,7 +783,12 @@ const BN_REST=['https://data-api.binance.vision','https://api.binance.com'];
 async function bnGet(path){let e;for(const b of BN_REST){try{const r=await fetch(b+path,{cache:'no-store'});
   if(!r.ok){const t=await r.text().catch(()=>'');let m='';try{m=JSON.parse(t).msg||''}catch(x){}
    const x=Error('HTTP '+r.status+(/invalid symbol/i.test(t)?' – mã không có trên Binance':m?' – '+m:''));x.code=r.status;throw x}
-  return await r.json()}catch(x){e=x;if(x.code==400)break}}throw e}
+  return await r.json()}catch(x){e=x;if(x.code==400)break}}
+ /* data-api.binance.vision trả lỗi 400 (mã không hợp lệ) không kèm header CORS, nên trình duyệt chỉ thấy lỗi mạng như khi mất mạng.
+    Mọi địa chỉ đều lỗi mạng mà đường dẫn có mã sản phẩm: hỏi Binance một lần, Binance vẫn trả lời thì là mã không có trên Binance */
+ if(e&&e.code==null&&/[?&]symbol=/.test(path)){let ok=false;try{ok=(await fetch(BN_REST[0]+'/api/v3/ping',{cache:'no-store'})).ok}catch(x){}
+  if(ok){const x=Error('HTTP 400 – mã không có trên Binance');x.code=400;throw x}}
+ throw e}
 /* Mã đã ngừng giao dịch (Binance vẫn trả nến cũ, ví dụ XMRUSDT tới 02/2024): nến mới nhất (giờ mở t, khung tf) cũ hơn 2 nến
    so với bây giờ thì trả ngày của nến đó (dd/mm/yyyy), không thì '' */
 const BN_MS={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'2h':72e5,'4h':144e5,'6h':216e5,'8h':288e5,'12h':432e5,'1d':864e5,'3d':2592e5,'1w':6048e5,'1M':27e8};
@@ -3082,6 +3087,7 @@ async function load(){
   /* Mã đã ngừng giao dịch: chỉ có nến cũ, không kết nối giá trực tiếp */
   const d0=z?bnStop(z.t,L.tf):'';if(d0){stat('Đã ngừng giao dịch','bad');$('lerr').textContent=L.sym+' đã ngừng giao dịch trên Binance từ '+d0+': biểu đồ chỉ có nến cũ, không có giá trực tiếp.';return}}
  catch(e){if(g!==L.gen)return;stat('Không tải được dữ liệu','bad');
+  if(e.code==400){stat('Không có mã này','bad');$('lerr').textContent='Không có mã '+L.sym+' trên Binance.';return}
   $('lerr').textContent='Không lấy được giá. Nếu bạn đang mở bản lưu trong claude.ai thì bản này không được phép kết nối ra ngoài, hãy mở bản trên GitHub Pages. Nếu không, hãy kiểm tra mạng hoặc mã sản phẩm (ví dụ BTCUSDT). Chi tiết: '+e.message;return}
  try{const t=await getJ(`/api/v3/ticker/24hr?symbol=${L.sym}`);if(g===L.gen)tick({c:+t.lastPrice,o:+t.openPrice,h:+t.highPrice,l:+t.lowPrice})}catch(e){}
  conn(g,0)}
@@ -4779,6 +4785,7 @@ const TR=[
 ["BTCUSDT đã ngừng giao dịch trên Binance từ 20/02/2024: robot sẽ không có giá để nhắc.","BTCUSDT has not traded on Binance since 20/02/2024: the robot would get no prices to alert on.","BTCUSDT 自 20/02/2024 起已在 Binance 停止交易：机器人将没有价格可用于提醒。"],
 ["BTCUSDT đã ngừng giao dịch trên Binance từ 20/02/2024: biểu đồ chỉ có nến cũ, không có giá trực tiếp.","BTCUSDT has not traded on Binance since 20/02/2024: the chart only has old candles, no live price.","BTCUSDT 自 20/02/2024 起已在 Binance 停止交易：图表只有旧 K 线，没有实时价格。"],
 ["Đã ngừng giao dịch","Trading stopped","已停止交易"],
+["Không có mã này","Symbol not found","没有此代码"],
 ["Bước giá khoảng 0.3% giá: mua bán theo giá thị trường mất thêm ít nhất ngần ấy mỗi vòng (chênh lệch mua–bán); với PP6, PP7 nên cộng vào ô Chi phí.","Price tick about 0.3% of price: market buys and sells lose at least that much more per round trip (bid–ask spread); for PP6, PP7 add it to the Cost box.","最小价格变动约为价格的 0.3%：按市价买卖每个来回至少多损失这么多（买卖价差）；PP6、PP7 应把它加到“成本”框中。"],
 ["Bước giá khoảng 3.33% giá: giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin.","Price tick about 3.33% of price: the price moves in large steps, backtest results are not reliable.","最小价格变动约为价格的 3.33%：价格按大档位跳动，回测结果不可信。"],
 ["Bước giá khoảng 0.55% giá, 25% số nến không đổi giá: giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin.","Price tick about 0.55% of price, 25% of candles with no price change: the price moves in large steps, backtest results are not reliable.","最小价格变动约为价格的 0.55%，25% 的 K 线价格不变：价格按大档位跳动，回测结果不可信。"],
