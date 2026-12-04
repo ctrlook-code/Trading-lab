@@ -1028,13 +1028,13 @@ function makeDonchian(p,a){
  s.lines=c=>{const q=chan(c);return q?[q.hi,q.lo]:[]};
  /* Nhật ký cho video minh hoạ (chỉ ghi khi s.trace được bật, không đổi logic). nt: tín hiệu không vào lệnh (đang có lệnh cùng chiều, chiều không chọn), mỗi nến ghi một lần */
  const TRC=o=>{if(s.trace)s.trace.push({...o,c:s.cb-1})},nt=(d,why)=>{if(s.trace&&!s.trace.some(z=>z.k=='skip'&&z.c==s.cb-1&&z.d==d&&z.why==why))TRC({k:'skip',d,why})};
- const enter=(d,e,c,i)=>{sig++;const no=t=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t});TRC({k:'skip',d,why:/ATR/.test(t)?'noatr':/cắt lỗ/.test(t)?'past':'bal',e})};
+ const enter=(d,e,c,i,mk)=>{sig++;const no=t=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t});TRC({k:'skip',d,why:/ATR/.test(t)?'noatr':/cắt lỗ/.test(t)?'past':'bal',e})};
   let sl;if(ak>0){if(!(ch.atr>0))return no('chưa đủ '+AN+' nến để tính ATR');sl=e-d*ak*ch.atr}else sl=d>0?ch.xl:ch.xh;
   const r=(e-sl)*d,bal=p.capital+s.real;
   if(!(r>E*e))return no('giá vào đã vượt qua mức cắt lỗ');
   if(!(bal>0))return no('số dư tài khoản không còn dương');
   const R=bal*rk,q=R/r,tp=rr>0?e+d*rr*r:null;id++;s.open.set(id,{e,d,q,sl,s0:sl,tp,R,ce:c});s.not+=q*e;s.ev.push({i,x:e,o:d>0?1:0});
-  TRC({k:'in',id,d,e,sl,tp,a:ch.atr,hi:ch.hi,lo:ch.lo,m:byC?'close':(d>0?e>ch.hi:e<ch.lo)?'gap':'touch'});
+  TRC({k:'in',id,d,e,sl,tp,a:ch.atr,hi:ch.hi,lo:ch.lo,m:mk||(byC?'close':(d>0?e>ch.hi:e<ch.lo)?'gap':'touch')});
   LG(s,{i,t:W(d),x:e,q,n:'#'+id+' · cắt lỗ '+fmt(sl,6)+(tp!=null?' · chốt lời '+fmt(tp,6):' · không chốt lời cố định')+' · rủi ro '+fmt(R)})};
  const shut=(k,P,y,t,i)=>{const pl=flP(P,y);s.real+=pl;s.cyc++;s.not-=P.q*P.e;s.open.delete(k);
   TRC({k:'out',id:k,y,r:pl/P.R,why:/^Cắt/.test(t)?'sl':/^Thoát/.test(t)?'ch':/^Chốt/.test(t)?'tp':'time'});
@@ -1064,7 +1064,10 @@ function makeDonchian(p,a){
    /* Cắt lỗ / chốt lời trong nến: khớp đúng tại mức */
    for(const [k,P] of [...s.open]){const hs=P.d>0?x<=P.sl:x>=P.sl,ht=P.tp!=null&&(P.d>0?x>=P.tp:x<=P.tp);
     if(hs)shut(k,P,P.sl,(P.sl===P.s0?'Cắt lỗ ':'Thoát theo kênh ')+W(P.d),i);
-    else if(ht)shut(k,P,P.tp,'Chốt lời '+W(P.d),i)}
+    /* Chốt lời mà giá vẫn ở ngoài kênh: lệnh chờ đặt lại ngay đã bị vượt nên khớp ngay ở giá chốt lời (12/2026: trước đây vào lại ở đỉnh/đáy kênh,
+       mức giá đã đi qua trước khi chốt lời, làm lãi PP6 có chốt lời bị thổi phồng; nay kết quả theo nến H4 và theo đường đi từ nến H1 trùng nhau) */
+    else if(ht){shut(k,P,P.tp,'Chốt lời '+W(P.d),i);
+     if(!byC&&ch&&ok(P.d)&&!(P.d>0?eB:eS)&&!has(P.d)&&(P.d>0?P.tp>=ch.hi:P.tp<=ch.lo)){if(P.d>0)eB=true;else eS=true;enter(P.d,P.tp,c,i,'tp')}}}
    /* Vào theo lệnh chờ: giá chạm đỉnh/đáy kênh trong nến thì vào đúng tại mức đó */
    if(!byC&&ch){
     if(ok(1)&&!eB&&!has(1)&&x>=ch.hi&&y0<ch.hi){eB=true;enter(1,ch.hi,c,i)}
@@ -1571,7 +1574,7 @@ function donAuto(b,q,tr,C){const P=v=>fmt(v,2),N=Math.round(q.n),X=Math.round(q.
   for(const e of E){
    if(e.k=='mv'&&cur){cur.cs=e.sl;continue}
    if(e.k=='in'){cur={...e,sl0:e.sl,cs:e.sl};const s=e.d>0;
-    cap.push((e.m=='gap'?'Giá mở '+P(e.e)+' đã '+(s?'vượt đỉnh':'dưới đáy')+' kênh '+N+' nến ('+P(s?e.hi:e.lo)+') → '+(s?'mua':'bán')+' ở giá mở.':
+    cap.push((e.m=='tp'?'Vừa chốt lời mà giá vẫn '+(s?'trên đỉnh':'dưới đáy')+' kênh '+N+' nến ('+P(s?e.hi:e.lo)+') → '+(s?'mua':'bán')+' lại ngay ở giá chốt lời ('+P(e.e)+').':e.m=='gap'?'Giá mở '+P(e.e)+' đã '+(s?'vượt đỉnh':'dưới đáy')+' kênh '+N+' nến ('+P(s?e.hi:e.lo)+') → '+(s?'mua':'bán')+' ở giá mở.':
      e.m=='close'?'Nến trước đóng '+(s?'trên đỉnh':'dưới đáy')+' kênh '+N+' nến → '+(s?'mua':'bán')+' ở giá mở nến này ('+P(e.e)+').':
      'Giá chạm '+(s?'đỉnh':'đáy')+' kênh '+N+' nến ('+P(e.e)+') → '+(s?'mua':'bán')+' ngay tại mức này.')+
      (k>0?' Cắt lỗ ban đầu '+P(e.sl)+' (giá vào '+(s?'−':'+')+' '+fmt(k,2)+' × ATR '+P(e.a)+').':' Cắt lỗ ban đầu '+P(e.sl)+' ('+(s?'đáy':'đỉnh')+' kênh thoát '+X+' nến).')+
@@ -3891,24 +3894,26 @@ function openRisk(){const L=[];for(const r of C.rules){const P=r.t=='don'&&r.pos
   const cur=z.q*Math.max(0,(P.e-P.sl)*P.d);L.push({r,P,...z,cur,lock:(P.sl-P.e)*P.d>=0})}
  return{L,risk:L.reduce((a,x)=>a+x.cur,0),val:L.reduce((a,x)=>a+x.v,0)}}
 const pctC=v=>fmt(v/C.cap*100,1)+'%';
-/* Xét một giá theo đúng quy tắc PP6 của Lab (lệnh chờ): đang có lệnh mà chạm cắt lỗ / chốt lời thì thoát; rồi (cả khi vừa thoát ở giá này, ví dụ cắt lỗ lệnh bán
-   ở đúng đỉnh kênh thì đảo chiều mua) giá đi qua đỉnh/đáy kênh thì vào đúng mức kênh, giá đầu tiên của nến đã vượt kênh thì vào ở giá đó;
+/* Xét một giá theo đúng quy tắc PP6 của Lab (lệnh chờ): đang có lệnh mà chạm cắt lỗ / chốt lời thì thoát; chốt lời mà mức chốt lời vẫn ở ngoài kênh
+   thì vào lại ngay cùng chiều ở giá chốt lời; không thì (cả khi vừa thoát ở giá này, ví dụ cắt lỗ lệnh bán ở đúng đỉnh kênh thì đảo chiều mua)
+   giá đi qua đỉnh/đáy kênh thì vào đúng mức kênh, giá đầu tiên của nến đã vượt kênh thì vào ở giá đó;
    mỗi chiều vào tối đa một lần mỗi nến. r.lq: giá trước đó trong nến, r.ed: các chiều đã vào trong nến r.eo */
 function donTick(r,p,op,cu,at){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos,y0=r.lq&&r.lq.op===op?r.lq.p:null;r.lq={op,p};
  if(r.eo!==op){r.eo=op;r.ed=[]}
- if(P){const hs=P.d>0?p<=P.sl:p>=P.sl,ht=P.tp!=null&&(P.d>0?p>=P.tp:p<=P.tp);if(!hs&&!ht)return;
+ let rd=0;if(P){const hs=P.d>0?p<=P.sl:p>=P.sl,ht=P.tp!=null&&(P.d>0?p>=P.tp:p<=P.tp);if(!hs&&!ht)return;
+  if(!hs&&(P.d>0?r.side!='sell'&&P.tp>=h.hi:r.side=='both'&&P.tp<=h.lo)&&!r.ed.includes(P.d))rd=P.d;
   const y=hs?P.sl:P.tp,rm=(y-P.e)*P.d/Math.abs(P.e-P.s0);r.pos=null;
   const j=C.jr.find(z=>z.id===P.j);if(j&&j.st=='open'){j.st='closed';j.x=y;j.tx=Date.now();j.why=hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời';j.rS=rm}save();
   notify({r,cu,at,title:`${r.sym} ${TF}: THOÁT lệnh ${P.d>0?'MUA':'BÁN'} · ${hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời'}`,
    body:`Giá ${pf(p)} chạm ${hs?'mức cắt lỗ':'mức chốt lời'} ${pf(y)}. Lệnh vào ${pf(P.e)} · kết quả khoảng ${fmtS(rm,2)}R (chưa tính phí).`})}
  const up=r.side!='sell'&&!r.ed.includes(1)&&p>=h.hi&&(y0==null||y0<h.hi),dn=r.side=='both'&&!r.ed.includes(-1)&&p<=h.lo&&(y0==null||y0>h.lo);
- const d=up?1:dn?-1:0;if(!d)return;r.ed.push(d);
- const e=y0==null?p:d>0?h.hi:h.lo,sl=q.atr>0&&h.atr>0?e-d*q.atr*h.atr:d>0?h.xl:h.xh;if(!((e-sl)*d>0))return;
+ const d=rd||(up?1:dn?-1:0);if(!d)return;r.ed.push(d);
+ const e=rd?P.tp:y0==null?p:d>0?h.hi:h.lo,sl=q.atr>0&&h.atr>0?e-d*q.atr*h.atr:d>0?h.xl:h.xh;if(!((e-sl)*d>0))return;
  const rk=Math.abs(e-sl),tp=q.rr>0?e+d*q.rr*rk:null;
  const O=openRisk();const j={id:'j'+Date.now(),sym:r.sym,tf:r.tf,d,e,sl0:sl,tp,t:Date.now(),q:{...q},st:'open'};C.jr.unshift(j);if(C.jr.length>300)C.jr.length=300;
  r.pos={d,e,sl,s0:sl,tp,t:Date.now(),j:j.id};save();
  notify({r,cu,at,title:`${r.sym} ${TF}: PP6 → ${d>0?'MUA':'BÁN'} (phá ${d>0?'đỉnh':'đáy'} kênh ${q.n} nến)`,
-  body:`Giá ${pf(p)} ${d>0?'vượt đỉnh':'thủng đáy'} kênh ${pf(d>0?h.hi:h.lo)}.`+(e!==p?` Robot tính lệnh từ giá vào ${pf(e)} (lệnh chờ ở ${d>0?'đỉnh':'đáy'} kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.`:'')+`\nCắt lỗ ${pf(sl)} (${q.atr>0?fmt(q.atr,2)+' × ATR':d>0?'đáy kênh thoát':'đỉnh kênh thoát'}, cách ${fmt(rk/e*100,2)}%)`+
+  body:`Giá ${pf(p)} ${d>0?'vượt đỉnh':'thủng đáy'} kênh ${pf(d>0?h.hi:h.lo)}.`+(rd?` Vừa chốt lời mà giá vẫn ${d>0?'trên đỉnh':'dưới đáy'} kênh: vào lại ngay, Robot tính lệnh từ giá chốt lời ${pf(e)} (như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.`:e!==p?` Robot tính lệnh từ giá vào ${pf(e)} (lệnh chờ ở ${d>0?'đỉnh':'đáy'} kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.`:'')+`\nCắt lỗ ${pf(sl)} (${q.atr>0?fmt(q.atr,2)+' × ATR':d>0?'đáy kênh thoát':'đỉnh kênh thoát'}, cách ${fmt(rk/e*100,2)}%)`+
    (tp!=null?` · chốt lời ${pf(tp)} (1:${fmt(q.rr,1)})`:' · không chốt lời cố định, cắt lỗ dời theo kênh '+q.x+' nến')+
    sizeTxt(e,sl,O)+
    '\nRobot sẽ nhắc dời cắt lỗ và nhắc thoát. Không vào lệnh thì bấm “Bỏ lệnh đang theo dõi”.'})}
@@ -5770,6 +5775,8 @@ const TR=[
 ["Bỏ lệnh đang theo dõi","Drop tracked trade","放弃跟踪的交易"],
 ["Robot tính lệnh từ giá vào {} (lệnh chờ ở đỉnh kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Robot tracks the trade from entry {} (a stop order at the channel top, as in the backtest); your real fill goes in the PP6 trade journal.","Robot 按入场价 {} 跟踪订单（在通道顶部挂单，与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
 ["Robot tính lệnh từ giá vào {} (lệnh chờ ở đáy kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Robot tracks the trade from entry {} (a stop order at the channel bottom, as in the backtest); your real fill goes in the PP6 trade journal.","Robot 按入场价 {} 跟踪订单（在通道底部挂单，与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
+["Vừa chốt lời mà giá vẫn trên đỉnh kênh: vào lại ngay, Robot tính lệnh từ giá chốt lời {} (như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Take profit just hit while price is still above the channel top: re-enter right away; Robot tracks the trade from the take-profit price {} (as in the backtest); your real fill goes in the PP6 trade journal.","刚止盈而价格仍高于通道上沿：立即再次入场，Robot 按止盈价 {} 跟踪订单（与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
+["Vừa chốt lời mà giá vẫn dưới đáy kênh: vào lại ngay, Robot tính lệnh từ giá chốt lời {} (như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Take profit just hit while price is still below the channel bottom: re-enter right away; Robot tracks the trade from the take-profit price {} (as in the backtest); your real fill goes in the PP6 trade journal.","刚止盈而价格仍低于通道下沿：立即再次入场，Robot 按止盈价 {} 跟踪订单（与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
 ["Mở sổ & tính lệnh","Open book & calculate","打开账本并计算订单"],
 ["Mở sổ","Open book","打开账本"],
 ["Không vào lệnh","Not taken","未入场"],
@@ -6188,6 +6195,8 @@ const TR=[
 ["Giá chạm đỉnh kênh 20 nến (101,37) → mua ngay tại mức này.", "Price touches the 20-candle channel top (101.37) → buy right at this level.", "价格触及 20 根 K 线通道上沿（101.37）→ 立即在此价位买入。"],
 ["Giá chạm đáy kênh 20 nến (98,63) → bán ngay tại mức này.", "Price touches the 20-candle channel bottom (98.63) → sell right at this level.", "价格触及 20 根 K 线通道下沿（98.63）→ 立即在此价位卖出。"],
 ["Giá mở 102,37 đã vượt đỉnh kênh 20 nến (101,34) → mua ở giá mở.", "Open 102.37 is already above the 20-candle channel top (101.34) → buy at the open.", "开盘价 102.37 已高于 20 根 K 线通道上沿（101.34）→ 以开盘价买入。"],
+["Vừa chốt lời mà giá vẫn trên đỉnh kênh 20 nến (101,34) → mua lại ngay ở giá chốt lời (104,5).", "Take profit just hit while price is still above the 20-candle channel top (101.34) → buy again right away at the take-profit price (104.5).", "刚止盈而价格仍高于 20 根 K 线通道上沿（101.34）→ 立即以止盈价（104.5）再次买入。"],
+["Vừa chốt lời mà giá vẫn dưới đáy kênh 20 nến (101,34) → bán lại ngay ở giá chốt lời (98,5).", "Take profit just hit while price is still below the 20-candle channel bottom (101.34) → sell again right away at the take-profit price (98.5).", "刚止盈而价格仍低于 20 根 K 线通道下沿（101.34）→ 立即以止盈价（98.5）再次卖出。"],
 ["Giá mở 97,63 đã dưới đáy kênh 20 nến (98,66) → bán ở giá mở.", "Open 97.63 is already below the 20-candle channel bottom (98.66) → sell at the open.", "开盘价 97.63 已低于 20 根 K 线通道下沿（98.66）→ 以开盘价卖出。"],
 ["Nến trước đóng trên đỉnh kênh 20 nến → mua ở giá mở nến này (102,27).", "The previous candle closed above the 20-candle channel top → buy at this candle's open (102.27).", "前一根 K 线收盘高于 20 根 K 线通道上沿 → 以本根 K 线开盘价买入（102.27）。"],
 ["Nến trước đóng dưới đáy kênh 20 nến → bán ở giá mở nến này (97,7).", "The previous candle closed below the 20-candle channel bottom → sell at this candle's open (97.7).", "前一根 K 线收盘低于 20 根 K 线通道下沿 → 以本根 K 线开盘价卖出（97.7）。"],

@@ -66,7 +66,7 @@ function binance(r){const u=new URL(r.request().url()),q=u.searchParams,s=q.get(
  const luc=s=>{const m=/Lúc (\d\d)\/(\d\d) (\d\d):(\d\d)/.exec(s);return m?Date.UTC(2026,+m[2]-1,+m[1],+m[3],+m[4]):null};
  const R={};for(const s of TG){const [ti,...b]=s.split('\n'),bo=b.join('\n'),m=/^(?:Nhắc bù · )?(\w+) (H1|M15): (.*)$/.exec(ti);if(!m)continue;
   const L=R[m[1]+' '+m[2]]||(R[m[1]+' '+m[2]]=[]),t=luc(bo),r=m[3];let x;
-  if(x=/^PP6 → (MUA|BÁN)/.exec(r)){const g=/Giá ([\d.,]+) (?:vượt đỉnh|thủng đáy) kênh/.exec(bo),e=/tính lệnh từ giá vào ([\d.,]+)/.exec(bo),c=/Cắt lỗ ([\d.,]+)/.exec(bo),tp=/chốt lời ([\d.,]+) \(1:/.exec(bo);
+  if(x=/^PP6 → (MUA|BÁN)/.exec(r)){const g=/Giá ([\d.,]+) (?:vượt đỉnh|thủng đáy) kênh/.exec(bo),e=/tính lệnh từ giá (?:vào|chốt lời) ([\d.,]+)/.exec(bo),c=/Cắt lỗ ([\d.,]+)/.exec(bo),tp=/chốt lời ([\d.,]+) \(1:/.exec(bo);
    L.push({k:'in',t,d:x[1]=='MUA'?1:-1,e:vn((e||g)[1]),sl:vn(c[1]),tp:tp?vn(tp[1]):null})}
   else if(x=/^THOÁT lệnh (MUA|BÁN) · (.*)$/.exec(r)){const y=/chạm (?:mức cắt lỗ|mức chốt lời) ([\d.,]+)/.exec(bo);L.push({k:'out',t,why:{'cắt lỗ':'sl','thoát theo kênh':'ch','chốt lời':'tp'}[x[2]],y:vn(y[1])})}
   else if(x=/^dời cắt lỗ (?:lên|xuống) ([\d.,]+)/.exec(r))L.push({k:'mv',t,sl:vn(x[1])})}

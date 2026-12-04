@@ -15,11 +15,18 @@
 //  10. Lưới: dòng “Mỗi lệnh ≈ … tiền mặt” dưới ô Số lượng = số lượng × giá khởi tạo (Tự nhập, Bấm tay) hay giá hiện tại (Binance chưa tải mã đó); PP5, PP6 không có;
 //      “Chia đều vốn” điền số lượng = vốn ÷ (số lệnh khi đủ × giá), làm tròn xuống 4 chữ số có nghĩa (PP3 hai chiều: 2 × tối đa).
 // Dùng: node thu_lab.js /đường/dẫn/index.html   → thoát mã 1 nếu có mục sai
-const {chromium}=require('playwright');const path=require('path');const {loadMethods,PTS}=require('./methods.js');
+const {chromium}=require('playwright');const path=require('path');const {loadMethods,PTS,feedBars}=require('./methods.js');
 const HTML=path.resolve(process.argv[2]||'index.html'),M=loadMethods(HTML);
 let nOk=0,nBad=0;const ok=(ten,dk,ct)=>{if(dk)nOk++;else nBad++;console.log((dk?'✓ ':'✗ ')+ten+(dk||ct==null?'':' · '+ct))};
 const vn=s=>{const m=String(s).replace(/−/g,'-').match(/-?[\d.]+(,\d+)?/);return m?parseFloat(m[0].replace(/\./g,'').replace(',','.')):NaN};
 const thuong=k=>{const q={};M[k].params.forEach(z=>{q[z.k]=z.v});return q};
+/* PP6 chốt lời mà giá vẫn ngoài kênh: vào lại ngay ở giá chốt lời, không ở đỉnh/đáy kênh mà giá đã đi qua trước đó (12/2026).
+   Nến 21 vào ở đỉnh kênh 101, nến 22 đi 100 → 106: chạm chốt lời 104 khi đỉnh kênh mới là 102 → vào lại ở 104 (bản trước: 102). Chiều bán lấy đối xứng giá. */
+{const B=[];for(let i=0;i<20;i++)B.push({o:100,h:101,l:99,c:i%2?99.5:100.5});B.push({o:100,l:99.5,h:102,c:101.5},{o:101.5,l:100,h:106,c:105.5});
+ for(const d of [1,-1]){const Bd=d>0?B:B.map(b=>({o:200-b.o,h:200-b.l,l:200-b.h,c:200-b.c}));
+  const s=M.donch.make({...thuong('donch'),n:20,x:10,atr:1.5,rr:1,side:d>0?'buy':'sell',ent:'stop',hold:0,cost:0},Bd[0].o);s.B=Bd;s.trace=[];feedBars(s,Bd);
+  const t=s.trace.filter(e=>e.k=='in'||e.k=='out').map(e=>e.k+' '+(+(e.e??e.y).toFixed(4))+' '+(e.m||e.why)).join(', '),w=d>0?'in 101 touch, out 104 tp, in 104 tp':'in 99 touch, out 96 tp, in 96 tp';
+  ok('PP6 '+(d>0?'mua':'bán')+': chốt lời mà giá vẫn '+(d>0?'trên đỉnh':'dưới đáy')+' kênh thì vào lại ngay ở giá chốt lời',t==w,t+' (cần '+w+')')}}
 /* Nến giả lập (bước ngẫu nhiên có xu hướng đổi theo đoạn) */
 function nen(seed,n,p0,t0,ms,tr0){let s=seed>>>0;const r=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
  const g=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()),B=[],R=x=>+x.toPrecision(8);let c=p0,tr=0;

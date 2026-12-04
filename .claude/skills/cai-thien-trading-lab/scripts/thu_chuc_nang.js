@@ -243,31 +243,32 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  T0=Math.floor(pgNow/6e4)*6e4;
   /* PP6 qua ranh giới nến H4 (kênh giả lập 95–105, ATR 10). Giống tình huống “chốt lời xong vào lại ngay rồi cắt lỗ” của nến thật:
     (a) theo dõi liên tục: giá đầu tiên của nến mới đã vượt đỉnh kênh thì phải nhắc MUA (kênh của nến mới tải xong mới xét, không bỏ giá đó);
-    (b) nhắc bù khi mở lại app, ẩn qua hai ranh giới nến H4 (lệnh vào 105 ở nến k): nến k+1 mở thì dời cắt lỗ theo kênh thoát (90 → 95), cuối nến k+1 một nến 1 phút
-        từ 100 lên quá chốt lời → chốt lời rồi vào lại ngay ở đỉnh kênh trong cùng giá đó (như Lab), nến k+2 mở thì dời cắt lỗ lệnh mới, rồi một nến 1 phút xuống 94
-        (thoát theo kênh ở 95) rồi lên quá đỉnh kênh (vào MUA) → 6 nhắc bù đúng thứ tự (kênh tính riêng từng nến), cuối cùng còn lệnh MUA vào 105 */
+    (b) nhắc bù khi mở lại app, ẩn qua ba ranh giới nến H4 (lệnh vào 105 ở nến k): nến k+1 mở thì dời cắt lỗ theo kênh thoát (lên 95), cuối nến k+1 một nến 1 phút
+        từ 100 lên quá chốt lời rồi về 100 → chốt lời, vào lại ngay ở giá chốt lời (giá vẫn trên đỉnh kênh, như Lab từ 12/2026) rồi thủng cắt lỗ của lệnh mới;
+        nến k+2 một nến 1 phút lên 106 → MUA ở đỉnh kênh 105; nến k+3 mở dời cắt lỗ lên 95, rồi một nến 1 phút xuống 94 (thoát theo kênh ở 95) rồi lên quá đỉnh kênh
+        (vào MUA) → 8 nhắc bù đúng thứ tự (kênh tính riêng từng nến), cuối cùng còn lệnh MUA vào 105 */
  {const H4=144e5,R0=D.atr*10,sang=async(ph=1)=>{await tua(Math.floor(pgNow/H4)*H4+H4+ph*6e4-pgNow);T0=Math.floor(pgNow/6e4)*6e4},
    dayN=async(s,p)=>{const r=await day(s,p);await tua(3000);await luu();return r},
    mua=e=>`SOLUSDT H4: PP6 → MUA`,tp1=105+D.rr*R0,ra=w=>`SOLUSDT H4: THOÁT lệnh MUA · ${w}`,co=(G,x)=>G.some(g=>g.split("\n")[0].includes(x));
   await sang();n=await nLog();await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);let G=await moi(n);const vao=co(G,mua());
   /* Lúc ẩn, giá nến 1 phút giả lập đi ngang ở 100 (giữa kênh), chỉ hai nến đột biến */
   n=await nLog();PX.SOLUSDT=100;await an(true);const Bd=Math.floor(pgNow/H4)*H4+H4;
-  SPIKE.SOLUSDT=[{t:Bd+H4-5*6e4,h:tp1+1},{t:Bd+H4+2*6e4,h:tp1+1,l:94}];await tua(Bd+H4+10*6e4-pgNow);
+  SPIKE.SOLUSDT=[{t:Bd+H4-5*6e4,h:tp1+1},{t:Bd+H4+6e4,h:106},{t:Bd+2*H4+2*6e4,h:106,l:94}];await tua(Bd+2*H4+10*6e4-pgNow);
   await an(false);await wsMo();await tua(3000);await luu();await tua(3000);await luu();G=await moi(n);
-  const K=G.map(g=>g.split('\n')[0]).filter(g=>/SOLUSDT H4/.test(g)).reverse(),mong=['Nhắc bù · SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('chốt lời'),'Nhắc bù · '+mua(),'Nhắc bù · SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('thoát theo kênh'),'Nhắc bù · '+mua()];
-  ok('PP6 nhắc bù qua hai ranh giới nến H4: dời cắt lỗ lúc nến k+1 mở → cuối nến k+1 chốt lời rồi vào lại ngay ở đỉnh kênh (cùng một giá) → nến k+2 mở dời cắt lỗ → xuống 94 thoát theo kênh → lên quá đỉnh kênh vào MUA (cùng nến 1 phút): đủ nhắc, đúng thứ tự',
-   vao&&K.length==6&&K.every((g,i)=>g.startsWith(mong[i])),(vao?'':'không vào lệnh trước khi ẩn · ')+(K.join(' / ')||'không có nhắc PP6 nào'));
+  const K=G.map(g=>g.split('\n')[0]).filter(g=>/SOLUSDT H4/.test(g)).reverse(),mong=['Nhắc bù · SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('chốt lời'),'Nhắc bù · '+mua(),'Nhắc bù · '+ra('cắt lỗ'),'Nhắc bù · '+mua(),'Nhắc bù · SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('thoát theo kênh'),'Nhắc bù · '+mua()];
+  ok('PP6 nhắc bù qua ba ranh giới nến H4: dời cắt lỗ lúc nến k+1 mở → cuối nến k+1 chốt lời, vào lại ngay ở giá chốt lời rồi cắt lỗ (cùng nến 1 phút) → nến k+2 vào MUA → nến k+3 mở dời cắt lỗ → xuống 94 thoát theo kênh → lên quá đỉnh kênh vào MUA (cùng nến 1 phút): đủ nhắc, đúng thứ tự',
+   vao&&K.length==8&&K.every((g,i)=>g.startsWith(mong[i])),(vao?'':'không vào lệnh trước khi ẩn · ')+(K.join(' / ')||'không có nhắc PP6 nào'));
   {const tt=await txt('#botT'),ld=await pg.evaluate(()=>[...document.querySelectorAll('#botT div')].map(d=>d.innerText));
    const pm=`PP6 SOLUSDT · H4: Đang theo dõi lệnh MUA vào 105 · cắt lỗ ${String(105-R0).replace('.',',')} · chốt lời ${String(tp1).replace('.',',')}`;
-   ok(`Khung nhắc tóm tắt đợt nhắc bù: 6 nhắc theo thứ tự thời gian, rồi lệnh PP6 lúc này “${pm}”`,
-    /Nhắc bù: 6 nhắc trong lúc robot tạm dừng/.test(tt)&&/dời cắt lỗ[^]*chốt lời[^]*PP6 → MUA[^]*dời cắt lỗ[^]*thoát theo kênh[^]*PP6 → MUA/.test(ld[0]||'')&&tt.includes(pm),tt.replace(/\n/g,' ⏎ '))}
+   ok(`Khung nhắc tóm tắt đợt nhắc bù: 8 nhắc theo thứ tự thời gian, rồi lệnh PP6 lúc này “${pm}”`,
+    /Nhắc bù: 8 nhắc trong lúc robot tạm dừng/.test(tt)&&/dời cắt lỗ[^]*chốt lời[^]*PP6 → MUA[^]*cắt lỗ[^]*PP6 → MUA[^]*dời cắt lỗ[^]*thoát theo kênh[^]*PP6 → MUA/.test(ld[0]||'')&&tt.includes(pm),tt.replace(/\n/g,' ⏎ '))}
   SPIKE.SOLUSDT=null;T0=Math.floor(pgNow/6e4)*6e4;await dayN('SOLUSDT',105-R0-1);await dayN('SOLUSDT',100);
   await sang();n=await nLog();await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);G=await moi(n);
   n=await nLog();await dayN('SOLUSDT',tp1+1);const Ga=await moi(n);
   n=await nLog();await dayN('SOLUSDT',tp1+1);const Gb=await moi(n);
   await sang();n=await nLog();await dayN('SOLUSDT',tp1+1);const Gc=await moi(n);
   n=await nLog();await dayN('SOLUSDT',tp1+1-R0-1);const Gd=await moi(n);
-  ok('PP6 theo dõi liên tục: 100 → 106 mua (vào ở đỉnh kênh 105) → chốt lời (giá trước đó đã trên đỉnh kênh nên không vào lại) → cùng nến không vào lại → giá đầu tiên của nến mới trên đỉnh kênh: nhắc MUA ngay ở giá đó → thủng cắt lỗ: nhắc THOÁT',
+  ok('PP6 theo dõi liên tục: 100 → 106 mua (vào ở đỉnh kênh 105) → chốt lời (đã vào một lần trong nến này nên không vào lại ở giá chốt lời) → cùng nến không vào lại → giá đầu tiên của nến mới trên đỉnh kênh: nhắc MUA ngay ở giá đó → thủng cắt lỗ: nhắc THOÁT',
    co(G,mua())&&co(Ga,ra('chốt lời'))&&!Gb.length&&co(Gc,mua())&&co(Gd,ra('cắt lỗ')),[G,Ga,Gb,Gc,Gd].map(x=>x.map(y=>y.split('\n')[0]).join(' / ')||'–').join(' | '));
   SPIKE.SOLUSDT=null;await dayN('SOLUSDT',100);T0=Math.floor(pgNow/6e4)*6e4}
  /* Mắc lưới và Theo sổ khi ẩn app 20 giờ (1.200 nến 1 phút, Binance trả tối đa 1.000 nến mỗi lần tải):
