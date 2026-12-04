@@ -254,7 +254,7 @@ details.pk{margin:0 0 10px}details.pk>summary{color:var(--tx);font-size:14px}
 .cg>span{display:block;font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin:10px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:none;padding:6px 11px;font-size:13px;border-radius:999px;background:var(--bg);color:var(--mu);border:1px solid var(--bd)}
 .chips button.on{background:rgba(79,140,255,.15);color:var(--ac);border-color:var(--ac)}
-button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:block;width:100%;height:230px;background:var(--bg);border:1px solid var(--bd);border-radius:10px}#demoT .dls{font-size:13px;color:var(--mu)}#demoT div.dls{margin-top:8px}#demoT ul.dls{margin:4px 0 0;padding-left:18px}#demoT ul.dls li+li{margin-top:4px}#demoT{min-height:4.6em;margin:8px 0 0}#demo{padding-top:10px}#d_txt{margin-top:2px}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
+button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:block;width:100%;height:230px;background:var(--bg);border:1px solid var(--bd);border-radius:10px}#demoN::first-letter{text-transform:uppercase}#demoT .dls{font-size:13px;color:var(--mu)}#demoT div.dls{margin-top:8px}#demoT ul.dls{margin:4px 0 0;padding-left:18px}#demoT ul.dls li+li{margin-top:4px}#demoT{min-height:4.6em;margin:8px 0 0}#demo{padding-top:10px}#d_txt{margin-top:2px}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
 .sumS{display:flex;gap:22px;margin-bottom:12px}.sumS div{display:flex;flex-direction:column}.sumS b{font:700 20px/1.2 var(--num)}.sumS span{font-size:11.5px;color:var(--mu)}.sumS .acc{color:var(--ac)}
 .pl{display:flex;flex-direction:column;gap:8px}
 .pc{border:1px solid var(--bd);border-radius:10px;padding:11px 12px;background:var(--bg);cursor:pointer}
@@ -760,7 +760,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 </section>
 
 <section class="card list">
-<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><details class="more" id="d_txt"><summary>Giải thích bằng chữ</summary><div style="margin-top:8px"><div class="mdesc" id="notesM"></div><ul id="notes"></ul></div></details><details class="more" id="demo" hidden><summary>Video minh hoạ</summary><div style="margin-top:8px"><select id="demoCh" hidden aria-label="Tình huống" style="margin:0 0 6px"></select><p class="cap" id="demoW" hidden style="color:var(--wn);margin:0 0 6px"></p><p class="cap" id="demoN" style="margin:0 0 6px"></p><canvas id="demoC"></canvas><p class="cap" id="demoT"></p><div class="row" style="margin-top:8px"><button type="button" class="sm" id="demoP">▶ Phát</button><button type="button" class="s sm" id="demoPrev" aria-label="Bước trước">⏮ Trước</button><button type="button" class="s sm" id="demoNext" aria-label="Bước sau">Sau ⏭</button><span class="cap" id="demoS" style="margin-left:auto"></span></div></div></details></div></details>
+<details id="d_notes"><summary id="notesT">Cách phương pháp hoạt động</summary><div class="dc"><details class="more" id="d_txt"><summary>Quy tắc và giả định</summary><div style="margin-top:8px"><div class="mdesc" id="notesM"></div><ul id="notes"></ul></div></details><details class="more" id="demo" hidden><summary>Minh hoạ với thông số</summary><div style="margin-top:8px"><select id="demoCh" hidden aria-label="Tình huống" style="margin:0 0 6px"></select><p class="cap" id="demoW" hidden style="color:var(--wn);margin:0 0 6px"></p><p class="cap" id="demoN" style="margin:0 0 6px"></p><canvas id="demoC"></canvas><p class="cap" id="demoT"></p><div class="row" style="margin-top:8px"><button type="button" class="sm" id="demoP">▶ Phát</button><button type="button" class="s sm" id="demoPrev" aria-label="Bước trước">⏮ Trước</button><button type="button" class="s sm" id="demoNext" aria-label="Bước sau">Sau ⏭</button><span class="cap" id="demoS" style="margin-left:auto"></span></div></div></details></div></details>
 </section>
 </div>
 </main>
@@ -1274,7 +1274,7 @@ const dvR=r=>{const z=fmt(Math.abs(r),2);return(z=='0'?'':r>=0?'+':'−')+z+'R'}
  DEMO.crt={w,b,p:{pat:'both',side:'both',tfz:'data',cond:'wick',b2w:2,rr:2,b1:0.25,ema:0,hold:0,max:0,cost:0,risk:1,capital:10000},
   expect:'in:4:-1:sw,out:1:7:tp,in:9:1:bo,out:2:11:sl,skip:13:b1,skip:15:b2',
   /* Ghi chú cho chế độ “Thông số của tôi” (p: thông số video chạy, u: thông số đang nhập) */
-  pU:p=>'Theo thông số của bạn: '+({both:'cả hai mẫu',sw:'chỉ quét râu',bo:'chỉ phá vỡ'})[p.pat]+' · '+({both:'mua và bán',buy:'chỉ mua',sell:'chỉ bán'})[p.side]+' · '+(p.cond=='wick'?'thân nến 2 ≥ '+fmt(p.b2w,2)+' lần râu nến 1':'thân nến 2 ≤ '+fmt(p.b2p,2)+'% thân nến 1')+(p.b1>0?' · thân nến 1 ≥ '+fmt(p.b1,2)+' ATR':'')+(p.ema>0?' · EMA '+fmt(p.ema,0):'')+' · chốt '+fmt(p.rr,2)+'R'+(p.hold>0?' · giữ tối đa '+fmt(p.hold,0)+' nến':'')+'.'+' Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn để ATR, EMA tính thật.'+(p.max>0?' Mỗi tình huống chạy riêng nên không thấy giới hạn số lệnh mở.':''),
+  pU:p=>({both:'cả hai mẫu',sw:'chỉ quét râu',bo:'chỉ phá vỡ'})[p.pat]+' · '+({both:'mua và bán',buy:'chỉ mua',sell:'chỉ bán'})[p.side]+' · '+(p.cond=='wick'?'thân nến 2 ≥ '+fmt(p.b2w,2)+' lần râu nến 1':'thân nến 2 ≤ '+fmt(p.b2p,2)+'% thân nến 1')+(p.b1>0?' · thân nến 1 ≥ '+fmt(p.b1,2)+' ATR':'')+(p.ema>0?' · EMA '+fmt(p.ema,0):'')+' · chốt '+fmt(p.rr,2)+'R'+(p.hold>0?' · giữ tối đa '+fmt(p.hold,0)+' nến':'')+'.'+' Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn để ATR, EMA tính thật.'+(p.max>0?' Mỗi tình huống chạy riêng nên không thấy giới hạn số lệnh mở.':''),
   sc:[{n:3,cap:'PP7 xét từng cặp nến vừa đóng: nến 1 là nến trước, nến 2 là nến ngay sau nó. Ba nến đầu chưa tạo tín hiệu nào.'},
    {n:4,ov:[...n1(3),dvH(hi(3),3,6,'mu','Đỉnh nến 1',1),dvH(lo(3),3,6,'mu','Đáy nến 1',1),{k:'atr',i:4,pos:1}],cap:'Nến 1 cho đỉnh, đáy, thân và râu. Thân nến 1 phải ≥ k × ATR (ví dụ k = 0,25) để bỏ nến quá nhỏ. Nến này đạt.'},
    {n:5,sp:2400,ov:[...n1(3),dvH(hi(3),3,6,'mu','Đỉnh nến 1',1),dvT(4,hi(4),'Nến 2','wn')],cap:'Quét râu: râu nến 2 vượt lên trên đỉnh nến 1, rồi giá đóng quay lại nằm trong thân nến 1.'},
@@ -1446,9 +1446,9 @@ function demoGenGrid(k,p){const g=GRK[k],inf=k=='infinity',a=p.mode=='abs'?Math.
  return{ch,no,fail,nt:ch.length}}
 const dvGs=q=>q.mode=='abs'?'khoảng cách lưới '+fmt(q.step,5)+' (giá khởi tạo trong video '+fmt(Math.max(100,20*q.step),5)+')':'khoảng cách lưới '+fmt(q.step,2)+'% giá khởi tạo (video lấy giá khởi tạo 100)';
 for(const k of ['buygrid','sellgrid','bothgrid','buyrb'])DEMO[k]={gen:q=>demoGenGrid(k,q),auto:(b,q,tr)=>gridAuto(b,q,tr,k),p:{mode:'pct',step:1,qty:1,max:5,cap:{buygrid:510,buyrb:520}[k]||30},
- pU:q=>'Theo thông số của bạn: '+dvGs(q)+' · mỗi lệnh '+fmt(q.qty,4)+(q.max>0?' · tối đa '+fmt(q.max,0)+' lệnh mở'+(k=='bothgrid'?' mỗi chiều':''):'')+(q.cap>0?' · vốn tài khoản '+fmt(q.cap,2):'')+'. Mỗi tình huống là một đoạn giá riêng, bắt đầu ở giá khởi tạo.'};
+ pU:q=>dvGs(q)+' · mỗi lệnh '+fmt(q.qty,4)+(q.max>0?' · tối đa '+fmt(q.max,0)+' lệnh mở'+(k=='bothgrid'?' mỗi chiều':''):'')+(q.cap>0?' · vốn tài khoản '+fmt(q.cap,2):'')+'. Mỗi tình huống là một đoạn giá riêng, bắt đầu ở giá khởi tạo.'};
 DEMO.infinity={gen:q=>demoGenGrid('infinity',q),auto:(b,q,tr)=>gridAuto(b,q,tr,'infinity'),p:{mode:'pct',step:1,capital:100000,split:90},
- pU:q=>'Theo thông số của bạn: '+dvGs(q)+' · nguồn vốn '+fmt(q.capital,2)+' · '+fmt(q.split,2)+'% cho sản phẩm. Mỗi tình huống là một đoạn giá riêng, bắt đầu ở giá khởi tạo.'};
+ pU:q=>dvGs(q)+' · nguồn vốn '+fmt(q.capital,2)+' · '+fmt(q.split,2)+'% cho sản phẩm. Mỗi tình huống là một đoạn giá riêng, bắt đầu ở giá khởi tạo.'};
 /* Chữ ký nhật ký của video dựng bằng bộ tạo giá: mỗi chương tên = các sự kiện (loại:lý do:chiều) */
 const demoGSig=G=>G.ch.map(c=>c.name+'='+c.tr.map(e=>e.k+(e.why?':'+e.why:'')+(e.d!=null?':'+e.d:'')).join(' ')).join('|');
 const demoSig=tr=>tr.map(e=>e.k=='in'?'in:'+e.c2+':'+e.d+':'+e.t:e.k=='out'?'out:'+e.id+':'+e.c+':'+e.why:'skip:'+e.c2+':'+e.why).join(',');
@@ -1578,7 +1578,7 @@ function donAuto(b,q,tr,C){const P=v=>fmt(v,2),N=Math.round(q.n),X=Math.round(q.
  if(cur){const m=mv;mv=null;sc.push({n:Nb,ov:lines(Nb-1),cap:(m?(cur.d>0?'Giá đi tiếp. Cắt lỗ dời lên theo đáy '+X+' nến gần nhất: ':'Giá đi tiếp. Cắt lỗ dời xuống theo đỉnh '+X+' nến gần nhất: ')+P(cur.cs)+'. ':'')+'Lệnh vẫn đang mở khi hết đoạn giá.'})}else flush();
  return sc}
 DEMO.donch={gen:demoGenDon,auto:donAuto,p:{side:'both',ent:'stop',n:20,x:10,atr:2,rr:3,hold:0,capital:10000,risk:2,cost:0},
- pU:q=>'Theo thông số của bạn: '+({buy:'chỉ mua',both:'mua và bán',sell:'chỉ bán'})[q.side]+' · '+(q.ent=='close'?'vào theo giá đóng':'lệnh chờ')+' · kênh vào '+fmt(q.n,0)+' nến · kênh thoát '+fmt(q.x,0)+' nến · '+(q.atr>0?'cắt lỗ '+fmt(q.atr,2)+' × ATR':'cắt lỗ ở kênh thoát')+' · '+(q.rr>0?'chốt lời '+fmt(q.rr,2)+' lần khoảng cắt lỗ':'gồng theo kênh')+(q.hold>0?' · giữ tối đa '+fmt(q.hold,0)+' nến':'')+' · rủi ro '+fmt(q.risk,2)+'%'+(q.cost>0?' · chi phí '+fmt(q.cost,2)+'%':'')+'. Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn đi ngang hẹp dần để kênh giá và ATR 20 tính thật.',
+ pU:q=>({buy:'chỉ mua',both:'mua và bán',sell:'chỉ bán'})[q.side]+' · '+(q.ent=='close'?'vào theo giá đóng':'lệnh chờ')+' · kênh vào '+fmt(q.n,0)+' nến · kênh thoát '+fmt(q.x,0)+' nến · '+(q.atr>0?'cắt lỗ '+fmt(q.atr,2)+' × ATR':'cắt lỗ ở kênh thoát')+' · '+(q.rr>0?'chốt lời '+fmt(q.rr,2)+' lần khoảng cắt lỗ':'gồng theo kênh')+(q.hold>0?' · giữ tối đa '+fmt(q.hold,0)+' nến':'')+' · rủi ro '+fmt(q.risk,2)+'%'+(q.cost>0?' · chi phí '+fmt(q.cost,2)+'%':'')+'. Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn đi ngang hẹp dần để kênh giá và ATR 20 tính thật.',
  sum:(G,q)=>{const T=G.ch.flatMap(c=>c.tr.filter(e=>e.k=='out')),w=T.filter(e=>e.r>0).length;return'Tổng kết: '+G.ch.length+' tình huống, '+T.length+' lệnh đã đóng ('+w+' lãi, '+(T.length-w)+' lỗ).'+' Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.'}};
 /* Chữ ký mong đợi của video Ví dụ (scripts: chạy lại khi cố ý đổi video) */
 DEMO.buygrid.expect="Giá giảm qua 4 mắc=in:1 in:1 in:1 in:1|Giá giảm rồi hồi lên=in:1 in:1 in:1 in:1 cut:1|Giá tăng qua 4 mắc=in:1 in:1 in:1 in:1|Giá tăng rồi giảm=in:1 in:1 in:1 in:1 cut:1|Đủ 5 lệnh mở=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1|Hết tiền mặt=in:1 in:1 in:1 in:1 skip:cash:1";
@@ -5791,7 +5791,7 @@ const TR=[
 ["Thân nến 1 ≥ {} ATR", "Candle 1 body ≥ {} ATR", "K 线 1 实体 ≥ {} ATR"],
 ["Lọc xu hướng EMA {}", "Trend filter EMA {}", "趋势过滤 EMA {}"],
 ["Lọc xu hướng tắt", "Trend filter off", "趋势过滤 关闭"],
-["Video minh hoạ", "Illustrated video", "演示动画"],
+["Minh hoạ với thông số", "Illustrated with your settings", "按参数演示"],
 ["▶ Phát", "▶ Play", "▶ 播放"],
 ["↺ Xem lại", "↺ Replay", "↺ 重播"],
 ["⏮ Trước", "⏮ Back", "⏮ 上一步"],
@@ -5818,7 +5818,6 @@ const TR=[
 ["Giá quay xuống chạm cắt lỗ → đóng lệnh, lỗ 1R (cộng phí). Lệnh thua chỉ mất đúng phần rủi ro đã chọn.", "Price turns down and hits the stop → trade closed, loss 1R (plus fees). A losing trade loses only the chosen risk.", "价格回落触及止损 → 平仓，亏损 1R（另加手续费）。亏损交易只损失所选的风险部分。"],
 ["Bỏ qua: nến 2 có quét râu qua đỉnh, nhưng thân nến 1 nhỏ hơn 0,25 ATR → không xét tiếp, không vào lệnh.", "Skipped: candle 2 sweeps above the high, but candle 1's body is below 0.25 ATR → not checked further, no trade.", "跳过：K 线 2 扫过高点，但 K 线 1 实体小于 0.25 ATR → 不再继续判断，不开仓。"],
 ["Phía đáy làm ngược lại: quét đáy rồi đóng trong thân → mua; đóng dưới đáy nến 1 → bán. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau. Video chỉ minh hoạ, giá dựng sẵn.", "The low side mirrors this: sweep the low then close inside the body → buy; close below candle 1's low → sell. One trade per signal; trades can overlap. Illustration only, with a made-up price path.", "低点一侧相反：扫过低点后收于实体内 → 买入；收于 K 线 1 低点之下 → 卖出。每个信号一笔交易，交易可以重叠。仅为演示，价格为虚构。"],
-["Theo thông số của bạn", "With your settings", "按你的参数"],
 ["cả hai mẫu", "both patterns", "两种形态"],
 ["chỉ quét râu", "wick sweep only", "仅扫影线"],
 ["chỉ phá vỡ", "breakout only", "仅突破"],
@@ -5892,12 +5891,11 @@ const TR=[
 ["Thoát theo thời gian", "Time exit", "按时间离场"],
 ["Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn để ATR, EMA tính thật.", "Each case has its own generated prices, preceded by hidden candles so ATR and EMA are computed for real.", "每个情形都有各自生成的价格，之前有隐藏 K 线，使 ATR、EMA 按真实方式计算。"],
 ["Mỗi tình huống chạy riêng nên không thấy giới hạn số lệnh mở.", "Each case runs on its own, so the open-trade limit is not shown.", "每个情形单独运行，因此看不到持仓数量上限。"],
-["Theo thông số của bạn: {}", "With your settings: {}", "按你的参数：{}"],
 ["chi phí 0,1%.", "cost 0.1%.", "成本 0.1%。"],
 ["rủi ro 2%.", "risk 2%.", "风险 2%。"],
 ["vốn tài khoản 30.", "account capital 30.", "账户资金 30。"],
 ["90% cho sản phẩm.", "90% for the product.", "90% 用于产品。"],
-["Giải thích bằng chữ", "Text explanation", "文字说明"],
+["Quy tắc và giả định", "Rules and assumptions", "规则与假设"],
 ["Giá giảm qua 4 mắc", "Price falls through 4 levels", "价格下跌穿过 4 个档位"],
 ["Giá giảm rồi hồi lên", "Price falls, then rebounds", "价格下跌后回升"],
 ["Giá tăng qua 4 mắc", "Price rises through 4 levels", "价格上涨穿过 4 个档位"],
