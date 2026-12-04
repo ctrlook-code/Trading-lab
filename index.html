@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
 th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
 ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .err{color:var(--dn);font-size:13px;margin-top:8px}.err.okm{color:var(--mu)}
-#log tr[data-k]{cursor:pointer}.c1n{display:flex;align-items:center;gap:8px;margin:-2px 0 10px}.c1n .cap{flex:1;text-align:center;margin:0;font-variant-numeric:tabular-nums}.c1n button{padding:6px 10px;font-size:12px}.c1n button[hidden]{display:block;visibility:hidden}#log tr[data-k]:active td{background:var(--bd)}#c1{height:300px;touch-action:pan-y;cursor:grab}.c1b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.c1b .cap{flex:1 1 100%;min-height:2.7em;margin:0}.c1b button{margin-left:auto;padding:6px 10px;font-size:12px}
+#log tr[data-k]{cursor:pointer}.c1f{margin:-2px 0 10px}.c1f button{padding:6px 10px;font-size:12px}.c1f .cap{margin:6px 0 0}.c1f .cap:empty{display:none}.c1n{display:flex;align-items:center;gap:8px;margin:-2px 0 10px}.c1n .cap{flex:1;text-align:center;margin:0;font-variant-numeric:tabular-nums}.c1n button{padding:6px 10px;font-size:12px}.c1n button[hidden]{display:block;visibility:hidden}#log tr[data-k]:active td{background:var(--bd)}#c1{height:300px;touch-action:pan-y;cursor:grab}.c1b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.c1b .cap{flex:1 1 100%;min-height:2.7em;margin:0}.c1b button{margin-left:auto;padding:6px 10px;font-size:12px}
 .mcard{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--bg)}
 .mcard.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .mcard b{display:block}.mcard small{color:var(--ac);font-size:11.5px}
@@ -743,8 +743,9 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <canvas id="c1"></canvas>
 <div class="c1b"><p class="cap" id="c1Inf"></p><button class="s" id="c1New" hidden>Nến mới nhất ⏭</button></div>
 <p class="cap" id="c1Amb" hidden></p>
-<p class="cap" id="c1Rev" hidden></p>
 <div class="c1n" id="c1AmbB" hidden><button class="s" id="c1Pv">◀ Nến vàng trước</button><span class="cap" id="c1AmbI"></span><button class="s" id="c1Nx">Nến vàng sau ▶</button></div>
+<p class="cap" id="c1Rev" hidden></p>
+<div class="c1f" id="c1FineW" hidden><button class="s" id="c1Fine"></button><p class="cap" id="c1FineR"></p></div>
 <p class="cap" style="margin-top:12px" id="c2Cap">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá, nét đứt)</p>
 <canvas id="c2"></canvas></div></details>
 <details id="d_log"><summary>Nhật ký giao dịch<i id="d_logN"></i></summary><div class="dc"><p class="cap">Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel). Chạm một dòng để xem nến đó trên biểu đồ.</p>
@@ -1863,7 +1864,7 @@ function camb(D){const N=D.B.length,E=[],A=new Uint8Array(N),eq=(u,v)=>Math.abs(
 const cvD=ms=>{const d=new Date(ms),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(d.getHours()||d.getMinutes()?' '+z(d.getHours())+':'+z(d.getMinutes()):'')};
 function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)return;const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;
  const g=cv.getContext('2d');g.scale(r,r);const cs=getComputedStyle(document.documentElement),C=k=>cs.getPropertyValue(k).trim();
- const D=cdat(),N=D.B.length;CD=D;$('c1New').hidden=true;$('c1Amb').hidden=true;$('c1AmbB').hidden=true;$('c1Rev').hidden=true;
+ const D=cdat(),N=D.B.length;CD=D;$('c1New').hidden=true;$('c1Amb').hidden=true;$('c1AmbB').hidden=true;$('c1Rev').hidden=true;$('c1FineW').hidden=true;
  if(!N){$('c1Inf').textContent='';CV.w=null;return}
  const L=56,R=W-6,T=8,Bt=H-18,nv=Math.max(20,Math.min(120,Math.floor((R-L)/7)));
  if(CV.fol||CV.end>N)CV.end=N;CV.end=Math.max(Math.min(nv,N),CV.end);CV.fol=CV.end>=N;
@@ -1917,22 +1918,42 @@ function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)
  const AL=[];AM.A.forEach((v,c)=>{if(v)AL.push(c)});CV.amb=AL;const ki=AL.indexOf(c),pv=AL.filter(a=>a<(c>=0?c:e1)),nx=AL.filter(a=>a>(c>=0?c:e0-1));
  $('c1AmbB').hidden=!AL.length;$('c1Pv').hidden=!pv.length;$('c1Nx').hidden=!nx.length;$('c1AmbI').textContent=ki>=0?(ki+1)+' / '+AL.length:'';CV.pv=pv.length?pv[pv.length-1]:-1;CV.nx=nx.length?nx[0]:-1;
  /* Kết quả nếu giá trong mọi nến đi theo thứ tự ngược lại (không tính khi đang chạy) */
- const rv=!D.pt&&!timer?revRun():null,tn=S.real+S.fl,fM=v=>fmtS(v,Math.abs(v)<1?5:2),fz=v=>fmt(v,Math.abs(v)<1?5:2);
- if(rv&&(AL.length||fz(rv.t)!==fz(tn))){const h='Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): ';$('c1Rev').hidden=false;
-  const od=S.dead?S.dead.c:0;
-  $('c1Rev').textContent=rv.dead&&od?h+'tài khoản cháy ở nến '+rv.dead+' thay vì nến '+od+'.'+RVN:rv.dead?h+'tài khoản cháy ở nến '+rv.dead+'; hiện tại tổng lãi/lỗ '+fM(tn)+'.'+RVN:
-   od?h+'tài khoản không cháy, tổng lãi/lỗ '+fM(rv.t)+' sau '+rv.n+' nến; hiện tại cháy ở nến '+od+'.'+RVN:fz(rv.t)===fz(tn)?h+'tổng lãi/lỗ không đổi.':h+'tổng lãi/lỗ '+fM(rv.t)+' thay vì '+fM(tn)+'.'+RVN}
+ const rv=!D.pt&&!timer?revRun():null,tn=S.real+S.fl,fz=v=>fmt(v,Math.abs(v)<1?5:2);
+ if(rv&&(AL.length||fz(rv.t)!==fz(tn))){$('c1Rev').hidden=false;const t=cmpTx('Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): ',rv);$('c1Rev').textContent=/không đổi\.$/.test(t)?t:t+RVN}
+ /* Nến nhỏ hơn: nút tải và tính (chỉ nguồn Nến Binance, không khi đang chạy); có kết quả cho đúng mô phỏng này thì ghi kết quả */
+ if(!D.pt&&!timer&&fineOk()){const f=LFIN[window.tlLabBn.tf],ok=FN&&FN.S===S&&FN.k===S.cb+'|'+S.pr.length;$('c1FineW').hidden=false;
+  $('c1Fine').textContent='Tính theo đường đi từ nến '+LTN[f];$('c1Fine').hidden=ok;
+  if(ok){const r=FN.r;$('c1FineR').textContent=cmpTx('Theo đường đi trong nến lấy từ '+fmt(r.nf,0)+' nến '+LTN[r.f]+': ',r)+(r.miss?' '+r.miss+' nến thiếu nến nhỏ, dùng đường đi giả định.':'')+' Trong mỗi nến '+LTN[r.f]+' vẫn dùng đường đi giả định.'}
+  else if(!FNB)$('c1FineR').textContent=FNX&&FNX.S===S?FNX.t:''}
  const na=AL.length;if(na){$('c1Amb').hidden=false;$('c1Amb').textContent=na+' / '+N+' nến ('+fmt(na/N*100,1)+'%) có cả mua lẫn bán'+(S.noLad?' hoặc chạm cả cắt lỗ lẫn chốt lời':'')+' (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.'}}
 /* Chạy lại cùng thông số, cùng nến với thứ tự giá ngược lại trong mọi nến (nến tăng O→H→L→C, nến giảm O→L→H→C), dừng khi tài khoản về 0 như Lab.
    Nến không phụ thuộc thứ tự cho cùng kết quả, nên chênh lệch cho biết giả định thứ tự giá ảnh hưởng tới kết quả bao nhiêu. Nhớ theo mô phỏng và số nến đã chạy. */
-let RV=null;const RVN=' Giá thật có thể lên xuống nhiều lần trong một nến, nên kết quả thật có thể khác cả hai.';
+let RV=null,FN=null,FNB=false,FNX=null;const RVN=' Giá thật có thể lên xuống nhiều lần trong một nến, nên kết quả thật có thể khác cả hai.';
+/* Chạy lại cùng thông số, cùng nến với đường đi trong nến do pth(b, i) cho (null: giả định thường), dừng khi tài khoản về 0 như Lab */
+function pathRun(pth){const s=METHODS[$('method').value].make(S.p,S.a);let dead=0;const n=S.dead?bars.length:S.cb;
+ for(let di=0;di<n&&!dead;di++){const b=bars[di],P=pth(b,di)||PTS(b);s.cb=di+1;
+  for(const x of P)if(Math.abs(x-s.x)>1e-12){s.feed(x);if(s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap){dead=di+1;break}}}
+ return{t:s.real+s.fl,dead,n}}
 function revRun(){if(!S||!(S.cb>0))return null;const k=S.cb+'|'+S.pr.length;if(RV&&RV.S===S&&RV.k===k)return RV.r;let r=null;
- try{const s=METHODS[$('method').value].make(S.p,S.a);let dead=0;
-  /* Mô phỏng gốc đã cháy thì chạy hết dữ liệu (thứ tự ngược có thể không cháy, hoặc cháy ở nến khác) */
-  const n=S.dead?bars.length:S.cb;
-  for(let di=0;di<n&&!dead;di++){const b=bars[di],P=b.c>=b.o?[b.o,b.h,b.l,b.c]:[b.o,b.l,b.h,b.c];s.cb=di+1;
-   for(const x of P)if(Math.abs(x-s.x)>1e-12){s.feed(x);if(s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap){dead=di+1;break}}}
-  r={t:s.real+s.fl,dead,n}}catch(e){r=null}RV={S,k,r};return r}
+ /* Mô phỏng gốc đã cháy thì chạy hết dữ liệu (thứ tự ngược có thể không cháy, hoặc cháy ở nến khác) */
+ try{r=pathRun(b=>b.c>=b.o?[b.o,b.h,b.l,b.c]:[b.o,b.l,b.h,b.c])}catch(e){r=null}RV={S,k,r};return r}
+/* Câu so sánh một lần chạy khác (r) với mô phỏng hiện tại */
+function cmpTx(h,r){const tn=S.real+S.fl,fM=v=>fmtS(v,Math.abs(v)<1?5:2),fz=v=>fmt(v,Math.abs(v)<1?5:2),od=S.dead?S.dead.c:0;
+ return h+(r.dead&&od?'tài khoản cháy ở nến '+r.dead+' thay vì nến '+od+'.':r.dead?'tài khoản cháy ở nến '+r.dead+'; hiện tại tổng lãi/lỗ '+fM(tn)+'.':
+  od?'tài khoản không cháy, tổng lãi/lỗ '+fM(r.t)+' sau '+r.n+' nến; hiện tại cháy ở nến '+od+'.':fz(r.t)===fz(tn)?'tổng lãi/lỗ không đổi.':'tổng lãi/lỗ '+fM(r.t)+' thay vì '+fM(tn)+'.')}
+/* Đường đi trong nến lấy từ nến nhỏ hơn của Binance (H4 → H1…): chỉ khi dữ liệu Lab là nến Binance tải ở Lab */
+const LFIN={'5m':'1m','15m':'5m','1h':'15m','4h':'1h','1d':'4h'},LTMS={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5},LTN={'1m':'M1','5m':'M5','15m':'M15','1h':'H1','4h':'H4','1d':'D1'};
+const fineOk=()=>{const I=window.tlLabBn;return!!(I&&window.tlSrcFrom==='lab'&&LFIN[I.tf]&&window.tlFine&&bars.length&&bars[0].ms!=null)};
+async function fineRun(){if(!fineOk()||!S||!(S.cb>0)||FNB)return;const I=window.tlLabBn,f=LFIN[I.tf],ms=LTMS[I.tf],fm=LTMS[f],S0=S,k=S.cb+'|'+S.pr.length,n=S.dead?bars.length:S.cb;
+ FNB=true;$('c1Fine').disabled=true;const R=$('c1FineR');R.textContent='Đang tải nến '+LTN[f]+'…';
+ let F;try{F=await window.tlFine(I.sym,f,bars[0].ms,bars[n-1].ms+ms-1,c=>{R.textContent='Đang tải nến '+LTN[f]+'… '+fmt(c,0)+' nến'})}
+ catch(e){FNB=false;$('c1Fine').disabled=false;FNX={S:S0,t:'Không tải được nến '+LTN[f]+'. Chi tiết: '+e.message};charts();return}
+ FNB=false;$('c1Fine').disabled=false;if(S!==S0){charts();return}
+ /* Gom nến nhỏ theo nến lớn (giờ mở nến lớn); nến lớn thiếu nến nhỏ thì dùng đường đi giả định thường */
+ const G=new Map();for(const x of F){const t=Math.floor(x.t/ms)*ms;let a=G.get(t);if(!a)G.set(t,a=[]);a.push(x)}let miss=0;
+ /* Nến lớn mới nhất có thể đang chạy: đủ nến nhỏ tới hiện tại là đủ */
+ const last=bars[bars.length-1].ms,pth=b=>{const a=G.get(b.ms);if(!a||(a.length<ms/fm&&!(b.ms===last&&a.length))){miss++;return null}const P=[];for(const x of a)P.push(...PTS(x));return P};
+ let r=null;try{r=pathRun(pth)}catch(e){FNX={S:S0,t:'Không chạy được: '+e.message};charts();return}r.nf=F.length;r.miss=miss;r.f=f;FN={S:S0,k,r};charts()}
 /* Khoảng điểm giá (trục biểu đồ tổng tài sản) ứng với khoảng nến đang xem */
 function cwin(){if(!CD||!CV.e1)return null;if(CD.pt)return[CV.e0,CV.e1];const P=S.pc,f=v=>{let a=0,b=P.length;while(a<b){const m=(a+b)>>1;if(P[m]-1<v)a=m+1;else b=m}return a};return[Math.max(0,f(CV.e0)-1),Math.min(P.length-1,f(CV.e1)-1)]}
 function charts(){if(!S)return;cchart();draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up',dash:1}],null,null,cwin())}
@@ -1947,7 +1968,7 @@ function chartsRaf(){cancelAnimationFrame(cvRaf);cvRaf=requestAnimationFrame(cha
 /* Chạm một dòng nhật ký: mở biểu đồ nến, đưa nến của dòng đó vào giữa khoảng đang xem và chọn nến đó */
 /* Chọn nến c và đưa vào giữa khoảng đang xem */
 function cvGo(c){if(!CD||c<0)return;const N=CD.B.length,nv=Math.max(1,CV.e1-CV.e0);CV.sel=c;CV.end=Math.max(Math.min(nv,N),Math.min(N,c+1+Math.floor(nv/2)));CV.fol=CV.end>=N;charts()}
-$('c1Pv').onclick=()=>cvGo(CV.pv);$('c1Nx').onclick=()=>cvGo(CV.nx);
+$('c1Pv').onclick=()=>cvGo(CV.pv);$('c1Fine').onclick=fineRun;$('c1Nx').onclick=()=>cvGo(CV.nx);
 $('log').addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(!tr||!S)return;const c=+tr.dataset.k,d=$('d_ch');d.open=true;CV.sel=c;charts();cvGo(c);
  /* Cuộn để đầu biểu đồ ở gần mép trên: dòng chi tiết bên dưới không bị thanh điều khiển nổi che */
  scrollTo({top:$('c1').getBoundingClientRect().top+scrollY-60,behavior:'smooth'})});
@@ -2126,7 +2147,9 @@ async function load(){readB();const g=++gen;$('err').textContent='';
  const tk=bnTick(out),ch=(z.c/a-1)*100,info=sym+' · '+out.length+' nến '+TFN(tf)+' · '+dt(out[0].t)+' → '+dt(z.t);
  msg('Đã tải '+info+'\nGiá đầu '+fmt(a,c)+' → giá mới nhất '+fmt(z.c,c)+' ('+fmtS(ch,2)+'%) · cao nhất '+fmt(hi,c)+' · thấp nhất '+fmt(lo,c)+(cut?'\nChỉ lấy '+CAP+' nến đầu của khoảng ngày đã chọn. Muốn xem hết hãy chọn khung nến lớn hơn hoặc rút ngắn khoảng ngày.':'')+(stop2?'\n'+sym+' đã ngừng giao dịch từ '+stop2+': chỉ có nến tới ngày đó.':'\nNến cuối có thể chưa đóng (đang chạy).')+(tk?'\nBước giá khoảng '+fmt(tk.pc,2)+'% giá'+(tk.fl>=0.2?', '+fmt(tk.fl*100,0)+'% số nến không đổi giá':'')+': '+(tk.bad?'giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin.':'mua bán theo giá thị trường mất thêm ít nhất ngần ấy mỗi vòng (chênh lệch mua–bán); với PP6, PP7 nên cộng vào ô Chi phí.'):''));
  $('stat').style.whiteSpace='pre-line';
- reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf)+(stop2?' · ngừng giao dịch từ '+stop2:'')+(tk?' · bước giá '+fmt(tk.pc,2)+'% giá':'');if(window.tlLabSum)tlLabSum();window.tlLoadedKey=keyB();window.tlSrcFrom='lab';return true}
+ reset();if(S)D('stat').textContent='Đã nạp '+info+' từ Binance. Bấm “▶ Chạy mô phỏng” để chạy.';window.tlSrc=sym+' · '+TFN(tf)+(stop2?' · ngừng giao dịch từ '+stop2:'')+(tk?' · bước giá '+fmt(tk.pc,2)+'% giá':'');if(window.tlLabSum)tlLabSum();window.tlLoadedKey=keyB();window.tlSrcFrom='lab';window.tlLabBn={sym,tf};return true}
+/* Nến nhỏ hơn cho biểu đồ nến của Lab: tải nối tiếp từ t0 tới t1 (mỗi lần 1.000 nến) */
+window.tlFine=async(sym,tf,t0,t1,on)=>{let out=[],s=t0;while(s<=t1){const k=await getJ(`/api/v3/klines?symbol=${sym}&interval=${tf}&startTime=${s}&endTime=${t1}&limit=1000`);if(!k.length)break;out=out.concat(kl(k));s=k[k.length-1][0]+1;if(on)on(out.length);if(k.length<1000)break}return out};
 $('tf').innerHTML=LIVE_TF.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('');
 opts();$('tf').value=B.tf;if(!$('tf').value)$('tf').value='1h';$('rg').value=B.rg=='d'?'d':'n';$('n').value=B.n||500;$('from').value=B.from;$('to').value=B.to;rg();
 $('rg').onchange=()=>{rg();readB()};
@@ -6028,6 +6051,18 @@ const TR=[
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tài khoản cháy ở nến 1 thay vì nến 2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): the account burns at candle 1 instead of candle 2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：账户在第 1 根 K 线爆仓，而不是第 2 根。"],
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tài khoản không cháy, tổng lãi/lỗ +1 sau 2 nến; hiện tại cháy ở nến 3.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): the account does not burn, total P/L +1 after 2 candles; currently it burns at candle 3.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：账户不爆仓，2 根 K 线后总盈亏 +1；当前在第 3 根 K 线爆仓。"],
 ["Giá thật có thể lên xuống nhiều lần trong một nến, nên kết quả thật có thể khác cả hai.", "The real price can move up and down several times within a candle, so the real result can differ from both.", "真实价格在一根 K 线内可能多次上下波动，所以真实结果可能与两者都不同。"],
+["Tính theo đường đi từ nến H1", "Recalculate with the path from H1 candles", "按 H1 K 线的走势重新计算"],
+["Theo đường đi trong nến lấy từ 6.000 nến H1", "With the in-candle path taken from 6,000 H1 candles", "按取自 6,000 根 H1 K 线的 K 线内走势"],
+["tổng lãi/lỗ +1 thay vì +2.", "total P/L +1 instead of +2.", "总盈亏 +1，而不是 +2。"],
+["tổng lãi/lỗ không đổi.", "total P/L unchanged.", "总盈亏不变。"],
+["tài khoản cháy ở nến 1 thay vì nến 2.", "the account burns at candle 1 instead of candle 2.", "账户在第 1 根 K 线爆仓，而不是第 2 根。"],
+["tài khoản cháy ở nến 1; hiện tại tổng lãi/lỗ +2.", "the account burns at candle 1; current total P/L +2.", "账户在第 1 根 K 线爆仓；当前总盈亏 +2。"],
+["tài khoản không cháy, tổng lãi/lỗ +1 sau 2 nến; hiện tại cháy ở nến 3.", "the account does not burn, total P/L +1 after 2 candles; currently it burns at candle 3.", "账户不爆仓，2 根 K 线后总盈亏 +1；当前在第 3 根 K 线爆仓。"],
+["3 nến thiếu nến nhỏ, dùng đường đi giả định.", "3 candles lack smaller candles and use the assumed path.", "3 根 K 线缺少较小 K 线，使用假设走势。"],
+["Trong mỗi nến H1 vẫn dùng đường đi giả định.", "Inside each H1 candle the assumed path is still used.", "每根 H1 K 线内仍使用假设走势。"],
+["Đang tải nến H1…", "Loading H1 candles…", "正在加载 H1 K 线…"],
+["Đang tải nến H1… 1.000 nến", "Loading H1 candles… 1,000 candles", "正在加载 H1 K 线… 1,000 根"],
+["Không tải được nến H1. Chi tiết: {}", "Could not load H1 candles. Details: {}", "无法加载 H1 K 线。详情：{}"],
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tổng lãi/lỗ +1 thay vì +2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): total P/L +1 instead of +2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：总盈亏 +1，而不是 +2。"],
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tổng lãi/lỗ không đổi.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): total P/L unchanged.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：总盈亏不变。"],
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tài khoản cháy ở nến 1; hiện tại tổng lãi/lỗ +2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): the account burns at candle 1; current total P/L +2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：账户在第 1 根 K 线爆仓；当前总盈亏 +2。"],

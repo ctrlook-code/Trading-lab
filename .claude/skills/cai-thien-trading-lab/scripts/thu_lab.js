@@ -59,11 +59,17 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
  const H4=144e5,T1=Math.floor(Date.now()/H4)*H4,BN=nen(5,2000,30000,T1-1999*H4,H4),TO=T1-400*864e5,BO=nen(9,600,.5,TO-599*H4,H4),
   /* STEPUSDT: giá khoảng 0,0003, bước giá 0,00001 (khoảng 3% giá, như BTTC) */
   TK=1e-5,BSt=nen(13,600,3e-4,T1-599*H4,H4).map(b=>{const q=v=>+(Math.max(1,Math.round(v/TK))*TK).toPrecision(8),o=q(b.o),c=q(b.c);return{...b,o,c,h:Math.max(o,c,q(b.h)),l:Math.min(o,c,q(b.l))}});
+ const HB1=36e5,BMISS=new Set([BN[1700].ms,BN[1800].ms,BN[1900].ms]),BH1=[];
+ BN.forEach((b,i)=>{if(BMISS.has(b.ms))return;const m=i==BN.length-1?2:4,R=x=>+x.toPrecision(8),cs=[];for(let j=1;j<m;j++){const w=Math.sin(i*12.9898+j*78.233)*0.5;cs.push(R(Math.min(b.h,Math.max(b.l,b.o+(b.c-b.o)*j/m+w*(b.h-b.l)*0.6))))}cs.push(b.c);
+  const jh=(i*7)%m;let jl=(i*3+1)%m;if(jl===jh)jl=(jl+1)%m;let o=b.o;cs.forEach((c,j)=>{BH1.push({ms:b.ms+j*HB1,o,c,h:j===jh?b.h:Math.max(o,c),l:j===jl?b.l:Math.min(o,c)});o=c})});
  await pg.route('**/*',r=>{const u=new URL(r.request().url()),q=u.searchParams;if(u.protocol==='file:')return r.continue();
   /* OLDUSDT: mã đã ngừng giao dịch, nến cuối cách đây 400 ngày (Binance vẫn trả nến cũ) */
   const NB={BTCUSDT:BN,OLDUSDT:BO,STEPUSDT:BSt}[q.get('symbol')];
   if(u.host.includes('binance')&&u.pathname=='/api/v3/klines'&&NB&&q.get('interval')=='4h'){const end=+q.get('endTime')||Infinity,lim=+q.get('limit')||500;
    const A=NB.filter(b=>b.ms<=end).slice(-lim).map(b=>[b.ms,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.ms+H4-1]);return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(A)})}
+  /* Nến H1 của BTCUSDT dựng từ nến H4 (khớp mở, cao, thấp, đóng; nến cao / thấp nằm ở nến H1 tùy nến, có khi ngược giả định), thiếu ở 3 nến H4 */
+  if(u.host.includes('binance')&&u.pathname=='/api/v3/klines'&&q.get('symbol')=='BTCUSDT'&&q.get('interval')=='1h'){const s0=+q.get('startTime')||0,e0=+q.get('endTime')||Infinity,lim=+q.get('limit')||500;
+   const A=BH1.filter(b=>b.ms>=s0&&b.ms<=e0).slice(0,lim).map(b=>[b.ms,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.ms+HB1-1]);return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(A)})}
   /* Giá hiện tại (nến ngày mới nhất) cho dòng “Mỗi lệnh ≈ …”: giá đóng nến cuối của mã */
   if(u.host.includes('binance')&&u.pathname=='/api/v3/klines'&&NB&&q.get('interval')=='1d'){const b=NB[NB.length-1];return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([[b.ms,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.ms+864e5-1]])})}
   return r.abort()});
@@ -345,6 +351,26 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   {await pg.evaluate(()=>{document.getElementById('d_log').open=true});const i=await pg.evaluate(()=>S.log[S.log.length-1].i);await pg.evaluate(()=>document.querySelector('#log tr[data-k]').click());await W(300);U=await dt();
    if(!U.inf.startsWith('Bước '+i+' ·'))sai.push('bấm tay, chạm dòng nhật ký bước '+i+': '+U.inf.slice(0,60))}
   ok('Kéo ngang lùi về nến cũ, chạm nến có lệnh hiện đúng các lần mua / bán, “Nến mới nhất ⏭” về cuối; chạm dòng nhật ký mở biểu đồ ở đúng nến; “Nến vàng trước / sau” đi đúng thứ tự, ghi đúng “k / n”, ẩn nút ở đầu/cuối; dòng “thứ tự giá ngược lại” khớp chạy độc lập (cả khi cháy); Bấm tay mỗi bước giá là một nến',!sai.length,sai.slice(0,4).join(' | '))}
+
+
+ /* Đường đi trong nến từ nến H1 (nguồn Nến Binance, PP6): số khớp chạy độc lập với đường đi lấy từ nến H1, nến H4 thiếu nến H1 dùng giả định thường
+    và được đếm; nguồn Tự nhập không có nút */
+ {const sai=[],p={cost:0.1,risk:1,rr:3,side:'both'};await chay('donch',p,BK);await pg.evaluate(()=>{document.getElementById('d_ch').open=true});await W(200);
+  if(!await pg.$eval('#c1FineW',e=>e.hidden))sai.push('nguồn Tự nhập mà có nút tính theo nến nhỏ');
+  await moThietLap();await pg.click('#srcSeg [data-s=bn]');await datP(p,thuong('donch'));
+  await pg.evaluate(()=>{const S=(id,v)=>{const e=document.getElementById(id);if(![...(e.options||[{value:v}])].some(o=>o.value==v))e.insertAdjacentHTML('beforeend',`<option value="${v}">${v}</option>`);e.value=v;(e.onchange||(()=>{}))();e.dispatchEvent(new Event('change'))};
+   S('b_sym','BTCUSDT');S('b_tf','4h');S('b_rg','n');S('b_n','1500')});
+  await datSpd('0');await pg.click('#reset');await pg.waitForFunction(()=>!document.getElementById('res').hidden||document.getElementById('b_err').textContent,null,{timeout:15000});await W(300);
+  await pg.evaluate(()=>{document.getElementById('d_ch').open=true});await W(200);const nut=await pg.$eval('#c1Fine',e=>e.closest('#c1FineW').hidden||e.hidden?'':e.textContent);
+  if(nut!=='Tính theo đường đi từ nến H1')sai.push('nút: “'+nut+'”');else{await pg.click('#c1Fine');await pg.waitForFunction(()=>document.getElementById('c1Fine').hidden||/^Không/.test(document.getElementById('c1FineR').textContent),null,{timeout:15000})}
+  const t=await pg.$eval('#c1FineR',e=>e.textContent),B=BN.slice(-1500),G=new Map();for(const x of BH1){const k=Math.floor(x.ms/H4)*H4;if(!G.has(k))G.set(k,[]);G.get(k).push(x)}
+  const q={...thuong('donch'),...p},s=M.donch.make(q,B[0].o);s.B=B;let miss=0;
+  for(let di=0;di<B.length;di++){const b=B[di],a=G.get(b.ms);let P;if(a)P=a.flatMap(PTS);else{miss++;P=PTS(b)}s.cb=di+1;for(const v of P)if(Math.abs(v-s.x)>1e-12)s.feed(v)}
+  const R0=lab('donch',q,B),m=t.match(/lấy từ ([\d.]+) nến H1: tổng lãi\/lỗ ([^ ]+) thay vì ([^ ]+)\./);
+  if(!m||vn(m[1])!==BH1.filter(x=>x.ms>=B[0].ms).length||Math.abs(vn(m[2])-(s.real+s.fl))>0.006||Math.abs(vn(m[3])-(R0.s.real+R0.s.fl))>0.006)sai.push(`${t.slice(0,140)} · đúng ${(s.real+s.fl).toFixed(2)} thay vì ${(R0.s.real+R0.s.fl).toFixed(2)}`);
+  if(!t.includes(miss+' nến thiếu nến nhỏ'))sai.push(`không ghi ${miss} nến thiếu nến nhỏ: ${t.slice(-120)}`);
+  if(Math.abs((s.real+s.fl)-(R0.s.real+R0.s.fl))<1)sai.push('bộ thử: nến H1 không làm đổi kết quả');
+  ok(`Nguồn Nến Binance: “Tính theo đường đi từ nến H1” khớp chạy độc lập (${(R0.s.real+R0.s.fl).toFixed(0)} → ${(s.real+s.fl).toFixed(0)}), ghi ${miss} nến H4 thiếu nến H1; nguồn Tự nhập không có nút`,!sai.length,sai.slice(0,3).join(' | '))}
 
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});
