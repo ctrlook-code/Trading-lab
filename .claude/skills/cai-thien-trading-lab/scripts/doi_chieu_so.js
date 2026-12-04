@@ -260,6 +260,23 @@ console.log('— Danh mục chạy trong app (nến Binance giả lập)');
    ok('“Áp vào Lab” điền đúng bộ thông số, giả định khi tối ưu (chỉ mua, lệnh chờ, rủi ro, chi phí) và sản phẩm · khung',!sai2.length,sai2.join(' | '))}
   ok('Tối ưu không lỗi JS',!E.length,E.join(' | '));await pg.close()}
 
+ console.log('— Tối ưu Riêng PP4 (lưới spot): thẻ kết quả ghi “thiếu tiền mặt”');
+ {const [pg,E]=await mo();await pg.click('#tbLoc');await pg.click('#f_seg [data-m=opt]');
+  await pg.evaluate(()=>{const S=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change'));e.dispatchEvent(new Event('input'))};
+   S('o_m','buyrb');const k=document.querySelector('#o_kind [data-k=one]');if(k)k.click();S('o_sym','ETHUSDT');S('o_tf','4h')});
+  await pg.click('#o_run');await pg.waitForFunction(()=>/Xong|Độ nhạy|độ nhạy/.test(document.getElementById('o_stat').textContent)&&!document.getElementById('o_run').disabled||document.getElementById('o_err').textContent,null,{timeout:180000});
+  const err=await pg.$eval('#o_err',e=>e.textContent),sai=[];
+  const R=await pg.evaluate(()=>{const v=JSON.parse(localStorage.getItem('tl_opt')||'{}'),u=JSON.parse(localStorage.getItem('tl_optui')||'{}');return v[u.cur]});
+  /* Khóa bộ có nhiều chu kỳ bỏ lệnh mua nhất: dòng nhỏ dưới “Chu kỳ cháy tài khoản” phải ghi “thiếu tiền mặt N”, không ghi “hết vốn” */
+  let v=0;if(!R||R.k!=='buyrb')sai.push('không có kết quả PP4');
+  else{const i=R.P.map((_,j)=>j).reduce((b,j)=>R.vI[j]+R.vO[j]>R.vI[b]+R.vO[b]?j:b,0);v=R.vI[i]+R.vO[i];
+   for(const q of R.ks)await pg.evaluate(([q,x])=>{const e=document.querySelector(`#o_resC select[data-q="${q}"]`);e.value=String(x);e.dispatchEvent(new Event('change',{bubbles:true}))},[q,R.P[i][q]]);
+   const t=await pg.$eval('#o_resC',e=>e.innerText);
+   if(!v)sai.push('bài thử: không bộ nào thiếu tiền mặt');else if(!t.includes('thiếu tiền mặt '+v))sai.push('thẻ thiếu “thiếu tiền mặt '+v+'”');
+   if(/hết vốn/.test(t))sai.push('thẻ còn ghi “hết vốn”')}
+  ok(`Tối ưu PP4: thẻ kết quả ghi “thiếu tiền mặt ${v}” (chu kỳ có lệnh mua bị bỏ), không ghi “hết vốn”`,!err&&!sai.length,err||sai.join(' | '));
+  ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
+
  console.log('— Mã đã ngừng giao dịch ở Tối ưu và Danh mục');
  {const [pg,E]=await mo(),A=H.OLDUSDT['4h'],d=new Date(A[A.length-1].t),q=v=>String(v).padStart(2,'0'),ng=q(d.getDate())+'/'+q(d.getMonth()+1)+'/'+d.getFullYear();
   await pg.click('#tbLoc');await pg.click('#f_seg [data-m=opt]');

@@ -2364,7 +2364,7 @@ function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=t
  const c=(v,b)=>`<td class="${cls(v||0)}">${pct(v)}${b?' · '+b:''}</td>`;
  $('detTb').innerHTML='<tr><th>Phương pháp</th><th>Tổng lãi/lỗ</th><th>Nửa đầu</th><th>Nửa sau</th><th>Lưới tốt nhất</th><th>Đã chốt</th><th>Thả nổi</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Số lần cắt/bán</th></tr>'+
   KEYS.map(k=>{const t=r.bt[k],nm=esc(SN(k))+(k==r.best?' <span class="pos">· tốt nhất</span>':'')+(METHODS[k].warn?' <span class="wn">⚠ '+(METHODS[k].warnS||'lạc quan')+'</span>':''),w=k==mk(r)?'font-weight:700':'';
-   return t.e?`<tr style="${w}"><td>${nm}</td><td colspan="9" class="wn" style="text-align:left">${esc(t.e)}</td></tr>`:`<tr style="${w}"><td>${nm}</td>${c(t.rc,t.burn?'cháy':t.over?'hết vốn':'')}${c(r.h1[k])}${c(r.h2[k])}<td>${r.gs[k]&&r.gs[k].rc!=null?fmt(r.gs[k].st,2)+'% · '+pct(r.gs[k].rc,1):'–'}</td>${c(t.re)}${c(t.fl)}<td>${t.dd==null?'–':fmt(t.dd,2)+'%'}</td><td>${fmt(t.mo,0)}</td><td>${fmt(t.cy,0)}</td></tr>`}).join('');
+   return t.e?`<tr style="${w}"><td>${nm}</td><td colspan="9" class="wn" style="text-align:left">${esc(t.e)}</td></tr>`:`<tr style="${w}"><td>${nm}</td>${c(t.rc,t.burn?'cháy':t.over?(cashG(k)?'thiếu tiền mặt':'hết vốn'):'')}${c(r.h1[k])}${c(r.h2[k])}<td>${r.gs[k]&&r.gs[k].rc!=null?fmt(r.gs[k].st,2)+'% · '+pct(r.gs[k].rc,1):'–'}</td>${c(t.re)}${c(t.fl)}<td>${t.dd==null?'–':fmt(t.dd,2)+'%'}</td><td>${fmt(t.mo,0)}</td><td>${fmt(t.cy,0)}</td></tr>`}).join('');
  /* Chọn phương pháp rồi bấm: thử trong Lab, hoặc tạo sổ ở Trợ lý gộp lệnh (chỉ phương pháp có ở đó) */
  const k0=mk(r)||KEYS[0],tg=!!window.tlGop;$('detGW').hidden=true;
  $('detB').innerHTML=`<select id="f_detK" aria-label="Phương pháp" style="flex:1 1 100%">${KEYS.map(k=>`<option value="${k}"${k==k0?' selected':''}>${esc(SN(k))}</option>`).join('')}</select>`+
@@ -2663,7 +2663,7 @@ function simW(k,p,B,tS,fs,pt){const m=METHODS[k],o=m.opt,W=o.win*DAY,q0={};m.par
       S.e=e;if(e>S.pk)S.pk=e;else{const d=1-e/S.pk;if(d>S.dd)S.dd=d}if(o.scale&&!cg&&(s.not||0)>Math.max(1,fs[z])*(sl/fs[z])*e)S.fz=1;}}}
    /* Số lệnh và vốn chiếm dụng lớn nhất của từng mức f (lưới spot có thể khác nhau khi có lệnh bị bỏ) */
    for(const z of zs){st[z].n=s.cyc||0;st[z].m=s.maxNot||0}
-   /* Có lệnh mua bị bỏ vì thiếu tiền mặt: giữ kết quả mức f đầu (đếm là hết vốn), các mức còn lại chạy lại với vốn của chúng */
+   /* Có lệnh mua bị bỏ vì thiếu tiền mặt: giữ kết quả mức f đầu (đếm là thiếu tiền mặt), các mức còn lại chạy lại với vốn của chúng */
    if(cg&&s.cs>0){st[zs[0]].fz=1;rest=rest.slice(1);for(const z of rest)st[z]={pk:1,dd:0,dead:0,fz:0,e:1}}else rest=[]}}catch(e){bad=true}
   for(let z=0;z<nF;z++)WS[z].push({w,y:new Date(t0).getUTCFullYear(),d:(B[j-1].t+ms-t0)/YR,r:bad?-1:st[z].e-1,dd:bad?1:st[z].dd,b:bad?1:st[z].dead,v:bad?0:st[z].fz,n:st[z].n||0,m:st[z].m||0});
   i=j}
@@ -2800,7 +2800,7 @@ function show(){const C=$('resC'),R=RES[U.cur];if(!R||R.k!==U.m||!METHODS[R.k]||
 <div class="m"><div><span>Lãi/năm · trong mẫu</span><b class="${cls(R.cI[i])}">${pc(R.cI[i])}</b><small>trung vị ${R.cells.length} ô · ${fmt(yI,1)} năm${o.win?' · chu kỳ '+o.win+' ngày':''}</small></div>
 <div><span>Sụt giảm lớn nhất</span><b class="neg">${pc(-R.dI[i])}</b><small>${o.win?'trong một chu kỳ · trong mẫu':'trong mẫu · rủi ro '+(o.fix.risk||2)+'%/lệnh'}</small></div>
 <div><span>Kiểm tra 12 tháng</span><b class="${cls(R.rO[i])}">${pc(R.rO[i])}</b><small>mặc định ${iD>=0?pc(R.rO[iD]):'–'}${one&&iR>=0?' · bộ chung '+pc(R.rO[iR]):''}</small></div>
-${o.win?`<div><span>Chu kỳ cháy tài khoản</span><b class="${burn?'neg':''}">${burn}</b><small>trong mẫu ${R.bI[i]} · kiểm tra ${R.bO[i]}${R.vI&&(R.vI[i]+R.vO[i])?' · hết vốn '+(R.vI[i]+R.vO[i]):''}</small></div>`:`<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div>`}</div>
+${o.win?`<div><span>Chu kỳ cháy tài khoản</span><b class="${burn?'neg':''}">${burn}</b><small>trong mẫu ${R.bI[i]} · kiểm tra ${R.bO[i]}${R.vI&&(R.vI[i]+R.vO[i])?' · '+(cashG(k)?'thiếu tiền mặt ':'hết vốn ')+(R.vI[i]+R.vO[i]):''}</small></div>`:`<div><span>Số lệnh trong mẫu</span><b>${fmt(R.nI[i],0)}</b><small>cộng tất cả các ô</small></div>`}</div>
 ${o.win?`<div class="grid" style="margin-top:10px"><label>Vốn của bạn (tiền mặt)<input id="o_cap" type="number" step="any" inputmode="decimal" value="${esc(U.capIn)}"></label>${o.scale?'<label>Mỗi lệnh (tiền mặt)<input id="o_ord" type="number" step="any" inputmode="decimal"></label>':''}</div><p class="cap" id="o_capC" style="margin-top:6px"></p>`:''}
 ${vd?`<p class="verd ${vc}">${esc(vd)}</p>`:''}${tickLines(R.tk,R.cx,METHODS[R.k].opt.fix.cost).map(t=>`<p class="verd wn">${esc(t)}</p>`).join('')}${old?`<p class="verd wn">Kết quả tính ngày ${dd(R.at)}, đã cũ hơn 7 ngày. Nên bấm “Tính lại” để dùng giá mới nhất.</p>`:''}
 ${sensH(R,i)}
@@ -4040,7 +4040,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-04.9';
+const APP_VER='2026-12-04.10';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -4986,6 +4986,11 @@ const TR=[
 ["Kém","Poor","差"],
 ["Cháy","Blow-up","爆仓"],
 ["hết vốn","out of capital","资金耗尽"],
+["thiếu tiền mặt","short of cash","现金不足"],
+["trong mẫu 1","in-sample 1","样本内 1"],
+["kiểm tra 1","test 1","检验 1"],
+["thiếu tiền mặt 1","short of cash 1","现金不足 1"],
+["hết vốn 1","out of capital 1","资金耗尽 1"],
 ["Spot","Spot","Spot"],
 ["Khóa","Lock","锁定"],
 ["Hãy bấm “▶ Chạy mô phỏng” trước.","Tap “▶ Run simulation” first.","请先点击“▶ 运行模拟”。"],
