@@ -184,12 +184,12 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  n=await nLog();await day('ETHUSDT',1985);G=await moi(n);ok('Mắc lưới: 1.985 nằm giữa hai mắc, không nhắc',!G.length,G.join(' | '));
  n=await nLog();await day('ETHUSDT',2021);G=await moi(n);
  ok('Mắc lưới: lên 2.021 nhắc chạm mắc 0 và 1',/lên chạm mắc lưới 1\b/.test(G[0])&&/chạm mắc 0 /.test(G[0])&&/chạm mắc 1 /.test(G[0]),G[0]);
- /* PP6: kênh 95–105, ATR 10. Giá 106 phá đỉnh → cắt lỗ, chốt lời, khối lượng tính lại độc lập */
+ /* PP6: kênh 95–105, ATR 10. Giá đi từ 104 lên 106 qua đỉnh kênh → Robot tính lệnh từ đúng đỉnh kênh 105 (lệnh chờ, như Lab); cắt lỗ, chốt lời, khối lượng tính lại độc lập */
  n=await nLog();await day('SOLUSDT',104);G=await moi(n);ok('PP6: 104 chưa phá đỉnh kênh 105, không nhắc',!G.length,G.join(' | '));
  n=await nLog();await day('SOLUSDT',106);G=await moi(n);
- const sl=D.atr>0?106-D.atr*10:95,rk=106-sl,tp=D.rr>0?106+D.rr*rk:null,q=Math.min(1000*0.01/rk,1000/106);
+ const sl=D.atr>0?105-D.atr*10:95,rk=105-sl,tp=D.rr>0?105+D.rr*rk:null,q=Math.min(1000*0.01/rk,1000/105);
  const m1=/Cắt lỗ ([\d.,]+)/.exec(G[0]),m2=/chốt lời ([\d.,]+)/.exec(G[0]),m3=/\): ([\d.,]+) sản phẩm/.exec(G[0]);
- ok('PP6: 106 phá đỉnh → nhắc MUA',/SOLUSDT H4: PP6 → MUA/.test(G[0]),G[0]);
+ ok('PP6: 104 → 106 phá đỉnh → nhắc MUA, tính lệnh từ giá vào 105 (đỉnh kênh)',/SOLUSDT H4: PP6 → MUA/.test(G[0])&&/Robot tính lệnh từ giá vào 105 /.test(G[0]),G[0]);
  ok(`PP6: cắt lỗ ${sl}, chốt lời ${tp}, khối lượng ${q.toFixed(6)} (vốn 1.000, rủi ro 1%)`,m1&&gan(vn(m1[1]),sl,1e-4)&&(tp==null||m2&&gan(vn(m2[1]),tp,1e-4))&&m3&&gan(vn(m3[1]),q,1e-5),G[0]);
  ok('PP6: Telegram nhận tin mua',await doi(()=>TG.some(x=>decodeURIComponent(x.replace(/\+/g,' ')).includes('PP6 → MUA'))),TG.length+' tin');
  ok('PP6: nhật ký lệnh ghi lệnh đang mở, thẻ Rủi ro PP6 đang mở hiện',/SOLUSDT H4 · MUA · đang mở/.test(await txt('#r_j'))&&!(await $('#r_rkC').isHidden()));
@@ -197,7 +197,7 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  ok('PP6: thủng cắt lỗ → nhắc THOÁT, kết quả -1R',/THOÁT lệnh MUA · cắt lỗ/.test(G[0])&&/-1R/.test(G[0]),G[0]);
  ok('PP6: nhật ký lệnh chuyển “đã đóng”, -1R theo tín hiệu',/đã đóng/.test(await txt('#r_j'))&&/-1R/.test(await txt('#r_j')));
  n=await nLog();await day('SOLUSDT',106.5);G=await moi(n);
- ok('PP6: vừa thoát trong cùng nến H4 thì không vào lại ngay',!G.length,G.join(' | '));
+ ok('PP6: vừa thoát trong cùng nến H4, giá lại vượt đỉnh kênh: không vào lại (mỗi chiều vào tối đa một lần mỗi nến, như Lab)',!G.length,G.join(' | '));
 
  await day('SOLUSDT',100);/* đưa SOL về giữa kênh để các phần sau không vào lệnh PP6 */
 
@@ -233,29 +233,31 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  T0=Math.floor(pgNow/6e4)*6e4;
   /* PP6 qua ranh giới nến H4 (kênh giả lập 95–105, ATR 10). Giống tình huống “chốt lời xong vào lại ngay rồi cắt lỗ” của nến thật:
     (a) theo dõi liên tục: giá đầu tiên của nến mới đã vượt đỉnh kênh thì phải nhắc MUA (kênh của nến mới tải xong mới xét, không bỏ giá đó);
-    (b) nhắc bù khi mở lại app, ẩn qua hai ranh giới nến H4: nến k+1 mở thì dời cắt lỗ theo kênh thoát (91 → 95), cuối nến k+1 chạm chốt lời,
-        nến k+2 vượt đỉnh kênh rồi thủng cắt lỗ trong cùng một nến 1 phút → dời cắt lỗ và 3 nhắc bù, đúng thứ tự (kênh tính riêng từng nến) */
+    (b) nhắc bù khi mở lại app, ẩn qua hai ranh giới nến H4 (lệnh vào 105 ở nến k): nến k+1 mở thì dời cắt lỗ theo kênh thoát (90 → 95), cuối nến k+1 một nến 1 phút
+        từ 100 lên quá chốt lời → chốt lời rồi vào lại ngay ở đỉnh kênh trong cùng giá đó (như Lab), nến k+2 mở thì dời cắt lỗ lệnh mới, rồi một nến 1 phút xuống 94
+        (thoát theo kênh ở 95) rồi lên quá đỉnh kênh (vào MUA) → 6 nhắc bù đúng thứ tự (kênh tính riêng từng nến), cuối cùng còn lệnh MUA vào 105 */
  {const H4=144e5,R0=D.atr*10,sang=async(ph=1)=>{await tua(Math.floor(pgNow/H4)*H4+H4+ph*6e4-pgNow);T0=Math.floor(pgNow/6e4)*6e4},
    dayN=async(s,p)=>{const r=await day(s,p);await tua(3000);await luu();return r},
-   mua=e=>`SOLUSDT H4: PP6 → MUA`,tp1=106+D.rr*R0,ra=w=>`SOLUSDT H4: THOÁT lệnh MUA · ${w}`,co=(G,x)=>G.some(g=>g.split("\n")[0].includes(x));
+   mua=e=>`SOLUSDT H4: PP6 → MUA`,tp1=105+D.rr*R0,ra=w=>`SOLUSDT H4: THOÁT lệnh MUA · ${w}`,co=(G,x)=>G.some(g=>g.split("\n")[0].includes(x));
   await sang();n=await nLog();await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);let G=await moi(n);const vao=co(G,mua());
   /* Lúc ẩn, giá nến 1 phút giả lập đi ngang ở 100 (giữa kênh), chỉ hai nến đột biến */
   n=await nLog();PX.SOLUSDT=100;await an(true);const Bd=Math.floor(pgNow/H4)*H4+H4;
-  SPIKE.SOLUSDT=[{t:Bd+H4-5*6e4,h:tp1+1},{t:Bd+H4+2*6e4,h:153}];await tua(Bd+H4+10*6e4-pgNow);
+  SPIKE.SOLUSDT=[{t:Bd+H4-5*6e4,h:tp1+1},{t:Bd+H4+2*6e4,h:tp1+1,l:94}];await tua(Bd+H4+10*6e4-pgNow);
   await an(false);await wsMo();await tua(3000);await luu();await tua(3000);await luu();G=await moi(n);
-  const K=G.map(g=>g.split('\n')[0]).filter(g=>/SOLUSDT H4/.test(g)).reverse(),mong=['Nhắc bù · SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('chốt lời'),'Nhắc bù · '+mua(),'Nhắc bù · '+ra('cắt lỗ')];
-  ok('PP6 nhắc bù qua hai ranh giới nến H4: dời cắt lỗ lúc nến k+1 mở → chốt lời cuối nến k+1 → nến k+2 vượt đỉnh kênh vào MUA → thủng cắt lỗ trong cùng nến 1 phút: đủ nhắc, đúng thứ tự',
-   vao&&K.length==4&&K.every((g,i)=>g.startsWith(mong[i])),(vao?'':'không vào lệnh trước khi ẩn · ')+(K.join(' / ')||'không có nhắc PP6 nào'));
+  const K=G.map(g=>g.split('\n')[0]).filter(g=>/SOLUSDT H4/.test(g)).reverse(),mong=['Nhắc bù · SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('chốt lời'),'Nhắc bù · '+mua(),'Nhắc bù · SOLUSDT H4: dời cắt lỗ lên 95','Nhắc bù · '+ra('thoát theo kênh'),'Nhắc bù · '+mua()];
+  ok('PP6 nhắc bù qua hai ranh giới nến H4: dời cắt lỗ lúc nến k+1 mở → cuối nến k+1 chốt lời rồi vào lại ngay ở đỉnh kênh (cùng một giá) → nến k+2 mở dời cắt lỗ → xuống 94 thoát theo kênh → lên quá đỉnh kênh vào MUA (cùng nến 1 phút): đủ nhắc, đúng thứ tự',
+   vao&&K.length==6&&K.every((g,i)=>g.startsWith(mong[i])),(vao?'':'không vào lệnh trước khi ẩn · ')+(K.join(' / ')||'không có nhắc PP6 nào'));
   {const tt=await txt('#botT'),ld=await pg.evaluate(()=>[...document.querySelectorAll('#botT div')].map(d=>d.innerText));
-   ok('Khung nhắc tóm tắt đợt nhắc bù: 4 nhắc theo thứ tự thời gian, rồi “Lệnh PP6 lúc này: không có lệnh đang mở” (đã cắt lỗ)',
-    /Nhắc bù: 4 nhắc trong lúc robot tạm dừng/.test(tt)&&/dời cắt lỗ[^]*chốt lời[^]*PP6 → MUA[^]*cắt lỗ/.test(ld[0]||'')&&/PP6 SOLUSDT · H4: không có lệnh đang mở/.test(tt),tt.replace(/\n/g,' ⏎ '))}
-  SPIKE.SOLUSDT=null;await dayN('SOLUSDT',100);
+   const pm=`PP6 SOLUSDT · H4: Đang theo dõi lệnh MUA vào 105 · cắt lỗ ${String(105-R0).replace('.',',')} · chốt lời ${String(tp1).replace('.',',')}`;
+   ok(`Khung nhắc tóm tắt đợt nhắc bù: 6 nhắc theo thứ tự thời gian, rồi lệnh PP6 lúc này “${pm}”`,
+    /Nhắc bù: 6 nhắc trong lúc robot tạm dừng/.test(tt)&&/dời cắt lỗ[^]*chốt lời[^]*PP6 → MUA[^]*dời cắt lỗ[^]*thoát theo kênh[^]*PP6 → MUA/.test(ld[0]||'')&&tt.includes(pm),tt.replace(/\n/g,' ⏎ '))}
+  SPIKE.SOLUSDT=null;T0=Math.floor(pgNow/6e4)*6e4;await dayN('SOLUSDT',105-R0-1);await dayN('SOLUSDT',100);
   await sang();n=await nLog();await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);G=await moi(n);
   n=await nLog();await dayN('SOLUSDT',tp1+1);const Ga=await moi(n);
   n=await nLog();await dayN('SOLUSDT',tp1+1);const Gb=await moi(n);
   await sang();n=await nLog();await dayN('SOLUSDT',tp1+1);const Gc=await moi(n);
   n=await nLog();await dayN('SOLUSDT',tp1+1-R0-1);const Gd=await moi(n);
-  ok('PP6 theo dõi liên tục: mua 106 → chốt lời → cùng nến không vào lại → giá đầu tiên của nến mới trên đỉnh kênh: nhắc MUA ngay → thủng cắt lỗ: nhắc THOÁT',
+  ok('PP6 theo dõi liên tục: 100 → 106 mua (vào ở đỉnh kênh 105) → chốt lời (giá trước đó đã trên đỉnh kênh nên không vào lại) → cùng nến không vào lại → giá đầu tiên của nến mới trên đỉnh kênh: nhắc MUA ngay ở giá đó → thủng cắt lỗ: nhắc THOÁT',
    co(G,mua())&&co(Ga,ra('chốt lời'))&&!Gb.length&&co(Gc,mua())&&co(Gd,ra('cắt lỗ')),[G,Ga,Gb,Gc,Gd].map(x=>x.map(y=>y.split('\n')[0]).join(' / ')||'–').join(' | '));
   SPIKE.SOLUSDT=null;await dayN('SOLUSDT',100);T0=Math.floor(pgNow/6e4)*6e4}
  /* Mắc lưới và Theo sổ khi ẩn app 20 giờ (1.200 nến 1 phút, Binance trả tối đa 1.000 nến mỗi lần tải):
@@ -269,7 +271,7 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
    let up=null,dn=null;for(let i=1;i<=40&&up==null;i++){const y=b.a+(k0+i)*b.st;if(co(y))up=y}
    for(let i=0;i<=40&&dn==null;i++){const y=b.a+(k0-i)*b.st;if(y<b.S.x-1e-9&&co(y))dn=y}return{a:b.a,st:b.st,x:b.S.x,up,dn}},bookBTC);
   const P0=(S.up+S.dn)/2,lo=S.dn-3.3*S.st;
-  const H4=144e5,sl0=106-D.atr*10,sl1=Math.max(sl0,95),tp=D.rr>0?106+D.rr*(106-sl0):null;
+  const H4=144e5,sl0=105-D.atr*10,sl1=Math.max(sl0,95),tp=D.rr>0?105+D.rr*(105-sl0):null;
   await tua(Math.floor(pgNow/H4)*H4+H4+MN-pgNow);T0=Math.floor(pgNow/MN)*MN;await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);
   await dayN('ETHUSDT',2050);await dayN('ETHUSDT',2010);await dayN('BTCUSDT',P0);
   n=await nLog();PX.ETHUSDT=2010;PX.BTCUSDT=P0;PX.SOLUSDT=100;await an(true);const B0=Math.floor(pgNow/MN)*MN,Hb=Math.floor(B0/H4)*H4+H4;
@@ -287,7 +289,7 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
     can=[...(sl1>sl0?[[H[4],/SOLUSDT H4: dời cắt lỗ lên /]]:[]),[H[0],/BTCUSDT · PP1: MUA/],[H[0],/BTCUSDT lên tới 110\b/],[H[0],/BTCUSDT xuống tới 100\b/],[H[1],/ETHUSDT lên tới 2\.050/],[H[2],/BTCUSDT · PP1: MUA/],[H[3],/ETHUSDT xuống chạm mắc lưới 0\b/]];
    ok('Nhắc bù ghi giờ xảy ra (“Lúc …”, theo nến 1 phút): sổ phút 300 và 900, lưới lần chạm mắc cuối phút 1.150',
     Bk.length==2&&Bk[0].includes('Lúc '+H[0]+',')&&Bk[1].includes('Lúc '+H[2]+',')&&L.length==1&&L[0].includes('Lúc '+H[3]+','),[...Bk,...L].map(g=>(/Lúc [^,]*/.exec(g)||['không ghi giờ'])[0]).join(' / ')+' · đúng: '+[H[0],H[2],H[3]].join(' / '));
-   const pp=`PP6 SOLUSDT · H4: Đang theo dõi lệnh MUA vào 106 · cắt lỗ ${String(sl1).replace('.',',')}`+(tp!=null?` · chốt lời ${String(tp).replace('.',',')}`:'');
+   const pp=`PP6 SOLUSDT · H4: Đang theo dõi lệnh MUA vào 105 · cắt lỗ ${String(sl1).replace('.',',')}`+(tp!=null?` · chốt lời ${String(tp).replace('.',',')}`:'');
    ok(`Khung nhắc tóm tắt cả đợt nhắc bù theo thứ tự thời gian xảy ra, có giờ từng nhắc (${can.length} nhắc: ${sl1>sl0?'PP6 dời cắt lỗ lúc nến H4 mới mở, ':''}sổ, hai mức giá BTCUSDT lặp lại 110 và 100 cùng phút 300, mức 2.050, sổ, lưới), rồi lệnh PP6 đang giữ: “${pp}”`,
     tt.includes(`Nhắc bù: ${can.length} nhắc trong lúc robot tạm dừng`)&&tt.includes(pp)&&dong.length==can.length&&can.every(([h,re],i)=>dong[i].startsWith(h+' · ')&&re.test(dong[i])),tt.replace(/\n/g,' ⏎ '))}
   SPIKE.ETHUSDT=SPIKE.BTCUSDT=null;await pg.evaluate(()=>{const b=document.getElementById('botTx');if(b)b.click()});n=await nLog();await an(true);await tua(30*MN);await an(false);await wsMo();await tua(3000);await luu();G=await moi(n);T0=Math.floor(pgNow/MN)*MN;
