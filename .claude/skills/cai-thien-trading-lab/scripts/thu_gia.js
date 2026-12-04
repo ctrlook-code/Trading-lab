@@ -186,6 +186,16 @@ function phanTich(B,o){const D=[];for(const b of B){const d=Math.floor(b.t/864e5
   if(!d2||!d2.startsWith('Giá nhảy từng nấc lớn, kết quả chạy thử không đáng tin')||!d2.includes(sS)||/LUMP|BTC|TINY/.test(d2))sai.push('dòng không đáng tin: '+d2+' · đúng '+sS);
   if(t.split('\n')[2]!=='PP6, PP7: chi phí mỗi lệnh đã cộng bước giá của từng mã (0,1% + bước giá).')sai.push('dòng chi phí PP6, PP7: '+t.split('\n')[2]);
   ok('Tìm kiếm: báo đúng bước giá lớn (LUMP chỉ nhắc, STEP không đáng tin kèm % nến không đổi giá), BTC và mã giá rất nhỏ không bị báo; ghi PP6, PP7 đã cộng bước giá vào chi phí',!sai.length,sai.join(' | '));
+  /* Ngay trên thẻ xếp hạng: STEP ghi “Không đáng tin: bước giá …%”, LUMP ghi “Bước giá …%”, mã thường không ghi; số hiện 0% không tô màu */
+  {const C=await pg.$$eval('#f_tb .pc',L=>L.map(e=>[e.dataset.s,e.querySelector('.mt').innerText,[...e.querySelectorAll('b,.res')].filter(b=>/^[+−-]?0%$/.test(b.textContent.trim())&&/pos|neg/.test(b.className)).length])),
+    g=x=>(C.find(c=>c[0]==x)||[,''])[1],sai=[];
+   if(!g('STEPUSDT').startsWith(`Không đáng tin: bước giá ${f2(S.pc)}%`))sai.push('thẻ STEP: '+g('STEPUSDT').split('\n')[0]);
+   if(!g('LUMPUSDT').startsWith(`Bước giá ${f2(L.pc)}%`))sai.push('thẻ LUMP: '+g('LUMPUSDT').split('\n')[0]);
+   for(const x of ['BTCUSDT','TINYUSDT'])if(/Bước giá|Không đáng tin/.test(g(x)))sai.push('thẻ '+x+' bị ghi bước giá');
+   const z=C.filter(c=>c[2]).map(c=>c[0]);if(z.length)sai.push('thẻ có số 0% tô màu: '+z.join(', '));
+   /* Dữ liệu thử hiếm khi ra số làm tròn về 0%: thử thẳng hàm chọn màu của Tìm kiếm */
+   const P=await pg.evaluate(()=>[clsP(-0.04,1),clsP(0.04,1),clsP(-0.3,1),clsP(0.3,1),clsP(-0.004),clsP(null)]);if(P.join()!==',,neg,pos,,')sai.push('clsP: '+JSON.stringify(P)+' · đúng ["","","neg","pos","",""]');
+   ok('Tìm kiếm, thẻ xếp hạng: mã không đáng tin ghi ngay trên thẻ “Không đáng tin: bước giá …%” (STEP), mã bước giá lớn ghi “Bước giá …%” (LUMP), mã thường không ghi; số 0% không tô màu',!sai.length,sai.join(' | '))}
   /* “Thử trong Lab” PP6 với STEPUSDT: ô Chi phí = 0,1% + bước giá (làm tròn 0,01%), như khi chấm điểm */
   await pg.click('#f_tb [data-s=STEPUSDT]');await W(200);
   {/* Số PP6 trong bảng chi tiết = PP6 mặc định chạy độc lập với chi phí 0,1% + bước giá (tài khoản 10.000, dừng khi về 0) */

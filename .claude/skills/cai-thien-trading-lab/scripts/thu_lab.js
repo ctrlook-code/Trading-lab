@@ -166,7 +166,13 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   if(!(Math.abs(vn(U.ctpx)/R.s.x-1)<1e-3))sai.push('giá hiện tại: app '+U.ctpx+' · đúng '+R.s.x);
   const L=await pg.$$eval('#lad .lr b',L=>L.map(b=>b.textContent));if(L.length<5)sai.push('thang giá chỉ có '+L.length+' dòng');if(new Set(L).size!==L.length)sai.push('thang giá có mắc trùng giá: '+L.slice(0,4).join(', '));if(L.some(t=>!(vn(t)>0)))sai.push('thang giá có mắc ghi 0: '+L.slice(0,4).join(', '));
   const T=await pg.$eval('#tabLab',e=>e.innerText),m=T.match(/(^|[^\d,.])[−+-]0([^\d,.]|$)/m);if(m)sai.push('có “-0” hoặc “+0”: …'+T.slice(Math.max(0,m.index-30),m.index+10).replace(/\n/g,' ')+'…');
-  ok('Giá khoảng 0,0000032 (lưới 1%, 1 đơn vị mỗi lệnh: lãi/lỗ cỡ 0,0000001): giá hiện tại và thang giá đủ 4 chữ số có nghĩa, mắc không trùng, số làm tròn về 0 ghi 0, không ghi “-0”, “+0”; số khớp code',!sai.length,sai.slice(0,4).join(' | '))}
+  /* Ô Tổng, dòng Giá · Tổng, Tổng lãi/lỗ trong “Tất cả số liệu”: lãi/lỗ dưới 1 giữ chữ số có nghĩa (từng ghi 0 cạnh “−0,49%”); hiện 0 thì không tô màu */
+  {const net=R.s.real+R.s.fl,Q=await pg.evaluate(()=>{const g=id=>document.getElementById(id);return{tot:g('h_tot').textContent,tc:g('h_tot').className,pl:g('ct_pl').textContent,
+    m:[...g('metrics').children].map(d=>[d.children[0].textContent,d.children[1].textContent,d.children[1].className])}}),mt=(Q.m.find(x=>x[0]=='Tổng lãi/lỗ')||[])[1];
+   if(!(net!==0&&Math.abs(net)<1e-3))sai.push('bài thử: lãi/lỗ '+net+' không đủ nhỏ');
+   for(const [n,t] of [['ô Tổng',Q.tot],['dòng Giá · Tổng',Q.pl],['Tổng lãi/lỗ (Tất cả số liệu)',mt]])if(!(Math.abs(vn(t)/net-1)<2e-3))sai.push(n+': app '+t+' · đúng '+(+net.toPrecision(4)));
+   const z=Q.m.filter(x=>x[1]=='0'&&/pos|neg/.test(x[2])).map(x=>x[0]);if(z.length)sai.push('số hiện 0 mà tô màu: '+z.join(', '));if(/pos|neg/.test(Q.tc)&&Q.tot=='0')sai.push('ô Tổng hiện 0 mà tô màu')}
+  ok('Giá khoảng 0,0000032 (lưới 1%, 1 đơn vị mỗi lệnh: lãi/lỗ cỡ 0,0000001): giá hiện tại và thang giá đủ 4 chữ số có nghĩa, mắc không trùng, số làm tròn về 0 ghi 0, không ghi “-0”, “+0”; ô Tổng, dòng Giá · Tổng, Tổng lãi/lỗ giữ 4 chữ số có nghĩa; số hiện 0 không tô màu; số khớp code',!sai.length,sai.slice(0,4).join(' | '))}
 
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});

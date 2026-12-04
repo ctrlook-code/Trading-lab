@@ -23,6 +23,8 @@ const gan=(a,b,e=1e-6)=>Math.abs(a-b)<=e*Math.max(1,Math.abs(b));
 const PX={BTCUSDT:100,ETHUSDT:2000,SOLUSDT:100,OLDUSDT:50},OLD={OLDUSDT:400*864e5}/* mã đã ngừng giao dịch: Binance vẫn trả giá và nến cũ */,TG=[],SPIKE={};let TGFAIL=false,NETDOWN=false;/* NETDOWN: mạng đứt thật, cả tải giá Binance cũng lỗi */
 const INT={'1m':6e4,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
 async function binance(r){const u=new URL(r.request().url()),q=u.searchParams,s=q.get('symbol'),J=o=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(o)});
+ /* CORSUSDT: như data-api.binance.vision trả lỗi 400 không kèm header CORS → trình duyệt chỉ thấy lỗi mạng */
+ if(u.pathname=='/api/v3/ping')return J({});if(s==='CORSUSDT')return r.abort('failed');
  if(s&&!(s in PX))return r.fulfill({status:400,contentType:'application/json',body:'{"code":-1121,"msg":"Invalid symbol."}'});
  if(u.pathname=='/api/v3/ticker/price')return J({symbol:s,price:String(PX[s])});
  if(u.pathname=='/api/v3/klines'){const ms=INT[q.get('interval')]||144e5;
@@ -86,6 +88,11 @@ let NOW=()=>Date.now();
  const tinh=async y=>{await $('#g_px').fill(String(y));await $('#g_calcB').click();await W(80);return txt('#g_todo')};
  const xacNhan=async(px)=>{if(px!=null)await $('#g_fp').fill(String(px));await $('#g_okB').click();await W(80)};
  await $('#tbGop').click();await $('#g_newB').click();await $('#g_nm').selectOption('pp1');
+ /* Mã đã ngừng giao dịch: báo ngày ngừng và giá cuối, không dùng giá cũ làm giá khởi tạo; mã không có trên Binance (lỗi 400 bị chặn CORS) */
+ await $('#g_nProd').fill('OLDUSDT');await W(900);
+ ok('Gộp lệnh, mã đã ngừng giao dịch: báo ngày ngừng, không gợi ý giá cũ làm giá khởi tạo',/OLDUSDT đã ngừng giao dịch trên Binance từ \d\d\/\d\d\/\d{4} \(giá cuối /.test(await txt('#g_nPx'))&&!(await $('#g_nA').getAttribute('placeholder')),await txt('#g_nPx'));
+ await $('#g_nProd').fill('CORSUSDT');await W(900);
+ ok('Gộp lệnh, mã không có trên Binance mà lỗi 400 bị chặn CORS (như data-api.binance.vision): vẫn báo đúng “Không có mã”',/Không có mã CORSUSDT trên Binance/.test(await txt('#g_nPx')),await txt('#g_nPx'));
  await $('#g_nProd').fill('BTCUSDT');await W(900);
  ok('Mã Binance hiện giá hiện tại',/Giá hiện tại 100/.test(await txt('#g_nPx')),await txt('#g_nPx'));
  await $('#g_q_step').fill('1');await $('#g_q_qty').fill('10');await $('#g_mkB').click();await W(100);
@@ -130,6 +137,9 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  const them=async(loai,o)=>{await $(`#r_typS [data-t=${loai}]`).click();for(const [id,v] of Object.entries(o)){const e=$('#r_'+id);if(await e.evaluate(x=>x.tagName)=='SELECT')await e.selectOption(v);else await e.fill(v)}
   await $('#r_add').click();await pg.waitForFunction(()=>!document.getElementById('r_add').disabled&&document.getElementById('r_err1').textContent);return txt('#r_err1')};
  t=await them('px',{sym:'NOPEUSDT',x:'5'});ok('Mã không có trên Binance: báo không tìm thấy',/Không tìm thấy mã NOPEUSDT/.test(t),t);
+ t=await them('px',{sym:'CORSUSDT',x:'5'});ok('Mã không có trên Binance, lỗi 400 bị chặn CORS (như data-api.binance.vision): vẫn báo không tìm thấy, không báo mất mạng',/Không tìm thấy mã CORSUSDT/.test(t),t);
+ await $('#r_sym').fill('OLDUSDT');await W(900);
+ ok('Ô mã sản phẩm: mã đã ngừng giao dịch ghi ngày ngừng và giá cuối, không ghi “Giá hiện tại”',/OLDUSDT đã ngừng giao dịch trên Binance từ \d\d\/\d\d\/\d{4} \(giá cuối /.test(await txt('#r_symPx')),await txt('#r_symPx'));
  {const nR=async()=>{await pg.waitForTimeout(400);return pg.evaluate(()=>(JSON.parse(localStorage.getItem('tl_bot')||'{}').rules||[]).length)},n0=await nR();t=await them('px',{sym:'OLDUSDT',x:'60'});const n1=await nR();
   ok('Mã đã ngừng giao dịch (Binance vẫn trả giá cũ): không thêm nhắc, báo ngày ngừng',/OLDUSDT đã ngừng giao dịch trên Binance từ \d\d\/\d\d\/\d{4}/.test(t)&&n1==n0,t+' · số nhắc '+n0+' → '+n1)}
  t=await them('px',{sym:'BTCUSDT',x:'105',dir:'0',rp:'0'});ok('Mức giá 105 (giá 98): tự nhận chiều “lên tới”',/lên tới 105/.test(t),t);
