@@ -254,7 +254,7 @@ details.pk{margin:0 0 10px}details.pk>summary{color:var(--tx);font-size:14px}
 .cg>span{display:block;font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;margin:10px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:none;padding:6px 11px;font-size:13px;border-radius:999px;background:var(--bg);color:var(--mu);border:1px solid var(--bd)}
 .chips button.on{background:rgba(79,140,255,.15);color:var(--ac);border-color:var(--ac)}
-button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:block;width:100%;height:230px;background:var(--bg);border:1px solid var(--bd);border-radius:10px}#demoT{min-height:4.6em;margin:8px 0 0}#demo{padding-top:10px}#d_txt{margin-top:2px}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
+button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:block;width:100%;height:230px;background:var(--bg);border:1px solid var(--bd);border-radius:10px}#demoT .dls{font-size:13px;color:var(--mu)}#demoT div.dls{margin-top:8px}#demoT ul.dls{margin:4px 0 0;padding-left:18px}#demoT ul.dls li+li{margin-top:4px}#demoT{min-height:4.6em;margin:8px 0 0}#demo{padding-top:10px}#d_txt{margin-top:2px}.grid.g2{grid-template-columns:1fr 1fr}.grid.g2>.full{grid-column:1/-1}
 .sumS{display:flex;gap:22px;margin-bottom:12px}.sumS div{display:flex;flex-direction:column}.sumS b{font:700 20px/1.2 var(--num)}.sumS span{font-size:11.5px;color:var(--mu)}.sumS .acc{color:var(--ac)}
 .pl{display:flex;flex-direction:column;gap:8px}
 .pc{border:1px solid var(--bd);border-radius:10px;padding:11px 12px;background:var(--bg);cursor:pointer}
@@ -1373,7 +1373,7 @@ function demoGenCRT(p){const pats=p.pat=='both'?['sw','bo']:[p.pat],sides=p.side
  return{ch,imp,no,fail,nt}}
 DEMO.crt.gen=demoGenCRT;
 DEMO.crt.sum=(G,q)=>{const NC=G.ch.length,T=G.ch.filter(c=>c.kd=='tr').flatMap(c=>c.tr.filter(e=>e.k=='out')),win=T.filter(e=>e.r>0).length,nr=G.ch.filter(c=>c.kd=='rej').length,tm=G.ch.some(c=>c.kd=='time');
- return'Tổng kết: '+(G.nt?G.nt+' tình huống vào lệnh ('+win+' thắng, '+(T.length-win)+' thua), ':'')+nr+' trường hợp bị loại'+(tm?', 1 lần thoát theo thời gian':'')+'.'+(G.no.length?' '+G.no.join(' '):'')+(G.nt?' Thắng hay thua ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.':'')};
+ return'Tổng kết: '+(G.nt?G.nt+' tình huống vào lệnh ('+win+' thắng, '+(T.length-win)+' thua), ':'')+nr+' trường hợp bị loại'+(tm?', 1 lần thoát theo thời gian':'')+'.'+(G.nt?' Thắng hay thua ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.':'')};
 /* ===== Video lưới (PP1–PP5): giá tự tạo theo mắc lưới =====
    Đường giá viết theo đơn vị mắc (u): giá = giá khởi tạo + u × khoảng cách lưới. Nến đóng ở giữa hai mắc, râu không chạm thêm mắc
    nào ngoài các mắc thân nến đi qua. Mỗi tình huống là một đoạn giá riêng, chạy bằng make của phương pháp; chú thích lấy từ nhật ký. */
@@ -1430,6 +1430,8 @@ function demoGenGrid(k,p){const g=GRK[k],inf=k=='infinity',a=p.mode=='abs'?Math.
  if(!inf&&mx==1)no.push('Tối đa 1 lệnh mở: không bao giờ có 2 lệnh cùng chiều nên không có lần cắt nào.');
  else if(!inf&&mx>1&&mx<4)no.push('Tối đa '+mx+' lệnh mở: video không có lần cắt. Cắt cần lệnh thấp nhất lãi nhiều hơn lệnh cao nhất lỗ; các lệnh cách đều một mắc thì cần ít nhất 4 lệnh.');
  /* Tối đa lệnh mở: đi theo chiều phương pháp mở lệnh, quá giới hạn 2 mắc */
+ if(!inf&&mx==0)no.push('Tối đa lệnh mở = 0 (không giới hạn): video không có tình huống đủ lệnh.');
+ if(!inf&&!(cap>0))no.push(cg?'Chưa nhập Vốn tài khoản: tiền mặt không giới hạn nên video không có đoạn hết tiền mặt.':'Chưa nhập Vốn tài khoản: video không có đoạn cháy tài khoản.');
  if(!inf&&mx>0){if(mx<=10)add('Đủ '+mx+' lệnh mở',[0.4*g.o,...gridGo(0.4*g.o,g.o*(mx+2.3))],tr=>has(tr,'skip','max'),'max');
   else no.push('Tối đa '+mx+' lệnh mở: cần giá đi hơn '+(mx+1)+' mắc một chiều mới thấy, video không dựng đoạn dài như vậy.')}
  /* Vốn tài khoản: lưới CFD báo cháy; lưới spot (PP1, PP4) và PP5 hết tiền mặt thì bỏ lệnh mua: dò số mắc cần đi, tối đa 14 mắc */
@@ -1577,7 +1579,7 @@ function donAuto(b,q,tr,C){const P=v=>fmt(v,2),N=Math.round(q.n),X=Math.round(q.
  return sc}
 DEMO.donch={gen:demoGenDon,auto:donAuto,p:{side:'both',ent:'stop',n:20,x:10,atr:2,rr:3,hold:0,capital:10000,risk:2,cost:0},
  pU:q=>'Theo thông số của bạn: '+({buy:'chỉ mua',both:'mua và bán',sell:'chỉ bán'})[q.side]+' · '+(q.ent=='close'?'vào theo giá đóng':'lệnh chờ')+' · kênh vào '+fmt(q.n,0)+' nến · kênh thoát '+fmt(q.x,0)+' nến · '+(q.atr>0?'cắt lỗ '+fmt(q.atr,2)+' × ATR':'cắt lỗ ở kênh thoát')+' · '+(q.rr>0?'chốt lời '+fmt(q.rr,2)+' lần khoảng cắt lỗ':'gồng theo kênh')+(q.hold>0?' · giữ tối đa '+fmt(q.hold,0)+' nến':'')+' · rủi ro '+fmt(q.risk,2)+'%'+(q.cost>0?' · chi phí '+fmt(q.cost,2)+'%':'')+'. Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn đi ngang hẹp dần để kênh giá và ATR 20 tính thật.',
- sum:(G,q)=>{const T=G.ch.flatMap(c=>c.tr.filter(e=>e.k=='out')),w=T.filter(e=>e.r>0).length;return'Tổng kết: '+G.ch.length+' tình huống, '+T.length+' lệnh đã đóng ('+w+' lãi, '+(T.length-w)+' lỗ).'+(G.no.length?' '+G.no.join(' '):'')+' Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.'}};
+ sum:(G,q)=>{const T=G.ch.flatMap(c=>c.tr.filter(e=>e.k=='out')),w=T.filter(e=>e.r>0).length;return'Tổng kết: '+G.ch.length+' tình huống, '+T.length+' lệnh đã đóng ('+w+' lãi, '+(T.length-w)+' lỗ).'+' Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.'}};
 /* Chữ ký mong đợi của video Ví dụ (scripts: chạy lại khi cố ý đổi video) */
 DEMO.buygrid.expect="Giá giảm qua 4 mắc=in:1 in:1 in:1 in:1|Giá giảm rồi hồi lên=in:1 in:1 in:1 in:1 cut:1|Giá tăng qua 4 mắc=in:1 in:1 in:1 in:1|Giá tăng rồi giảm=in:1 in:1 in:1 in:1 cut:1|Đủ 5 lệnh mở=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1|Hết tiền mặt=in:1 in:1 in:1 in:1 skip:cash:1";
 DEMO.sellgrid.expect="Giá giảm qua 4 mắc=in:-1 in:-1 in:-1 in:-1|Giá giảm rồi hồi lên=in:-1 in:-1 in:-1 in:-1 cut:-1|Giá tăng qua 4 mắc=in:-1 in:-1 in:-1 in:-1|Giá tăng rồi giảm=in:-1 in:-1 in:-1 in:-1 cut:-1|Đủ 5 lệnh mở=in:-1 in:-1 in:-1 in:-1 in:-1 skip:max:-1 skip:max:-1|Tài khoản về 0 (cháy)=in:-1 in:-1 in:-1 in:-1 in:-1 skip:max:-1 skip:max:-1 skip:max:-1 skip:max:-1 burn";
@@ -1600,7 +1602,7 @@ function demoBuild(k){const d=DEMO[k];if(!d)return null;let sc,note='',warn='',c
    /* Mỗi tình huống một chương: bước mở đầu rồi các bước theo nhật ký của chính đoạn giá đó */
    if(NC){chs=G.ch.map(c=>({b:c.b,ln:c.ln||(c.ema?[{ys:c.ema,c:'mu',l:'EMA '+fmt(q.ema,0)}]:[])}));
     G.ch.forEach((c,i)=>{sc.push({ch:i,n:c.n0||4,nm:c.name,cap:'Tình huống '+(i+1)+'/'+NC+': '+c.name+'.'},...(d.auto?d.auto(c.b,q,c.tr,c):demoAuto({b:c.b},q,c.tr).slice(1,-1)).map(x=>({...x,ch:i})))});
-    sc.push({ch:NC-1,n:G.ch[NC-1].b.length,nm:'Tổng kết',cap:d.sum?d.sum(G,q):'Tổng kết: '+NC+' tình huống.'+(G.no.length?' '+G.no.join(' '):'')+' Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.'})}
+    sc.push({ch:NC-1,n:G.ch[NC-1].b.length,nm:'Tổng kết',cap:d.sum?d.sum(G,q):'Tổng kết: '+NC+' tình huống. Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.',ls:G.no.slice()})}
    else sc.push({ch:0,n:0,cap:G.no.join(' ')});
    if(G.fail.length){warn='⚠ Chưa dựng được: '+G.fail.join(', ')+'.';console.warn('Video PP'+NO(k)+': chưa dựng được',G.fail,q)}}
   else{const u=readP(k),t=demoTrace(k,{...u,tfz:'data',ema:0});sc=demoAuto(d,t.p,t.tr);note=d.pU(t.p,u)}}
@@ -1666,7 +1668,8 @@ function demoDraw(){const cv=$('demoC');if(!DM||!cv.clientWidth)return;const s=D
   /* Nhãn đường ngang ở lề phải, đẩy cách nhau để không đè lên nhau */
   lab.sort((a,b)=>a.y-b.y);for(let j=1;j<lab.length;j++)if(lab[j].y-lab[j-1].y<12)lab[j].y=lab[j-1].y+12;
   for(const q of lab){g.globalAlpha=q.a||al;g.fillStyle=q.c;g.fillText(q.t,R+5,Math.max(10,Math.min(Hh-3,q.y+3)))}g.globalAlpha=1}
- demoTx($('demoT'),s.cap);let cv2=null;for(const o of $('demoCh').options)if(+o.value<=DM.si)cv2=o.value;if(cv2!=null)$('demoCh').value=cv2;demoBtn()}
+ demoTx($('demoT'),s.cap);if(s.ls&&s.ls.length){const h=document.createElement('div');h.className='dls';h.textContent='Không có trong video:';const u=document.createElement('ul');u.className='dls';
+  for(const t of s.ls){const li=document.createElement('li');demoTx(li,t);u.append(li)}$('demoT').append(h,u)}let cv2=null;for(const o of $('demoCh').options)if(+o.value<=DM.si)cv2=o.value;if(cv2!=null)$('demoCh').value=cv2;demoBtn()}
 $('demoP').onclick=demoPlay;$('demoCh').onchange=e=>{if(!DM)return;demoStop();DM.si=+e.target.value;DM.t=0;demoPlay()};$('demoPrev').onclick=()=>demoStep(-1);$('demoNext').onclick=()=>demoStep(1);
 /* Video chỉ vẽ khi cả mục Cách hoạt động lẫn phần Video đang mở; đóng một trong hai thì dừng */
 for(const id of ['d_notes','demo'])$(id).addEventListener('toggle',()=>{if(!($('d_notes').open&&$('demo').open))demoStop();else demoDraw()});
@@ -6023,6 +6026,10 @@ const TR=[
 ["rủi ro 2%", "risk 2%", "风险 2%"],
 ["chi phí 0,1%", "cost 0.1%", "成本 0.1%"],
 ["Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn đi ngang hẹp dần để kênh giá và ATR 20 tính thật.", "Each case has its own generated prices, preceded by hidden sideways candles narrowing over time so the price channel and ATR 20 are computed for real.", "每个情形都有各自生成的价格，之前有逐渐收窄的横盘隐藏 K 线，使价格通道和 ATR 20 按实际计算。"],
+["Không có trong video:","Not shown in the video:","视频中没有："],
+["Tối đa lệnh mở = 0 (không giới hạn): video không có tình huống đủ lệnh.","Max open orders = 0 (no limit): the video has no full-orders case.","最多持仓单 = 0（不限）：视频中没有满仓情形。"],
+["Chưa nhập Vốn tài khoản: tiền mặt không giới hạn nên video không có đoạn hết tiền mặt.","No account capital entered: cash is unlimited, so the video has no out-of-cash part.","未填写账户资金：现金不限，因此视频中没有现金不足的片段。"],
+["Chưa nhập Vốn tài khoản: video không có đoạn cháy tài khoản.","No account capital entered: the video has no account wipe-out part.","未填写账户资金：视频中没有爆仓片段。"],
 ["6 tình huống vào lệnh (3 thắng, 3 thua), 2 trường hợp bị loại.", "6 trade cases (3 wins, 3 losses), 2 rejected cases.", "6 个开仓情形（3 盈，3 亏），2 个被排除情形。"],
 ["6 tình huống vào lệnh (3 thắng, 3 thua), 2 trường hợp bị loại, 1 lần thoát theo thời gian.", "6 trade cases (3 wins, 3 losses), 2 rejected cases, 1 time exit.", "6 个开仓情形（3 盈，3 亏），2 个被排除情形，1 次按时间离场。"],
 ["2 trường hợp bị loại.", "2 rejected cases.", "2 个被排除情形。"],
