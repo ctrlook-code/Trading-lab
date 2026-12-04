@@ -269,16 +269,33 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
  /* Chạy độc lập: điểm khớp theo nến (S.ev, chỉ số nến của điểm giá), mức cắt lỗ / chốt lời của từng lệnh ở mỗi nến dựng lại từ nhật ký sự kiện
     (vào, dời cắt lỗ, thoát), kênh vào tính lại từ định nghĩa (đỉnh / đáy N nến trước), EMA tính lại từ giá đóng */
  const banDo=(k,q,B)=>{const s=M[k].make(q,B[0].o);s.B=B;s.trace=[];const ev=B.map(()=>[]);
-  for(let di=0;di<B.length;di++){s.cb=di+1;for(const v of PTS(B[di]))if(Math.abs(v-s.x)>1e-12){const n=s.ev.length,nl=(s.log||[]).length;s.feed(v);for(const m of s.ev.slice(n))ev[di].push([m.x,m.o]);for(const e of (s.log||[]).slice(nl))e.cc=di}}
+  /* Lệnh có mặt trong từng nến (PP6, PP7): giá vào, lệnh mới vào trong nến hay có sẵn, cắt lỗ / chốt lời đọc ở cuối nến */
+  const PI=B.map(()=>[]),SG=[];let cur=null;
+  if(s.noLad){const os=s.open.set.bind(s.open);s.open.set=(kk,v)=>{if(cur&&!cur.has(v))cur.set(v,{P:v,e:v.e,nw:1});return os(kk,v)}}
+  for(let di=0;di<B.length;di++){s.cb=di+1;cur=new Map();for(const P of s.open.values())cur.set(P,{P,e:P.e,nw:0});
+   for(const v of PTS(B[di]))if(Math.abs(v-s.x)>1e-12){const n=s.ev.length,nl=(s.log||[]).length;s.feed(v);for(const m of s.ev.slice(n))ev[di].push([m.x,m.o]);for(const e of (s.log||[]).slice(nl))e.cc=di}
+   PI[di]=[...cur.values()].map(q=>({...q,sl:q.P.sl,tp:q.P.tp}));cur=null;SG[di]=[s.real+s.fl,s.open.size]}
   const P=new Map(),lv=B.map(()=>[]);
   for(const e of s.trace){const c0=e.c!=null?e.c:e.c2+1;if(e.k=='in')P.set(e.id,{c0,c1:B.length-1,tp:e.tp,sl:[[c0,e.sl]]});else if(e.k=='mv')P.get(e.id).sl.push([e.c,e.sl]);else if(e.k=='out'&&P.has(e.id))P.get(e.id).c1=e.c}
   for(const z of P.values())for(let c=z.c0;c<=z.c1;c++){let sl=null;for(const [u,v] of z.sl)if(u<=c)sl=v;lv[c].push([sl,z.tp])}
-  const eq=(u,v)=>Math.abs(u-v)<=1e-9*Math.abs(u);let amb=0;const ambL=[];
-  for(let c=0;c<B.length;c++){const b=B[c],f=ev[c].filter(m=>!eq(m[0],b.o)),A=f.filter(m=>m[1]).some(u=>f.filter(m=>!m[1]).some(v=>!eq(u[0],v[0])))||lv[c].some(([sl,tp])=>tp!=null&&sl>=b.l&&sl<=b.h&&tp>=b.l&&tp<=b.h);if(A){amb++;ambL.push(c)}}
-  return{s,ev,lv,amb,ambL}};
+  /* Nến vàng theo định nghĩa (xem camb): PP6, PP7 theo lệnh; lưới: có điểm khớp ngoài giá mở và chuỗi mắc bị chạm khác nhau giữa hai thứ tự */
+  const eq=(u,v)=>Math.abs(u-v)<=1e-9*Math.abs(u),inR=(v,b)=>v!=null&&v>=b.l&&v<=b.h,RVP=b=>b.c>=b.o?[b.o,b.h,b.l,b.c]:[b.o,b.l,b.h,b.c];
+  const chuoi=(x0,P)=>{const q=[];let p0=x0;for(const p1 of P){if(p1>p0){for(let L=s.a+s.st*Math.ceil((p0-s.a)/s.st-1e-9);L<=p1*(1+1e-12);L+=s.st)if(L>p0*(1+1e-12))q.push('+'+Math.round((L-s.a)/s.st))}
+    else if(p1<p0){for(let L=s.a+s.st*Math.floor((p0-s.a)/s.st+1e-9);L>=p1*(1-1e-12);L-=s.st)if(L<p0*(1-1e-12))q.push('-'+Math.round((L-s.a)/s.st))}p0=p1}return q.join()};
+  /* Mức cắt lỗ / chốt lời trong nến: đọc ở cuối nến (cắt lỗ chỉ dời lúc sang nến mới) */
+  let amb=0;const ambL=[];
+  for(let c=0;c<B.length;c++){const b=B[c];let A=false;
+   if(s.noLad){const pc=c?B[c-1].c:b.o;for(const q of PI[c]){const op=eq(q.e,b.o)||eq(q.e,pc);
+     if(q.nw&&!op?inR(q.sl,b):q.tp!=null&&inR(q.sl,b)&&inR(q.tp,b))A=true}}
+   else if(ev[c].length){const x0=c?B[c-1].c:s.a;A=chuoi(x0,PTS(b))!==chuoi(x0,RVP(b))}
+   if(A){amb++;ambL.push(c)}}
+  /* Sự thật: đảo riêng nến c (các nến khác giữ thứ tự giả định) thì sau nến c tổng lãi/lỗ hay số lệnh đang mở có khác không */
+  const T=[];for(let c=0;c<B.length;c++){const r=M[k].make(q,B[0].o);r.B=B;for(let j=0;j<=c;j++){r.cb=j+1;for(const v of (j<c?PTS:RVP)(B[j]))if(Math.abs(v-r.x)>1e-12)r.feed(v)}
+   const g=[r.real+r.fl,r.open.size];if(Math.abs(g[0]-SG[c][0])>1e-6*Math.max(1,Math.abs(SG[c][0]))||g[1]!==SG[c][1])T.push(c)}
+  return{s,ev,lv,amb,ambL,T}};
  const r6=v=>v==null?null:+v.toPrecision(9),srt=a=>a.map(x=>x.map(r6)).sort((u,v)=>u[0]-v[0]||u[1]-v[1]),JS=a=>JSON.stringify(a);
  const dt=async()=>pg.evaluate(()=>{const D=cdat(),A=camb(D),N=D.B.length,css=getComputedStyle(document.documentElement);
-  return{N,ev:D.B.map((_,c)=>(A.E[c]||[]).map(m=>[m.x,m.o])),lv:D.B.map((_,c)=>S.cpos[c]?[...S.cpos[c].values()].map(q=>[q.sl,q.tp]):[]),ln:S.lines?D.B.map((_,c)=>S.lines(c)):null,
+  return{N,AL:[...A.A].flatMap((v,c)=>v?[c]:[]),ev:D.B.map((_,c)=>(A.E[c]||[]).map(m=>[m.x,m.o])),lv:D.B.map((_,c)=>S.cpos[c]?[...S.cpos[c].values()].map(q=>[q.sl,q.tp]):[]),ln:S.lines?D.B.map((_,c)=>S.lines(c)):null,
    inf:document.getElementById('c1Inf').textContent,amb:document.getElementById('c1Amb').hidden?null:document.getElementById('c1Amb').textContent,moi:!document.getElementById('c1New').hidden,
    cv:{e0:CV.e0,e1:CV.e1,cw:CV.cw,L:CV.L,yr:CV.yr},dn:css.getPropertyValue('--dn').trim(),up:css.getPropertyValue('--up').trim()}});
  /* Màu điểm ảnh ở tâm mỗi chấm (tính lại vị trí từ khoảng nến và thang giá của biểu đồ) phải là màu chấm mua / bán */
@@ -300,13 +317,14 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   if(k=='donch'){const N=q.n;let l=0;for(let c=0;c<BK.length;c++){const w=c<N?[]:[Math.max(...BK.slice(c-N,c).map(b=>b.h)),Math.min(...BK.slice(c-N,c).map(b=>b.l))];if(JS(w.map(r6))!==JS(U.ln[c].map(r6))&&l++<3)sai.push(`nến ${c+1}: kênh ${JS(U.ln[c])} · đúng ${JS(w)}`)}}
   if(k=='crt'){const n=q.ema,E=[];let e=null,sm=0;BK.forEach((b,i)=>{if(e==null){sm+=b.c;if(i==n-1)e=sm/n}else e=b.c*2/(n+1)+e*(1-2/(n+1));E.push(e)});let l=0;
    for(let c=0;c<BK.length;c++){const w=c>=1&&E[c-1]!=null?[E[c-1]]:[];if(JS(w.map(r6))!==JS(U.ln[c].map(r6))&&l++<3)sai.push(`nến ${c+1}: EMA ${JS(U.ln[c])} · đúng ${JS(w)}`)}}
-  const na=U.amb?vn(U.amb):0;if(na!==R.amb)sai.push(`nến phụ thuộc thứ tự giá: app ${U.amb} · đúng ${R.amb}`);
+  const na=U.amb?vn(U.amb):0;if(na!==R.amb)sai.push(`nến vàng: app ${U.amb} · đúng ${R.amb}`);if(JS(U.AL)!==JS(R.ambL))sai.push(`nến vàng: app ${JS(U.AL.slice(0,8))} · đúng ${JS(R.ambL.slice(0,8))}`);
+  const bat=R.T.filter(c=>R.ambL.includes(c)).length;if(bat<R.T.length)sai.push(`đảo riêng từng nến thì ${R.T.length} nến đổi lệnh mà nến vàng chỉ bắt ${bat}`);if(k!='bothgrid'&&R.amb>bat)sai.push(`${R.amb-bat} nến vàng mà đảo riêng nến đó không đổi lệnh`);
   /* Điểm ảnh ở tâm các chấm trong khoảng đang xem (bỏ chấm chồng lên chấm khác trong cùng nến) */
   const [lo,hi,T,Bt]=U.cv.yr,X=c=>U.cv.L+U.cv.cw*(c-U.cv.e0+.5),Y=v=>T+(Bt-T)*(1-(v-lo)/(hi-lo)),pts=[],mau=[];
   for(let c=U.cv.e0;c<U.cv.e1;c++)R.ev[c].forEach(([x,o],i)=>{if(R.ev[c].every(([z],j)=>j===i||Math.abs(Y(z)-Y(x))>8)){pts.push([X(c),Y(x)]);mau.push(o?hex(U.dn):hex(U.up))}})
   const px=await diemAnh(pts);let sp=0;px.forEach((v,i)=>{if(!gan(v,mau[i])&&sp++<2)sai.push(`chấm ở (${pts[i].map(Math.round)}): màu ${v} · đúng ${mau[i]}`)});
   if(pts.length<2)sai.push('khoảng đang xem chỉ có '+pts.length+' chấm');
-  ok(`${k}: ${nEv} điểm khớp đúng nến, đúng giá${k!='bothgrid'?', cắt lỗ / chốt lời từng nến khớp nhật ký sự kiện':''}${k=='donch'?', kênh vào':k=='crt'?', EMA':''}; ${R.amb} nến phụ thuộc thứ tự giá; ${pts.length} chấm vẽ đúng chỗ`,!sai.length,sai.slice(0,4).join(' | '))}
+  ok(`${k}: ${nEv} điểm khớp đúng nến, đúng giá${k!='bothgrid'?', cắt lỗ / chốt lời từng nến khớp nhật ký sự kiện':''}${k=='donch'?', kênh vào':k=='crt'?', EMA':''}; ${R.amb} nến vàng (đảo riêng từng nến: ${R.T.length} nến đổi lệnh, nến vàng bắt đủ${k=='bothgrid'?'':', không thừa'}); ${pts.length} chấm vẽ đúng chỗ`,!sai.length,sai.slice(0,4).join(' | '))}
  /* Kéo ngang xem nến cũ, chạm một nến có lệnh xem chi tiết, rồi về nến mới nhất */
  {const sai=[],cv=await pg.$('#c1');await pg.evaluate(()=>{CV.fol=true;CV.sel=-1;charts()});await cv.scrollIntoViewIfNeeded();const bx=await cv.boundingBox();
   await pg.mouse.move(bx.x+150,bx.y+100);await pg.mouse.down();await pg.mouse.move(bx.x+330,bx.y+100,{steps:6});await pg.mouse.up();await W(100);

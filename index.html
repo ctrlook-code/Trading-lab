@@ -1751,12 +1751,14 @@ function undo(){if(!need())return;const A=acts.pop();if(!A){err('Không còn tha
 function trackTouch(s){const T=new Map(),f=s.feed,eps=1e-9;s.tch=T;s.pc=[0];s.cb=0;s.cpos=[];
  /* Biểu đồ nến: ghi cả lệnh mở rồi đóng ngay trong cùng một điểm giá (chỉ đọc, không đổi logic) */
  let O0=null;if(s.noLad){const os=s.open.set.bind(s.open);s.open.set=(k,v)=>{if(O0)O0.push(v);return os(k,v)}}
- s.feed=x=>{const p0=s.x,a=s.a,st=s.st,nl=s.log?s.log.length:0;O0=s.noLad?[...s.open.values()]:null;const r=f(x),add=(k,u)=>{const c=T.get(k)||{u:0,d:0};if(u)c.u++;else c.d++;T.set(k,c)};
+ s.feed=x=>{const p0=s.x,a=s.a,st=s.st,nl=s.log?s.log.length:0;O0=s.noLad?[...s.open.values()]:null;if(O0&&s.fcb!==s.cb){s.fcb=s.cb;s.o0=new Set(O0)}const r=f(x),add=(k,u)=>{const c=T.get(k)||{u:0,d:0};if(u)c.u++;else c.d++;T.set(k,c)};
   if(x>p0+eps*st){for(let k=Math.floor((p0-a)/st+eps)+1,h=Math.floor((x-a)/st+eps);k<=h;k++)add(k,1)}
   else if(x<p0-eps*st){for(let k=Math.ceil((p0-a)/st-eps)-1,l=Math.ceil((x-a)/st-eps);k>=l;k--)add(k,0)}
   if(s.log)for(let j=nl;j<s.log.length;j++)s.log[j].c=s.cb;s.pc.push(s.cb);
-  /* Biểu đồ nến: cắt lỗ / chốt lời của từng lệnh có mặt trong nến (đọc sau khi khớp nên là mức đã dời; lệnh vừa đóng cũng giữ) */
-  if(O0&&s.cb>0){let m=s.cpos[s.cb-1];for(const P of O0.concat([...s.open.values()]))if(P.sl!=null){if(!m)m=s.cpos[s.cb-1]=new Map();m.set(P,{sl:P.sl,tp:P.tp,d:P.d})}}O0=null;
+  /* Biểu đồ nến: cắt lỗ / chốt lời của từng lệnh có mặt trong nến (đọc sau khi khớp nên là mức đã dời; lệnh vừa đóng cũng giữ).
+     Để tìm nến vàng, lần đầu gặp lệnh trong nến ghi thêm giá vào e và lệnh mới vào trong nến hay không (nw) */
+  if(O0&&s.cb>0){let m=s.cpos[s.cb-1];for(const P of O0.concat([...s.open.values()]))if(P.sl!=null){if(!m)m=s.cpos[s.cb-1]=new Map();const q=m.get(P);
+    if(q){q.sl=P.sl;q.tp=P.tp;q.d=P.d}else m.set(P,{sl:P.sl,tp:P.tp,d:P.d,e:P.e,nw:!s.o0.has(P)})}}O0=null;
   /* Vốn tài khoản (nếu đặt): tổng lãi/lỗ làm tài khoản về 0 thì đánh dấu cháy, các bước sau dừng (lưới spot có giới hạn tiền mặt nên không cháy) */
   if(!s.dead&&s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap)s.dead={c:s.cb,x};
   return r};return s}
@@ -1853,13 +1855,27 @@ function draw(cv,Sr,Mk,lv,win){const W=cv.clientWidth,H=cv.clientHeight,d=device
 const CV={end:0,fol:true,sel:-1},CLN={donch:['Đỉnh và đáy kênh vào','Đỉnh kênh vào','Đáy kênh vào'],crt:['EMA lọc xu hướng','EMA']};let CD=null,cvRaf=0;
 function cdat(){if(S.cb>0)return{B:bars.slice(0,S.cb),ci:i=>Math.max(0,(S.pc[i]||1)-1),pt:false};
  const P=S.pr,B=[];for(let j=1;j<P.length;j++){const o=P[j-1],c=P[j];B.push({o,h:Math.max(o,c),l:Math.min(o,c),c})}return{B,ci:i=>Math.max(0,i-1),pt:true}}
-/* Nến mà kết quả phụ thuộc giả định thứ tự giá trong nến: có cả mua lẫn bán ở giá khác nhau (ngoài giá mở), hoặc một lệnh chạm được cả cắt lỗ lẫn chốt lời */
-function camb(D){const N=D.B.length,E=[],A=new Uint8Array(N),eq=(u,v)=>Math.abs(u-v)<=1e-9*Math.abs(u);
+/* Nến vàng: giá trong nến đi theo thứ tự ngược lại (RVP) thì lệnh ở nến này có thể khác.
+   Chạy thử trên nến thật (BTC, ETH, SOL 500 nến H4, 12 bộ thông số; sự thật = chạy lại, chỉ đảo riêng nến đó, xem sau nến đó lãi/lỗ hay số lệnh có khác):
+   cách cũ (có cả mua lẫn bán ở giá khác nhau, hoặc chạm cả cắt lỗ lẫn chốt lời) chỉ bắt 22% nến đổi lệnh của lưới; PP6, PP7 đúng 4, thừa 53, sót 12. Cách mới:
+   - PP6, PP7 (theo lệnh): lệnh vào giữa nến (không ở giá mở) mà cắt lỗ nằm trong khoảng thấp–cao (giá có thể chạm trước hay sau khi vào;
+     chốt lời của lệnh này nếu nằm trong khoảng thì giá luôn chạm sau khi vào ở cả hai thứ tự, vì lệnh vào trên đường giá đi tới đỉnh / đáy nến);
+     lệnh có sẵn hoặc vào ở giá mở chạm được cả cắt lỗ lẫn chốt lời (cắt lỗ chỉ dời lúc sang nến mới nên trong nến là một mức). Đúng 15, thừa 0, sót 1.
+   - Lưới: có điểm khớp và chuỗi mắc lưới bị chạm khác nhau giữa hai thứ tự (cùng chuỗi thì chắc chắn cùng kết quả; chiều chạm suy ra được từ chuỗi; đoạn từ giá đóng nến trước tới giá mở giống nhau ở hai thứ tự nên tính từ giá mở).
+     Bắt 95% (PP4 72%: có nến chỉ khi đi ngược mới có lệnh), 59% nến vàng thật sự đổi lệnh (còn lại tùy trạng thái lưới). */
+const RVP=b=>b.c>=b.o?[b.o,b.h,b.l,b.c]:[b.o,b.l,b.h,b.c];
+function lvSeq(x0,P){const a=S.a,st=S.st,e=1e-9,q=[];let p0=x0;
+ for(const p1 of P){if(Math.abs(p1-p0)<=1e-12)continue;
+  if(p1>p0)for(let k=Math.floor((p0-a)/st+e)+1,h=Math.floor((p1-a)/st+e);k<=h;k++)q.push(k);
+  else for(let k=Math.ceil((p0-a)/st-e)-1,l=Math.ceil((p1-a)/st-e);k>=l;k--)q.push(k);p0=p1}
+ return q.join()}
+function camb(D){const N=D.B.length,E=[],A=new Uint8Array(N),eq=(u,v)=>Math.abs(u-v)<=1e-9*Math.abs(u),inR=(v,b)=>v!=null&&v>=b.l&&v<=b.h;
  for(const m of S.ev){const c=Math.min(N-1,D.ci(m.i));(E[c]||(E[c]=[])).push(m)}
- if(!D.pt)for(let c=0;c<N;c++){const e=E[c],b=D.B[c];
-  /* Điểm khớp ngay ở giá mở luôn xảy ra trước (không phụ thuộc giả định), nên không tính */
-  if(e){const f=e.filter(u=>!eq(u.x,b.o)),bs=f.filter(u=>u.o),ss=f.filter(u=>!u.o);if(bs.some(u=>ss.some(v=>!eq(u.x,v.x))))A[c]=1}
-  const m=S.cpos[c];if(!A[c]&&m)for(const q of m.values())if(q.tp!=null&&q.sl>=b.l&&q.sl<=b.h&&q.tp>=b.l&&q.tp<=b.h){A[c]=1;break}}
+ if(!D.pt)for(let c=0;c<N;c++){const b=D.B[c];
+  if(S.noLad){const m=S.cpos[c],pc=c?D.B[c-1].c:b.o;if(!m)continue;
+   /* Vào ở giá mở hay giá đóng nến trước (lệnh từ nến trước) thì coi như có sẵn từ đầu nến */
+   for(const q of m.values())if((!q.nw||eq(q.e,b.o)||eq(q.e,pc))?q.tp!=null&&inR(q.sl,b)&&inR(q.tp,b):inR(q.sl,b)){A[c]=1;break}}
+  else if(S.st>0&&E[c]&&lvSeq(b.o,PTS(b))!==lvSeq(b.o,RVP(b)))A[c]=1}
  return{E,A}}
 const cvD=ms=>{const d=new Date(ms),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(d.getHours()||d.getMinutes()?' '+z(d.getHours())+':'+z(d.getMinutes()):'')};
 function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)return;const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;
@@ -1925,7 +1941,7 @@ function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)
   $('c1Fine').textContent='Tính theo đường đi từ nến '+LTN[f];$('c1Fine').hidden=ok;
   if(ok){const r=FN.r;$('c1FineR').textContent=cmpTx('Theo đường đi trong nến lấy từ '+fmt(r.nf,0)+' nến '+LTN[r.f]+': ',r)+(r.miss?' '+r.miss+' nến thiếu nến nhỏ, dùng đường đi giả định.':'')+' Trong mỗi nến '+LTN[r.f]+' vẫn dùng đường đi giả định.'}
   else if(!FNB)$('c1FineR').textContent=FNX&&FNX.S===S?FNX.t:''}
- const na=AL.length;if(na){$('c1Amb').hidden=false;$('c1Amb').textContent=na+' / '+N+' nến ('+fmt(na/N*100,1)+'%) có cả mua lẫn bán'+(S.noLad?' hoặc chạm cả cắt lỗ lẫn chốt lời':'')+' (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.'}}
+ const na=AL.length;if(na){$('c1Amb').hidden=false;$('c1Amb').textContent=na+' / '+N+' nến ('+fmt(na/N*100,1)+'%) nền vàng: lệnh ở các nến này có thể khác nếu giá trong nến đi theo thứ tự ngược lại.'}}
 /* Chạy lại cùng thông số, cùng nến với thứ tự giá ngược lại trong mọi nến (nến tăng O→H→L→C, nến giảm O→L→H→C), dừng khi tài khoản về 0 như Lab.
    Nến không phụ thuộc thứ tự cho cùng kết quả, nên chênh lệch cho biết giả định thứ tự giá ảnh hưởng tới kết quả bao nhiêu. Nhớ theo mô phỏng và số nến đã chạy. */
 let RV=null,FN=null,FNB=false,FNX=null;const RVN=' Giá thật có thể lên xuống nhiều lần trong một nến, nên kết quả thật có thể khác cả hai.';
@@ -1936,7 +1952,7 @@ function pathRun(pth){const s=METHODS[$('method').value].make(S.p,S.a);let dead=
  return{t:s.real+s.fl,dead,n}}
 function revRun(){if(!S||!(S.cb>0))return null;const k=S.cb+'|'+S.pr.length;if(RV&&RV.S===S&&RV.k===k)return RV.r;let r=null;
  /* Mô phỏng gốc đã cháy thì chạy hết dữ liệu (thứ tự ngược có thể không cháy, hoặc cháy ở nến khác) */
- try{r=pathRun(b=>b.c>=b.o?[b.o,b.h,b.l,b.c]:[b.o,b.l,b.h,b.c])}catch(e){r=null}RV={S,k,r};return r}
+ try{r=pathRun(RVP)}catch(e){r=null}RV={S,k,r};return r}
 /* Câu so sánh một lần chạy khác (r) với mô phỏng hiện tại */
 function cmpTx(h,r){const tn=S.real+S.fl,fM=v=>fmtS(v,Math.abs(v)<1?5:2),fz=v=>fmt(v,Math.abs(v)<1?5:2),od=S.dead?S.dead.c:0;
  return h+(r.dead&&od?'tài khoản cháy ở nến '+r.dead+' thay vì nến '+od+'.':r.dead?'tài khoản cháy ở nến '+r.dead+'; hiện tại tổng lãi/lỗ '+fM(tn)+'.':
@@ -6066,6 +6082,7 @@ const TR=[
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tổng lãi/lỗ +1 thay vì +2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): total P/L +1 instead of +2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：总盈亏 +1，而不是 +2。"],
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tổng lãi/lỗ không đổi.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): total P/L unchanged.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：总盈亏不变。"],
 ["Nếu giá trong mọi nến đi theo thứ tự ngược lại (nến tăng O→H→L→C, nến giảm O→L→H→C): tài khoản cháy ở nến 1; hiện tại tổng lãi/lỗ +2.", "If the price inside every candle went the opposite way (rising candle O→H→L→C, falling candle O→L→H→C): the account burns at candle 1; current total P/L +2.", "如果每根 K 线内价格按相反顺序走（上涨 K 线 O→H→L→C，下跌 K 线 O→L→H→C）：账户在第 1 根 K 线爆仓；当前总盈亏 +2。"],
+["1 / 900 nến (2,5%) nền vàng: lệnh ở các nến này có thể khác nếu giá trong nến đi theo thứ tự ngược lại.", "1 / 900 candles (2.5%) yellow background: trades in these candles could differ if the price inside the candle moved in the opposite order.", "1 / 900 根 K 线（2.5%）黄色背景：如果 K 线内价格以相反顺序运行，这些 K 线中的交易可能不同。"],
 ["Nến vàng sau ▶", "Next yellow ▶", "下一根黄色 ▶"],
 ["Mua 1", "Buy 1", "买入 1"],
 ["Bán 1", "Sell 1", "卖出 1"],
@@ -6073,9 +6090,7 @@ const TR=[
 ["Chốt lời 1", "Take profit 1", "止盈 1"],
 ["Đỉnh kênh vào 1", "Entry channel high 1", "入场通道上轨 1"],
 ["Đáy kênh vào 1", "Entry channel low 1", "入场通道下轨 1"],
-["1 / 900 nến (2,5%) có cả mua lẫn bán (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.", "1 / 900 candles (2.5%) have both a buy and a sell (yellow background): their result is decided by the assumed price order inside the candle.", "1 / 900 根 K 线（2.5%）既有买入又有卖出（黄色背景）：这些 K 线的结果由 K 线内价格顺序的假设决定。"],
 ["Thứ tự giá trong nến là giả định", "The price order inside the candle is assumed", "K 线内的价格顺序是假设的"],
-["1 / 900 nến (2,5%) có cả mua lẫn bán hoặc chạm cả cắt lỗ lẫn chốt lời (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.", "1 / 900 candles (2.5%) have both a buy and a sell, or reach both stop loss and take profit (yellow background): their result is decided by the assumed price order inside the candle.", "1 / 900 根 K 线（2.5%）既有买入又有卖出，或同时触及止损和止盈（黄色背景）：这些 K 线的结果由 K 线内价格顺序的假设决定。"],
 ["Giá giảm qua 4 mắc", "Price falls through 4 levels", "价格下跌穿过 4 个档位"],
 ["Giá giảm rồi hồi lên", "Price falls, then rebounds", "价格下跌后回升"],
 ["Giá tăng qua 4 mắc", "Price rises through 4 levels", "价格上涨穿过 4 个档位"],
