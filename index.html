@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
 th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
 ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .err{color:var(--dn);font-size:13px;margin-top:8px}.err.okm{color:var(--mu)}
-#c1{height:280px}
+#c1{height:300px;touch-action:pan-y;cursor:grab}.c1b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.c1b .cap{flex:1 1 100%;min-height:2.7em;margin:0}.c1b button{margin-left:auto;padding:6px 10px;font-size:12px}
 .mcard{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--bg)}
 .mcard.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .mcard b{display:block}.mcard small{color:var(--ac);font-size:11.5px}
@@ -739,8 +739,10 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div id="lad" style="margin-bottom:12px"></div>
 <p class="cap" style="margin-top:12px" id="openCap">Lệnh đang mở</p>
 <div class="sc" id="open"></div></div></details>
-<details id="d_ch"><summary>Biểu đồ giá và tổng tài sản</summary><div class="dc"><p class="cap" id="c1Cap">Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)</p>
+<details id="d_ch"><summary>Biểu đồ giá và tổng tài sản</summary><div class="dc"><p class="cap" id="c1Cap">Nến giá và các mắc lưới (nét đứt; xanh lá: mức giá khởi tạo) · chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh</p>
 <canvas id="c1"></canvas>
+<div class="c1b"><p class="cap" id="c1Inf"></p><button class="s" id="c1New" hidden>Nến mới nhất ⏭</button></div>
+<p class="cap" id="c1Amb" hidden></p>
 <p class="cap" style="margin-top:12px" id="c2Cap">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá, nét đứt)</p>
 <canvas id="c2"></canvas></div></details>
 <details id="d_log"><summary>Nhật ký giao dịch<i id="d_logN"></i></summary><div class="dc"><p class="cap">Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel)</p>
@@ -1019,6 +1021,8 @@ function makeDonchian(p,a){
   for(let i=1;i<=Math.min(X,c);i++){xh=Math.max(xh,B[c-i].h);xl=Math.min(xl,B[c-i].l)}
   return{hi,lo,xh,xl,atr:atrAt(c-1)}};
  const has=d=>{for(const P of s.open.values())if(P.d==d)return true;return false};
+ /* Biểu đồ nến của Lab (chỉ đọc, không đổi logic): đỉnh và đáy kênh vào mà mô phỏng dùng ở nến c */
+ s.lines=c=>{const q=chan(c);return q?[q.hi,q.lo]:[]};
  /* Nhật ký cho video minh hoạ (chỉ ghi khi s.trace được bật, không đổi logic). nt: tín hiệu không vào lệnh (đang có lệnh cùng chiều, chiều không chọn), mỗi nến ghi một lần */
  const TRC=o=>{if(s.trace)s.trace.push({...o,c:s.cb-1})},nt=(d,why)=>{if(s.trace&&!s.trace.some(z=>z.k=='skip'&&z.c==s.cb-1&&z.d==d&&z.why==why))TRC({k:'skip',d,why})};
  const enter=(d,e,c,i)=>{sig++;const no=t=>{skip++;LG(s,{i,t:'Bỏ tín hiệu '+W(d),x:e,q:0,n:t});TRC({k:'skip',d,why:/ATR/.test(t)?'noatr':/cắt lỗ/.test(t)?'past':'bal',e})};
@@ -1134,6 +1138,8 @@ function makeCRT(p,a){
  /* Nhật ký sự kiện chỉ để đọc (video minh hoạ đặt s.trace = [] thì ghi), không ảnh hưởng mô phỏng */
  const TRC=o=>{if(s.trace)s.trace.push(o)};
  const NM={sw:'quét râu',bo:'phá vỡ'};
+ /* Biểu đồ nến của Lab (chỉ đọc, không đổi logic): EMA mà mô phỏng dùng để lọc tín hiệu xét ở nến dữ liệu c (EMA của nến vùng đã đóng gần nhất) */
+ s.lines=c=>{if(!(ef>0))return[];H();const k=HI[c]-1,e=k>=0?emaAt(k):null;return e==null?[]:[e]};
  /* Vào lệnh ở giá đóng nến 2; khối lượng theo % rủi ro của số dư */
  const open=(d,e,T,c,i)=>{const r=(e-T.sl)*d,bal=p.capital+s.real;
   if(!(r>E*e))return no(d,e,'giá đóng nến 2 trùng mức cắt lỗ',i,T);
@@ -1717,6 +1723,7 @@ function reset(){stop();err();steady(true);
   else{if(!bars.length)throw Error('Chế độ tự động cần dữ liệu giá. Hãy nhập dãy giá hoặc dán CSV.');a=bars[0].o}
   if(!(a>0))throw Error('Hãy nhập giá khởi tạo hoặc dữ liệu giá.');
   S=trackTouch(METHODS[$('method').value].make(p,a));acts=[];di=0;
+  CV.fol=true;CV.sel=-1;
   dataLabel=man?'bấm tay':bars.length+' nến';view()}
  catch(e){S=null;$('labCtl').classList.remove('on');steady(true);dock();err(e.message)}}
 function need(){if(!S){err('Hãy bấm “▶ Chạy mô phỏng” trước.');return false}err();return true}
@@ -1738,11 +1745,15 @@ function undo(){if(!need())return;const A=acts.pop();if(!A){err('Không còn tha
  stop();const pts=S.pr.slice(1,S.pr.length-A.n),pcs=S.pc.slice(1),p=S.p,a=S.a;
  S=trackTouch(METHODS[$('method').value].make(p,a));pts.forEach((x,j)=>{S.cb=pcs[j];S.feed(x)});if(A.b)di--;view()}
 
-function trackTouch(s){const T=new Map(),f=s.feed,eps=1e-9;s.tch=T;s.pc=[0];s.cb=0;
- s.feed=x=>{const p0=s.x,a=s.a,st=s.st,nl=s.log?s.log.length:0,r=f(x),add=(k,u)=>{const c=T.get(k)||{u:0,d:0};if(u)c.u++;else c.d++;T.set(k,c)};
+function trackTouch(s){const T=new Map(),f=s.feed,eps=1e-9;s.tch=T;s.pc=[0];s.cb=0;s.cpos=[];
+ /* Biểu đồ nến: ghi cả lệnh mở rồi đóng ngay trong cùng một điểm giá (chỉ đọc, không đổi logic) */
+ let O0=null;if(s.noLad){const os=s.open.set.bind(s.open);s.open.set=(k,v)=>{if(O0)O0.push(v);return os(k,v)}}
+ s.feed=x=>{const p0=s.x,a=s.a,st=s.st,nl=s.log?s.log.length:0;O0=s.noLad?[...s.open.values()]:null;const r=f(x),add=(k,u)=>{const c=T.get(k)||{u:0,d:0};if(u)c.u++;else c.d++;T.set(k,c)};
   if(x>p0+eps*st){for(let k=Math.floor((p0-a)/st+eps)+1,h=Math.floor((x-a)/st+eps);k<=h;k++)add(k,1)}
   else if(x<p0-eps*st){for(let k=Math.ceil((p0-a)/st-eps)-1,l=Math.ceil((x-a)/st-eps);k>=l;k--)add(k,0)}
   if(s.log)for(let j=nl;j<s.log.length;j++)s.log[j].c=s.cb;s.pc.push(s.cb);
+  /* Biểu đồ nến: cắt lỗ / chốt lời của từng lệnh có mặt trong nến (đọc sau khi khớp nên là mức đã dời; lệnh vừa đóng cũng giữ) */
+  if(O0&&s.cb>0){let m=s.cpos[s.cb-1];for(const P of O0.concat([...s.open.values()]))if(P.sl!=null){if(!m)m=s.cpos[s.cb-1]=new Map();m.set(P,{sl:P.sl,tp:P.tp,d:P.d})}}O0=null;
   /* Vốn tài khoản (nếu đặt): tổng lãi/lỗ làm tài khoản về 0 thì đánh dấu cháy, các bước sau dừng (lưới spot có giới hạn tiền mặt nên không cháy) */
   if(!s.dead&&s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap)s.dead={c:s.cb,x};
   return r};return s}
@@ -1780,10 +1791,10 @@ $('dock').onclick=$('ctM').onclick=e=>{const b=e.target.closest('button[data-c]'
 /* Chữ giải thích thang giá, lệnh đang mở và biểu đồ giá theo loại phương pháp: PP6, PP7 (có cắt lỗ, không có mắc lưới), PP5 (lô mua thêm), lưới thường */
 /* Tên màu nhấn (Cài đặt → Màu nhấn) để chú thích không ghi sai màu khi người dùng đổi màu */
 const ACN={'#4f8cff':'xanh dương','#8b5cf6':'tím','#14b8a6':'xanh ngọc','#f59e0b':'cam','#ec4899':'hồng','#22c55e':'xanh lá'};
-const capL=A=>({rr:['Thang giá: các mức của phương pháp quanh giá hiện tại, ghi chú bên phải cho biết khi nào vào lệnh (viền đỏ: lệnh đang mở).','Lệnh đang mở (cắt lỗ, chốt lời, lãi/lỗ thả nổi)','Giá (chấm đỏ: mua, chấm xanh: bán; đóng lệnh BUY là bán, đóng lệnh SELL là mua)'],
- cvg:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền '+A+': mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở (lô mua thêm đang giữ)','Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)'],
- grid:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ: lệnh đang giữ · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở','Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)']});
-function caps(){if(!S)return;const A=ACN[((window.TLS||{}).ac||'#4f8cff').toLowerCase()]||'màu nhấn',c=[...capL(A)[S.noLad?'rr':S.sold?'cvg':'grid'],'Tổng tài sản ('+A+') và lợi nhuận đã chốt (xanh lá, nét đứt)'];['ladCap','openCap','c1Cap','c2Cap'].forEach((id,i)=>{if($(id).dataset.v!==c[i]){$(id).dataset.v=c[i];$(id).textContent=c[i]}})}
+const capL=A=>({rr:['Thang giá: các mức của phương pháp quanh giá hiện tại, ghi chú bên phải cho biết khi nào vào lệnh (viền đỏ: lệnh đang mở).','Lệnh đang mở (cắt lỗ, chốt lời, lãi/lỗ thả nổi)','Nến giá · chấm đỏ: mua, chấm xanh: bán (đóng lệnh BUY là bán, đóng lệnh SELL là mua) · cắt lỗ (đỏ, nét đứt), chốt lời (xanh lá, nét đứt) của từng lệnh'],
+ cvg:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ liền: lô mua thêm đang giữ · viền đỏ đứt: mắc sẽ mua khi giá chạm tới · viền '+A+': mắc sẽ bán khi giá chạm tới · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở (lô mua thêm đang giữ)','Nến giá và các mắc lưới (nét đứt; xanh lá: mức giá khởi tạo) · chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh'],
+ grid:['Thang giá: các mắc lưới quanh giá hiện tại (viền đỏ: lệnh đang giữ · nền xanh lá: mức giá khởi tạo)','Lệnh đang mở','Nến giá và các mắc lưới (nét đứt; xanh lá: mức giá khởi tạo) · chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh']});
+function caps(){if(!S)return;const A=ACN[((window.TLS||{}).ac||'#4f8cff').toLowerCase()]||'màu nhấn',c=[...capL(A)[S.noLad?'rr':S.sold?'cvg':'grid'],'Tổng tài sản ('+A+') và lợi nhuận đã chốt (xanh lá, nét đứt)'];const mk=$('method').value,lk=CLN[mk];if(lk&&(mk!='crt'||S.p.ema>0))c[2]+=' · '+lk[0]+' ('+A+')';['ladCap','openCap','c1Cap','c2Cap'].forEach((id,i)=>{if($(id).dataset.v!==c[i]){$(id).dataset.v=c[i];$(id).textContent=c[i]}})}
 addEventListener('resize',caps);
 function view(){$('labCtl').classList.add('on');setTimeout(dock,0);ctlB();caps();
  const iv=!!S.sold||!!S.noLot,net=S.real+S.fl;
@@ -1820,7 +1831,7 @@ function ladder(){if(S.ladHTML){$('lad').innerHTML=S.ladHTML();return}const a=S.
   h+=`<div class="lr${eq?' now':P?' op':ini==2?' pb':ini?' ini':''}${k==0?' p0':''}"${eq?' id="nowr"':''}><span>${eq?'▶ ':''}Mắc ${k}</span><b>${fmt(pv,5)}</b><em>${t}</em></div>`}
  if(!pl)h+=mk();
  const L=$('lad');L.innerHTML=h;const n=$('nowr');if(n)L.scrollTop=n.offsetTop-L.clientHeight/2+n.clientHeight/2}
-function draw(cv,Sr,Mk,lv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;cv.width=W*d;cv.height=H*d;
+function draw(cv,Sr,Mk,lv,win){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;cv.width=W*d;cv.height=H*d;
  const g=cv.getContext('2d');g.scale(d,d);const cs=getComputedStyle(document.documentElement),gv=k=>cs.getPropertyValue(k).trim();
  let lo=Infinity,hi=-Infinity;Sr.forEach(s=>s.d.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)}));
  if(hi==lo){hi+=1;lo-=1}
@@ -1828,12 +1839,90 @@ function draw(cv,Sr,Mk,lv){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixe
  g.font='10px system-ui';g.fillStyle=gv('--mu');g.strokeStyle=gv('--bd');g.lineWidth=1;
  if(lv&&lv.length<=60){g.setLineDash([2,3]);lv.forEach(q=>{const v=q.v;if(v<lo||v>hi)return;g.strokeStyle=q.o?gv('--dn'):gv('--bd');g.beginPath();g.moveTo(L,y(v));g.lineTo(W-6,y(v));g.stroke()});g.setLineDash([]);g.strokeStyle=gv('--bd')}
  for(let j=0;j<=3;j++){const v=lo+(hi-lo)*j/3;g.fillText(fmt(v,dc),2,y(v)+3)}
+ /* Khoảng nến đang xem ở biểu đồ nến */
+ if(win&&win[1]>win[0]){g.fillStyle=gv('--ac');g.globalAlpha=.12;g.fillRect(x(win[0]),T,Math.max(2,x(win[1])-x(win[0])),H-T-B);g.globalAlpha=1;g.fillStyle=gv('--mu')}
  const sp=Math.max(1,Math.floor(n/1500));Sr.forEach(s=>{g.strokeStyle=gv(s.c);g.lineWidth=1.5;g.setLineDash(s.dash?[5,4]:[]);g.beginPath();s.d.forEach((v,i)=>{if(i%sp&&i!=n-1)return;i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v))});g.stroke()});g.setLineDash([]);
  if(Mk){const k=Math.ceil(Mk.length/700);Mk.forEach((m,j)=>{if(j%k)return;g.fillStyle=gv(m.o?'--dn':'--up');g.fillRect(x(m.i)-2,y(m.x)-2,4,4)})}}
-function charts(){if(!S)return;
- let lo=Infinity,hi=-Infinity;for(const v of S.pr){if(v<lo)lo=v;if(v>hi)hi=v}const k0=Math.floor((lo-S.a)/S.st),k1=Math.ceil((hi-S.a)/S.st),lv=[];
- if(!S.noLad&&k1-k0<=60)for(let k=k0;k<=k1;k++)lv.push({v:S.a+k*S.st,o:S.lvT?S.lvT(k).on:S.open.has(k)});
- draw($('c1'),[{d:S.pr,c:'--tx'}],S.ev,lv);draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up',dash:1}])}
+/* ===== Biểu đồ nến của Lab =====
+   Xem từng khoảng nến (kéo ngang để xem nến cũ hơn, chạm một nến để xem chi tiết). Mọi điểm mua/bán là điểm khớp mô phỏng đã ghi (S.ev, đúng nến theo S.pc);
+   cắt lỗ / chốt lời của từng lệnh lấy từ chính lệnh của mô phỏng ở mỗi nến (S.cpos); kênh PP6, EMA PP7 lấy từ hàm của phương pháp (s.lines).
+   Bấm tay không có nến: mỗi bước giá là một nến (mở = giá trước, đóng = giá mới). */
+const CV={end:0,fol:true,sel:-1},CLN={donch:['Đỉnh và đáy kênh vào','Đỉnh kênh vào','Đáy kênh vào'],crt:['EMA lọc xu hướng','EMA']};let CD=null,cvRaf=0;
+function cdat(){if(S.cb>0)return{B:bars.slice(0,S.cb),ci:i=>Math.max(0,(S.pc[i]||1)-1),pt:false};
+ const P=S.pr,B=[];for(let j=1;j<P.length;j++){const o=P[j-1],c=P[j];B.push({o,h:Math.max(o,c),l:Math.min(o,c),c})}return{B,ci:i=>Math.max(0,i-1),pt:true}}
+/* Nến mà kết quả phụ thuộc giả định thứ tự giá trong nến: có cả mua lẫn bán ở giá khác nhau (ngoài giá mở), hoặc một lệnh chạm được cả cắt lỗ lẫn chốt lời */
+function camb(D){const N=D.B.length,E=[],A=new Uint8Array(N),eq=(u,v)=>Math.abs(u-v)<=1e-9*Math.abs(u);
+ for(const m of S.ev){const c=Math.min(N-1,D.ci(m.i));(E[c]||(E[c]=[])).push(m)}
+ if(!D.pt)for(let c=0;c<N;c++){const e=E[c],b=D.B[c];
+  /* Điểm khớp ngay ở giá mở luôn xảy ra trước (không phụ thuộc giả định), nên không tính */
+  if(e){const f=e.filter(u=>!eq(u.x,b.o)),bs=f.filter(u=>u.o),ss=f.filter(u=>!u.o);if(bs.some(u=>ss.some(v=>!eq(u.x,v.x))))A[c]=1}
+  const m=S.cpos[c];if(!A[c]&&m)for(const q of m.values())if(q.tp!=null&&q.sl>=b.l&&q.sl<=b.h&&q.tp>=b.l&&q.tp<=b.h){A[c]=1;break}}
+ return{E,A}}
+const cvD=ms=>{const d=new Date(ms),z=v=>String(v).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+(d.getHours()||d.getMinutes()?' '+z(d.getHours())+':'+z(d.getMinutes()):'')};
+function cchart(){const cv=$('c1'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!S)return;const r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;
+ const g=cv.getContext('2d');g.scale(r,r);const cs=getComputedStyle(document.documentElement),C=k=>cs.getPropertyValue(k).trim();
+ const D=cdat(),N=D.B.length;CD=D;$('c1New').hidden=true;$('c1Amb').hidden=true;
+ if(!N){$('c1Inf').textContent='';CV.w=null;return}
+ const L=56,R=W-6,T=8,Bt=H-18,nv=Math.max(20,Math.min(120,Math.floor((R-L)/7)));
+ if(CV.fol||CV.end>N)CV.end=N;CV.end=Math.max(Math.min(nv,N),CV.end);CV.fol=CV.end>=N;
+ const e1=CV.end,e0=Math.max(0,e1-nv),cw=(R-L)/Math.max(nv,1),x=c=>L+cw*(c-e0+.5),bw=Math.max(1,Math.min(14,cw*.62));Object.assign(CV,{e0,e1,cw,L});
+ const AM=camb(D),LK=CLN[$('method').value],LN=[];if(S.lines&&!D.pt)for(let c=e0;c<e1;c++)LN[c]=S.lines(c);
+ /* Thang giá: theo nến đang xem; kênh, cắt lỗ, chốt lời được nới thang thêm tối đa 60% (xa hơn thì cắt ở mép) */
+ let lo=Infinity,hi=-Infinity;for(let c=e0;c<e1;c++){const b=D.B[c];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h)}
+ const sp=hi-lo||Math.abs(hi)*.01||1;let l2=lo,h2=hi;const ext=v=>{if(v==null||!isFinite(v))return;if(v<l2)l2=Math.max(v,lo-.6*sp);if(v>h2)h2=Math.min(v,hi+.6*sp)};
+ for(let c=e0;c<e1;c++){(LN[c]||[]).forEach(ext);const m=S.cpos[c];if(m&&!D.pt)for(const q of m.values()){ext(q.sl);ext(q.tp)}}
+ const pd=(h2-l2)*.05;lo=l2-pd;hi=h2+pd;const y=v=>T+(Bt-T)*(1-(v-lo)/(hi-lo));
+ CV.yr=[lo,hi,T,Bt];
+ g.save();g.beginPath();g.rect(L,0,R-L,Bt+2);g.clip();
+ /* Nền vàng: kết quả phụ thuộc thứ tự giá trong nến; viền: nến đang chọn */
+ g.fillStyle=C('--wn');g.globalAlpha=.16;for(let c=e0;c<e1;c++)if(AM.A[c])g.fillRect(x(c)-cw/2,T,cw,Bt-T);g.globalAlpha=1;
+ if(CV.sel>=e0&&CV.sel<e1){g.strokeStyle=C('--mu');g.lineWidth=1;g.strokeRect(x(CV.sel)-cw/2+.5,T+.5,cw-1,Bt-T-1)}
+ /* Mắc lưới (nét đứt; mức giá khởi tạo màu xanh lá) */
+ if(!S.noLad&&S.st>0){const k0=Math.ceil((lo-S.a)/S.st),k1=Math.floor((hi-S.a)/S.st);if(k1-k0<=60){g.setLineDash([2,3]);g.lineWidth=1;
+  for(let k=k0;k<=k1;k++){const v=S.a+k*S.st;g.strokeStyle=C(k?'--bd':'--up');g.beginPath();g.moveTo(L,y(v));g.lineTo(R,y(v));g.stroke()}g.setLineDash([])}}
+ /* Nến */
+ for(let c=e0;c<e1;c++){const b=D.B[c],col=C(b.c>=b.o?'--up':'--dn');g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;
+  g.beginPath();g.moveTo(x(c),y(b.h));g.lineTo(x(c),y(b.l));g.stroke();const t=y(Math.max(b.o,b.c));g.fillRect(x(c)-bw/2,t,bw,Math.max(1,y(Math.min(b.o,b.c))-t))}
+ /* Kênh PP6 / EMA PP7 theo từng nến */
+ const nl=Math.max(0,...LN.filter(Boolean).map(a=>a.length));g.strokeStyle=C('--ac');g.lineWidth=1.3;
+ /* Kênh PP6 giữ nguyên trong cả nến nên vẽ bậc thang; EMA vẽ đường nối giữa các nến */
+ const stp1=$('method').value=='donch';
+ for(let j=0;j<nl;j++){g.beginPath();let on=false;for(let c=e0;c<e1;c++){const v=(LN[c]||[])[j];if(v==null){on=false;continue}
+  if(!stp1){on?g.lineTo(x(c),y(v)):g.moveTo(x(c),y(v));on=true;continue}
+  if(!on){g.moveTo(x(c)-cw/2,y(v));on=true}else g.lineTo(x(c)-cw/2,y(v));g.lineTo(x(c)+cw/2,y(v))}g.stroke()}
+ /* Cắt lỗ (đỏ) và chốt lời (xanh lá) của từng lệnh ở mỗi nến lệnh còn mở */
+ g.setLineDash([4,3]);g.lineWidth=1.3;
+ for(let c=e0;c<e1;c++){const m=S.cpos[c];if(!m||D.pt)continue;for(const q of m.values()){for(const [v,k] of [[q.sl,'--dn'],[q.tp,'--up']]){if(v==null)continue;g.strokeStyle=C(k);g.beginPath();g.moveTo(x(c)-cw/2,y(v));g.lineTo(x(c)+cw/2,y(v));g.stroke()}}}
+ g.setLineDash([]);
+ /* Điểm khớp: đúng giá khớp của mô phỏng (chấm đỏ: mua, chấm xanh: bán) */
+ g.lineWidth=1;g.strokeStyle=C('--tx');for(let c=e0;c<e1;c++)for(const m of AM.E[c]||[]){g.fillStyle=C(m.o?'--dn':'--up');g.beginPath();g.arc(x(c),y(m.x),3.2,0,7);g.fill();g.stroke()}
+ g.restore();
+ /* Trục giá và trục thời gian */
+ g.font='10px system-ui';g.fillStyle=C('--mu');const stp=(hi-lo)/3,dg=stp>=100?0:stp>=1?2:Math.min(8,Math.ceil(-Math.log10(stp))+1);
+ for(let j=0;j<=3;j++){const v=lo+(hi-lo)*(j+.5)/4;g.fillText(fmt(v,dg),2,y(v)+3)}
+ const lb=c=>D.B[c].ms!=null?cvD(D.B[c].ms):(D.pt?'Bước ':'Nến ')+(c+1);
+ [[e0,'left'],[Math.floor((e0+e1-1)/2),'center'],[e1-1,'right']].forEach(([c,a],j)=>{if(j==1&&e1-e0<9)return;g.textAlign=a;g.fillText(lb(c),a=='left'?Math.max(L,x(c)-cw/2):a=='right'?R:x(c),H-4)});g.textAlign='left';
+ /* Dòng dưới biểu đồ: khoảng nến đang xem, hoặc chi tiết nến đang chọn */
+ const f6=v=>fmt(v,6),c=CV.sel;let t;
+ if(c>=0&&c<N){const b=D.B[c],P=[(D.pt?'Bước ':'Nến ')+(c+1)];if(b.ms!=null)P.push(cvD(b.ms));P.push('O '+f6(b.o)+' · H '+f6(b.h)+' · L '+f6(b.l)+' · C '+f6(b.c));
+  for(const m of AM.E[c]||[])P.push((m.o?'Mua ':'Bán ')+f6(m.x));
+  const m=S.cpos[c];if(m&&!D.pt)for(const q of m.values()){P.push('Cắt lỗ '+f6(q.sl));if(q.tp!=null)P.push('Chốt lời '+f6(q.tp))}
+  const lv=S.lines&&!D.pt?S.lines(c):[];if(LK)lv.forEach((v,j)=>{if(v!=null)P.push(LK[Math.min(LK.length-1,lv.length>1?j+1:1)]+' '+f6(v))});
+  if(AM.A[c])P.push('Thứ tự giá trong nến là giả định');t=P.join(' · ')}
+ else{t=(D.pt?'Bước ':'Nến ')+(e0+1)+'–'+e1+' / '+N;if(D.B[e0].ms!=null)t+=' · '+cvD(D.B[e0].ms)+' – '+cvD(D.B[e1-1].ms)}
+ $('c1Inf').textContent=t;$('c1New').hidden=CV.fol;
+ const na=AM.A.reduce((u,v)=>u+v,0);if(na){$('c1Amb').hidden=false;$('c1Amb').textContent=na+' / '+N+' nến ('+fmt(na/N*100,1)+'%) có cả mua lẫn bán'+(S.noLad?' hoặc chạm cả cắt lỗ lẫn chốt lời':'')+' (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.'}}
+/* Khoảng điểm giá (trục biểu đồ tổng tài sản) ứng với khoảng nến đang xem */
+function cwin(){if(!CD||!CV.e1)return null;if(CD.pt)return[CV.e0,CV.e1];const P=S.pc,f=v=>{let a=0,b=P.length;while(a<b){const m=(a+b)>>1;if(P[m]-1<v)a=m+1;else b=m}return a};return[Math.max(0,f(CV.e0)-1),Math.min(P.length-1,f(CV.e1)-1)]}
+function charts(){if(!S)return;cchart();draw($('c2'),[{d:S.eq,c:'--ac'},{d:S.rl,c:'--up',dash:1}],null,null,cwin())}
+function chartsRaf(){cancelAnimationFrame(cvRaf);cvRaf=requestAnimationFrame(charts)}
+(()=>{const cv=$('c1');let p0=null;
+ cv.addEventListener('pointerdown',e=>{if(!S||!CD||!CV.cw)return;p0={x:e.clientX,e:CV.end,m:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{if(!p0)return;const dx=e.clientX-p0.x;if(Math.abs(dx)>6)p0.m=true;if(!p0.m)return;const n=CD.B.length;
+  CV.end=Math.max(1,Math.min(n,p0.e-Math.round(dx/CV.cw)));CV.fol=CV.end>=n;chartsRaf()});
+ cv.addEventListener('pointerup',e=>{if(!p0)return;if(!p0.m){const q=cv.getBoundingClientRect(),c=CV.e0+Math.floor((e.clientX-q.left-CV.L)/CV.cw);CV.sel=c>=CV.e0&&c<CV.e1&&c!==CV.sel?c:-1;chartsRaf()}p0=null});
+ cv.addEventListener('pointercancel',()=>{p0=null});
+ $('c1New').onclick=()=>{CV.fol=true;CV.sel=-1;charts()}})();
 /* So sánh kịch bản: mỗi kịch bản một thẻ (bảng 10 cột không vừa điện thoại); ô không có số thì bỏ qua */
 let clrArm=0;
 function renderCmp(){const P=v=>fmt(v,2)+'%',it=(l,v,c)=>v==null?'':`<div><span>${l}</span><b class="${c||''}">${v}</b></div>`;
@@ -5896,6 +5985,25 @@ const TR=[
 ["vốn tài khoản 30.", "account capital 30.", "账户资金 30。"],
 ["90% cho sản phẩm.", "90% for the product.", "90% 用于产品。"],
 ["Quy tắc và giả định", "Rules and assumptions", "规则与假设"],
+["Nến giá và các mắc lưới (nét đứt; xanh lá: mức giá khởi tạo) · chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh", "Candles and grid levels (dashed; green: starting price) · red dot: buy, green dot: sell or close", "K 线和网格档位（虚线；绿色：初始价格） · 红点：买入，绿点：卖出或平仓"],
+["Nến giá", "Candles", "K 线"],
+["chấm đỏ: mua, chấm xanh: bán (đóng lệnh BUY là bán, đóng lệnh SELL là mua)", "red dot: buy, green dot: sell (closing a BUY is a sell, closing a SELL is a buy)", "红点：买入，绿点：卖出（平 BUY 单是卖出，平 SELL 单是买入）"],
+["cắt lỗ (đỏ, nét đứt), chốt lời (xanh lá, nét đứt) của từng lệnh", "each trade's stop loss (red, dashed) and take profit (green, dashed)", "每笔订单的止损（红色，虚线）、止盈（绿色，虚线）"],
+["Đỉnh và đáy kênh vào ({})", "Entry channel high and low ({})", "入场通道上轨和下轨（{}）"],
+["EMA lọc xu hướng ({})", "EMA trend filter ({})", "EMA 趋势过滤（{}）"],
+["Nến 1–80 / 900", "Candles 1–80 / 900", "K 线 1–80 / 900"],
+["Bước 1–80 / 900", "Steps 1–80 / 900", "步 1–80 / 900"],
+["Bước 1", "Step 1", "步 1"],
+["Nến mới nhất ⏭", "Latest candle ⏭", "最新 K 线 ⏭"],
+["Mua 1", "Buy 1", "买入 1"],
+["Bán 1", "Sell 1", "卖出 1"],
+["Cắt lỗ 1", "Stop loss 1", "止损 1"],
+["Chốt lời 1", "Take profit 1", "止盈 1"],
+["Đỉnh kênh vào 1", "Entry channel high 1", "入场通道上轨 1"],
+["Đáy kênh vào 1", "Entry channel low 1", "入场通道下轨 1"],
+["1 / 900 nến (2,5%) có cả mua lẫn bán (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.", "1 / 900 candles (2.5%) have both a buy and a sell (yellow background): their result is decided by the assumed price order inside the candle.", "1 / 900 根 K 线（2.5%）既有买入又有卖出（黄色背景）：这些 K 线的结果由 K 线内价格顺序的假设决定。"],
+["Thứ tự giá trong nến là giả định", "The price order inside the candle is assumed", "K 线内的价格顺序是假设的"],
+["1 / 900 nến (2,5%) có cả mua lẫn bán hoặc chạm cả cắt lỗ lẫn chốt lời (nền vàng): kết quả ở các nến này do giả định thứ tự giá trong nến quyết định.", "1 / 900 candles (2.5%) have both a buy and a sell, or reach both stop loss and take profit (yellow background): their result is decided by the assumed price order inside the candle.", "1 / 900 根 K 线（2.5%）既有买入又有卖出，或同时触及止损和止盈（黄色背景）：这些 K 线的结果由 K 线内价格顺序的假设决定。"],
 ["Giá giảm qua 4 mắc", "Price falls through 4 levels", "价格下跌穿过 4 个档位"],
 ["Giá giảm rồi hồi lên", "Price falls, then rebounds", "价格下跌后回升"],
 ["Giá tăng qua 4 mắc", "Price rises through 4 levels", "价格上涨穿过 4 个档位"],

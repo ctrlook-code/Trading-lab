@@ -258,5 +258,63 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   for(const k of ['infinity','donch','crt']){await pg.selectOption('#method',k);if(await qv()!==null)sai.push(k+': có dòng mỗi lệnh')}
   ok('Lưới: “Mỗi lệnh ≈ … tiền mặt” = số lượng × giá khởi tạo (Tự nhập, đổi số lượng, Bấm tay theo ô Giá khởi tạo), Binance chưa tải mã thì theo giá hiện tại; PP2–PP4 có, PP5–PP7 không; “Chia đều vốn” chỉ hiện khi có vốn và tối đa lệnh, điền đúng số lượng (PP3: hai chiều)',!sai.length,sai.join(' | '))}
 
+
+ console.log('— Biểu đồ nến');
+ /* Chạy độc lập: điểm khớp theo nến (S.ev, chỉ số nến của điểm giá), mức cắt lỗ / chốt lời của từng lệnh ở mỗi nến dựng lại từ nhật ký sự kiện
+    (vào, dời cắt lỗ, thoát), kênh vào tính lại từ định nghĩa (đỉnh / đáy N nến trước), EMA tính lại từ giá đóng */
+ const banDo=(k,q,B)=>{const s=M[k].make(q,B[0].o);s.B=B;s.trace=[];const ev=B.map(()=>[]);
+  for(let di=0;di<B.length;di++){s.cb=di+1;for(const v of PTS(B[di]))if(Math.abs(v-s.x)>1e-12){const n=s.ev.length;s.feed(v);for(const m of s.ev.slice(n))ev[di].push([m.x,m.o])}}
+  const P=new Map(),lv=B.map(()=>[]);
+  for(const e of s.trace){const c0=e.c!=null?e.c:e.c2+1;if(e.k=='in')P.set(e.id,{c0,c1:B.length-1,tp:e.tp,sl:[[c0,e.sl]]});else if(e.k=='mv')P.get(e.id).sl.push([e.c,e.sl]);else if(e.k=='out'&&P.has(e.id))P.get(e.id).c1=e.c}
+  for(const z of P.values())for(let c=z.c0;c<=z.c1;c++){let sl=null;for(const [u,v] of z.sl)if(u<=c)sl=v;lv[c].push([sl,z.tp])}
+  const eq=(u,v)=>Math.abs(u-v)<=1e-9*Math.abs(u);let amb=0;
+  for(let c=0;c<B.length;c++){const b=B[c],f=ev[c].filter(m=>!eq(m[0],b.o)),A=f.filter(m=>m[1]).some(u=>f.filter(m=>!m[1]).some(v=>!eq(u[0],v[0])))||lv[c].some(([sl,tp])=>tp!=null&&sl>=b.l&&sl<=b.h&&tp>=b.l&&tp<=b.h);if(A)amb++}
+  return{s,ev,lv,amb}};
+ const r6=v=>v==null?null:+v.toPrecision(9),srt=a=>a.map(x=>x.map(r6)).sort((u,v)=>u[0]-v[0]||u[1]-v[1]),JS=a=>JSON.stringify(a);
+ const dt=async()=>pg.evaluate(()=>{const D=cdat(),A=camb(D),N=D.B.length,css=getComputedStyle(document.documentElement);
+  return{N,ev:D.B.map((_,c)=>(A.E[c]||[]).map(m=>[m.x,m.o])),lv:D.B.map((_,c)=>S.cpos[c]?[...S.cpos[c].values()].map(q=>[q.sl,q.tp]):[]),ln:S.lines?D.B.map((_,c)=>S.lines(c)):null,
+   inf:document.getElementById('c1Inf').textContent,amb:document.getElementById('c1Amb').hidden?null:document.getElementById('c1Amb').textContent,moi:!document.getElementById('c1New').hidden,
+   cv:{e0:CV.e0,e1:CV.e1,cw:CV.cw,L:CV.L,yr:CV.yr},dn:css.getPropertyValue('--dn').trim(),up:css.getPropertyValue('--up').trim()}});
+ /* Màu điểm ảnh ở tâm mỗi chấm (tính lại vị trí từ khoảng nến và thang giá của biểu đồ) phải là màu chấm mua / bán */
+ const diemAnh=(pts)=>pg.evaluate(pts=>{const cv=document.getElementById('c1'),g=cv.getContext('2d'),r=cv.width/cv.clientWidth;
+  return pts.map(([x,y])=>[...g.getImageData(Math.round(x*r),Math.round(y*r),1,1).data].slice(0,3))},pts);
+ const hex=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))},gan=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=40);
+ const BK=nen(41,700,100,T0,H4);
+ for(const [k,p] of [['donch',{cost:0.1,risk:1,rr:3,side:'both'}],['crt',{tfz:'data',ema:20,cost:0.1,cond:'wick',b2w:1,pat:'both'}],['bothgrid',{mode:'pct',step:1,qty:1,max:15,cap:0}]]){
+  await chay(k,p,BK);await pg.evaluate(()=>{const d=document.getElementById('d_ch');d.open=true;d.scrollIntoView()});await W(250);
+  const q={...thuong(k),...p},R=banDo(k,q,BK);let U=await dt();const sai=[];
+  if(!U.inf.includes(`Nến ${BK.length-(U.cv.e1-U.cv.e0)+1}–${BK.length} / ${BK.length}`)||U.moi)sai.push('khoảng nến: '+U.inf);
+  /* Xem khoảng nến có nhiều điểm khớp nhất để kiểm điểm ảnh */
+  {const w=U.cv.e1-U.cv.e0;let be=w,bn=-1;for(let e=w;e<=BK.length;e++){let n=0;for(let c=e-w;c<e;c++)n+=R.ev[c].length;if(n>bn){bn=n;be=e}}
+   await pg.evaluate(e=>{CV.fol=false;CV.end=e;charts()},be);U=await dt()}
+  if(U.N!==BK.length)sai.push('số nến '+U.N);
+  const nEv=R.ev.reduce((a,e)=>a+e.length,0);let lEv=0;for(let c=0;c<BK.length;c++)if(JS(srt(U.ev[c]))!==JS(srt(R.ev[c]))&&lEv++<3)sai.push(`nến ${c+1}: chấm ${JS(U.ev[c])} · đúng ${JS(R.ev[c])}`);
+  if(k!='bothgrid'){let l=0;for(let c=0;c<BK.length;c++)if(JS(srt(U.lv[c]))!==JS(srt(R.lv[c]))&&l++<3)sai.push(`nến ${c+1}: cắt lỗ/chốt lời ${JS(U.lv[c])} · đúng ${JS(R.lv[c])}`);
+   if(!R.lv.some(a=>a.some(x=>x[1]!=null)))sai.push('bộ thử không có lệnh có chốt lời')}
+  if(k=='donch'){const N=q.n;let l=0;for(let c=0;c<BK.length;c++){const w=c<N?[]:[Math.max(...BK.slice(c-N,c).map(b=>b.h)),Math.min(...BK.slice(c-N,c).map(b=>b.l))];if(JS(w.map(r6))!==JS(U.ln[c].map(r6))&&l++<3)sai.push(`nến ${c+1}: kênh ${JS(U.ln[c])} · đúng ${JS(w)}`)}}
+  if(k=='crt'){const n=q.ema,E=[];let e=null,sm=0;BK.forEach((b,i)=>{if(e==null){sm+=b.c;if(i==n-1)e=sm/n}else e=b.c*2/(n+1)+e*(1-2/(n+1));E.push(e)});let l=0;
+   for(let c=0;c<BK.length;c++){const w=c>=1&&E[c-1]!=null?[E[c-1]]:[];if(JS(w.map(r6))!==JS(U.ln[c].map(r6))&&l++<3)sai.push(`nến ${c+1}: EMA ${JS(U.ln[c])} · đúng ${JS(w)}`)}}
+  const na=U.amb?vn(U.amb):0;if(na!==R.amb)sai.push(`nến phụ thuộc thứ tự giá: app ${U.amb} · đúng ${R.amb}`);
+  /* Điểm ảnh ở tâm các chấm trong khoảng đang xem (bỏ chấm chồng lên chấm khác trong cùng nến) */
+  const [lo,hi,T,Bt]=U.cv.yr,X=c=>U.cv.L+U.cv.cw*(c-U.cv.e0+.5),Y=v=>T+(Bt-T)*(1-(v-lo)/(hi-lo)),pts=[],mau=[];
+  for(let c=U.cv.e0;c<U.cv.e1;c++)R.ev[c].forEach(([x,o],i)=>{if(R.ev[c].every(([z],j)=>j===i||Math.abs(Y(z)-Y(x))>8)){pts.push([X(c),Y(x)]);mau.push(o?hex(U.dn):hex(U.up))}})
+  const px=await diemAnh(pts);let sp=0;px.forEach((v,i)=>{if(!gan(v,mau[i])&&sp++<2)sai.push(`chấm ở (${pts[i].map(Math.round)}): màu ${v} · đúng ${mau[i]}`)});
+  if(pts.length<2)sai.push('khoảng đang xem chỉ có '+pts.length+' chấm');
+  ok(`${k}: ${nEv} điểm khớp đúng nến, đúng giá${k!='bothgrid'?', cắt lỗ / chốt lời từng nến khớp nhật ký sự kiện':''}${k=='donch'?', kênh vào':k=='crt'?', EMA':''}; ${R.amb} nến phụ thuộc thứ tự giá; ${pts.length} chấm vẽ đúng chỗ`,!sai.length,sai.slice(0,4).join(' | '))}
+ /* Kéo ngang xem nến cũ, chạm một nến có lệnh xem chi tiết, rồi về nến mới nhất */
+ {const sai=[],cv=await pg.$('#c1');await pg.evaluate(()=>{CV.fol=true;CV.sel=-1;charts()});await cv.scrollIntoViewIfNeeded();const bx=await cv.boundingBox();
+  await pg.mouse.move(bx.x+150,bx.y+100);await pg.mouse.down();await pg.mouse.move(bx.x+330,bx.y+100,{steps:6});await pg.mouse.up();await W(100);
+  let U=await dt();if(!(U.cv.e1<U.N)||!U.moi)sai.push('kéo ngang không lùi về nến cũ: '+U.inf);if(!U.inf.includes(`Nến ${U.cv.e0+1}–${U.cv.e1} / ${U.N}`))sai.push('dòng khoảng nến: '+U.inf);
+  const R=banDo('bothgrid',{...thuong('bothgrid'),mode:'pct',step:1,qty:1,max:15,cap:0},BK);let c=-1;for(let j=U.cv.e1-1;j>=U.cv.e0;j--)if(R.ev[j].length){c=j;break}
+  if(c<0)sai.push('khoảng đang xem không có nến nào có lệnh');else{await pg.mouse.click(bx.x+U.cv.L+U.cv.cw*(c-U.cv.e0+.5),bx.y+100);await W(100);U=await dt();
+   const nM=(U.inf.match(/Mua /g)||[]).length,nB=(U.inf.match(/Bán /g)||[]).length;
+   if(!U.inf.startsWith('Nến '+(c+1)+' ·')||nM!==R.ev[c].filter(m=>m[1]).length||nB!==R.ev[c].filter(m=>!m[1]).length)sai.push(`chạm nến ${c+1}: ${U.inf}`)}
+  if(await pg.$eval('#c1New',e=>!e.hidden))await pg.click('#c1New');else await pg.evaluate(()=>{CV.fol=true;charts()});await W(100);U=await dt();if(U.cv.e1!==U.N||U.moi)sai.push('“Nến mới nhất” không về cuối: '+U.inf);
+  /* Bấm tay: mỗi bước giá là một nến */
+  await moThietLap();await pg.selectOption('#method','buygrid');await pg.click('#srcSeg [data-s=tay]');await pg.fill('#p0','100');await pg.click('#reset');await W(100);
+  for(const d of [1,1,-1,-1,-1])await pg.click(d>0?'#up':'#dn');await pg.evaluate(()=>{document.getElementById('d_ch').open=true});await W(150);U=await dt();
+  if(U.N!==5||!U.inf.startsWith('Bước 1–5 / 5'))sai.push('bấm tay: '+U.N+' nến · '+U.inf);
+  ok('Kéo ngang lùi về nến cũ, chạm nến có lệnh hiện đúng các lần mua / bán, “Nến mới nhất ⏭” về cuối; Bấm tay mỗi bước giá là một nến',!sai.length,sai.slice(0,4).join(' | '))}
+
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});
