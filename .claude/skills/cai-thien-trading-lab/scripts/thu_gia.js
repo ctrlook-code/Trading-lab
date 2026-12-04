@@ -146,8 +146,9 @@ function phanTich(B,o){const D=[];for(const b of B){const d=Math.floor(b.t/864e5
    for(const [k,v] of Object.entries(o))S(k,v)},o)};
  await pg.click('#f_seg [data-m=tim]');
  if(await pg.$eval('#f_setup',e=>e.hidden))await pg.click('#f_setB');
- await loc({src:'list',list:[...OKS,'OLDUSDT'].join(', '),tf:'4h',n:500});await pg.click('#f_run');
+ await loc({src:'list',list:[...OKS,'OLDUSDT'].join(', '),tf:'4h',n:500});const anL0=await pg.$eval('#f_filC',e=>e.hidden);await pg.click('#f_run');
  await pg.waitForFunction(()=>/Đã lọc/.test(document.getElementById('f_stat').textContent),null,{timeout:120000});
+ ok('Tìm kiếm: khung “Bộ lọc” ẩn khi chưa có kết quả, hiện khi đã lọc xong',anL0&&!(await pg.$eval('#f_filC',e=>e.hidden)),'trước '+anL0);
  {const fl=await pg.$eval('#f_fail',e=>e.textContent);ok('Tìm kiếm có mã đã ngừng giao dịch: không xếp hạng, ghi “Không tải được: OLDUSDT (ngừng giao dịch từ '+dOld('4h')+')”',fl.includes(`OLDUSDT (ngừng giao dịch từ ${dOld('4h')})`),fl||'không ghi')}
  await pg.click('#f_seg [data-m=an]');await W(200);
  const CAT=['amp','dr','gr','eq','wv','dd','dw','cor','pos'],ASC={dd:1,dw:1,cor:1,pos:1};

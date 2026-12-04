@@ -543,7 +543,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div class="err" id="f_err"></div>
 </section>
 
-<section class="card" data-lm="tim">
+<section class="card" id="f_filC" hidden data-lm="tim">
 <h2>Bộ lọc</h2>
 <div class="grid">
  <label>Phương pháp<select id="f_m"></select></label>
@@ -2347,7 +2347,7 @@ const mk=r=>F.m=='all'?r.best:F.m,bOf=r=>{const k=mk(r);return k?r.bt[k]:null};
 function pass(r){const b=bOf(r),k=mk(r);return trOk(r.s)&&r.s.tc>=(F.tc>0?F.tc:0)&&(!(F.vol>0)||(r.vol!=null&&r.vol>=F.vol*1e6))&&(!F.pos||(b&&b.rc>0))
  &&(!(F.ddmax>0)||r.s.dd<=F.ddmax)&&(!F.both||(k&&r.h1[k]>0&&r.h2[k]>0))}
 const SK={bt:r=>{const b=bOf(r);return b&&b.rc!=null?b.rc:-Infinity},tc:r=>r.s.tc,vo:r=>r.s.vo,zl:r=>-r.s.z,zh:r=>r.s.z,vol:r=>r.vol??-1};
-function render(){const C=$('resC');if(!R.length){C.hidden=true;$('detC').hidden=true;$('anC').hidden=true;return}C.hidden=false;
+function render(){const C=$('resC');/* Bộ lọc chỉ hiện khi đã có kết quả để lọc */$('filC').hidden=!R.length;if(!R.length){C.hidden=true;$('detC').hidden=true;$('anC').hidden=true;return}C.hidden=false;
  const all=F.m=='all',k=F.m,key=SK[F.sort]||SK.bt,L=R.map(r=>({r,ok:pass(r)})).sort((u,v)=>(v.ok-u.ok)||(key(v.r)-key(u.r))),ok=L.filter(x=>x.ok).length,sh=F.all?L:L.filter(x=>x.ok);
  const bw=all?R.filter(r=>r.best&&r.bt[r.best].rc>0).length:R.filter(r=>r.best==k).length;
  $('sum').innerHTML=`<div><b>${R.length}</b><span>đã tải</span></div><div><b class="acc">${ok}</b><span>đạt bộ lọc</span></div><div><b>${bw}</b><span>${all?'có phương pháp lãi':NM(k)+' tốt nhất'}</span></div>`;
