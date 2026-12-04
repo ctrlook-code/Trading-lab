@@ -35,7 +35,8 @@ function lab(k,q,B,n=B.length){const s=M[k].make(q,B[0].o);s.B=B;let dead=null,d
 /* Số liệu hiện trên màn hình */
 const doc=pg=>pg.evaluate(()=>{const t=id=>(document.getElementById(id)||{}).textContent||'';const m={};
  document.querySelectorAll('#metrics>div').forEach(d=>{m[d.children[0].textContent]=d.children[1].textContent});
- return{m,tot:t('h_tot'),pct:document.getElementById('h_pct').hidden?null:t('h_pct'),ctpx:t('ct_px'),ctpl:t('ct_pl'),ctsub:t('ct_sub'),logN:t('d_logN'),err:t('err'),no:document.getElementById('h_no').hidden?null:t('h_no'),
+ const k4=[...document.querySelectorAll('#h_k4>div')].map(d=>[d.children[0].textContent,d.children[1].textContent]);
+ return{m,k4,tot:t('h_tot'),pct:document.getElementById('h_pct').hidden?null:t('h_pct'),ctpx:t('ct_px'),ctpl:t('ct_pl'),ctsub:t('ct_sub'),logN:t('d_logN'),err:t('err'),no:document.getElementById('h_no').hidden?null:t('h_no'),
   dock:document.getElementById('dock').hidden?null:{px:t('dk_px'),pl:t('dk_pl'),sub:t('dk_sub')},bars:typeof bars=='undefined'?null:bars.map(b=>[b.o,b.h,b.l,b.c])}});
 /* So các số trên màn hình với kết quả chạy độc lập (2 chữ số thập phân) */
 function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const x=vn(ui);if(!(Math.abs(x-v)<=0.51*10**-d+1e-9*Math.abs(v)))sai.push(`${ten}: app ${ui} · đúng ${v.toFixed(d)}`)},
@@ -48,6 +49,9 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
  const pc=s.p.cap>0?net/s.p.cap*100:s.maxNot>0?net/s.maxNot*100:null;if(pc!=null)g('% vốn',U.pct,pc);
  const L=(s.log||[]).length;if(L&&vn(U.logN)!==L)sai.push(`nhật ký ${U.logN} ≠ ${L} dòng`);
  if(f(/^Lệnh đã đóng/))g('Lệnh đã đóng',f(/^Lệnh đã đóng/),s.cyc,0);if(f(/^Số dư tài khoản$/))g('Số dư tài khoản',f(/^Số dư tài khoản$/),s.p.capital+s.real);
+ /* Bốn ô số dưới Tổng lãi/lỗ: không trùng tên, mỗi ô đúng số cùng tên trong “Tất cả số liệu” (ô Sụt giảm thêm dấu −) */
+ if(U.k4){const ten=U.k4.map(x=>x[0]);if(ten.length!==4||new Set(ten).size!==ten.length)sai.push('4 ô số: '+ten.join(' | '));
+  for(const [t,v] of U.k4)if(U.m[t]==null)sai.push('ô “'+t+'” không có trong Tất cả số liệu');else if(v.replace(/^−/,'')!==U.m[t])sai.push(`ô “${t}” ${v} ≠ ${U.m[t]}`)}
  return sai}
 
 (async()=>{const br=await chromium.launch(),pg=await br.newPage({viewport:{width:390,height:800}}),E=[];pg.on('pageerror',e=>E.push(e.message));

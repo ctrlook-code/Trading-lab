@@ -1884,7 +1884,7 @@ function hero(M){const net=S.real+S.fl,sg=v=>{const z=fmtM(Math.abs(v));return(z
  $('h_sub').textContent='đã chốt '+sg(S.real)+' · thả nổi '+sg(S.fl);
  const nt=$('mode').value=='auto'&&di>=bars.length&&!(S.log||[]).length&&!S.open.size;$('h_no').hidden=!nt;if(nt)$('h_no').textContent=noTrade();
  const ex=S.extra?S.extra():[],f=re=>M.concat(ex).find(m=>re.test(m[0]));
- const K=f(/^Tỷ lệ thắng$/)?[f(/^Sụt giảm tối đa/),f(/^Tỷ lệ thắng$/),f(/^Lệnh đã đóng/),f(/^Số dư tài khoản/)]:[f(/^Sụt giảm tối đa/),f(/^Vốn chiếm dụng tối đa/),M[5],M[7]];
+ const K=f(/^Tỷ lệ thắng$/)?[f(/^Sụt giảm tối đa/),f(/^Tỷ lệ thắng$/),f(/^Lệnh đã đóng/),f(/^Số dư tài khoản/)]:[f(/^Sụt giảm tối đa/),f(/^Vốn chiếm dụng tối đa/),S.noLot?f(/^Lỗ thả nổi tệ nhất/):f(/^(Lệnh mở|Lô mua thêm đang giữ) tối đa$/),f(/^Số lần (cắt lệnh|bán)$/)];
  const ddN=S.dd>0&&fmtM(S.dd)!='0';
  $('h_k4').innerHTML=K.filter(Boolean).map(m=>`<div><span class="lbl">${m[0]}</span><b class="${/^Sụt giảm/.test(m[0])&&ddN?'neg':m[2]}">${/^Sụt giảm/.test(m[0])&&ddN?'−':''}${m[1]}</b></div>`).join('');
  $('d_ladN').textContent=S.open.size?S.open.size+' lệnh':'';$('d_logN').textContent=(S.log||[]).length?fmt(S.log.length,0)+' dòng':'';
