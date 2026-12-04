@@ -26,8 +26,9 @@ if(MOC_T<0||MOC_D<0)throw Error('Không tìm thấy khối Tối ưu hoặc Danh
 function ham(tu,ten){const a=SRC.indexOf('function '+ten+'(',tu);if(a<0)throw Error('Không tìm thấy hàm '+ten);
  let d=0;for(let j=SRC.indexOf('{',SRC.indexOf(')',a));j<SRC.length;j++){if(SRC[j]=='{')d++;else if(SRC[j]=='}'&&!--d)return SRC.slice(a,j+1)}}
 const dong=(tu,dau)=>{const a=SRC.indexOf(dau,tu);if(a<0)throw Error('Không tìm thấy '+dau);return SRC.slice(a,SRC.indexOf('\n',a))};
-const OPT=new Function('METHODS',[dong(MOC_T,'const DAY='),dong(MOC_T,'const PTS='),ham(MOC_T,'sim'),ham(MOC_T,'simW'),'return{sim,simW}'].join('\n'))(M);
-const DM=new Function('METHODS',[dong(MOC_D,'const DAY='),dong(MOC_D,'const PTS='),...['pp6','pp6Cash','grid','stat'].map(f=>ham(MOC_D,f)),'return{pp6,pp6Cash,grid,stat}'].join('\n'))(M);
+const CG=ham(0,'cashG');/* lưới spot (PP1, PP4): make bỏ lệnh mua khi thiếu tiền mặt */
+const OPT=new Function('METHODS',[CG,dong(MOC_T,'const DAY='),dong(MOC_T,'const PTS='),ham(MOC_T,'sim'),ham(MOC_T,'simW'),'return{sim,simW}'].join('\n'))(M);
+const DM=new Function('METHODS',[CG,dong(MOC_D,'const DAY='),dong(MOC_D,'const PTS='),...['pp6','pp6Cash','grid','stat'].map(f=>ham(MOC_D,f)),'return{pp6,pp6Cash,grid,stat}'].join('\n'))(M);
 
 /* ===== Hằng số và cách chạy của Lab, viết độc lập với code của Tối ưu / Danh mục ===== */
 const DAY=864e5,YR=365.25*DAY,H4=144e5,PHI=0.0005;/* phí 0,05% mỗi lần khớp = 0,1%/vòng (dòng “Phí ước tính” của Lab) */
@@ -51,22 +52,23 @@ function chiSoTK(B,E,N,cap,tS,ch=-1){const iS=B.findIndex(b=>b.t>=tS),eS=iS>0?E[
  B.forEach((b,i)=>{if(i<nC&&(i==nC-1||nam(B[i+1].t)!==nam(b.t))){yr[nam(b.t)]=E[i]/e0-1;e0=E[i]}});
  const bI=ch>=0&&ch<iS?1:0;
  return{cI,dI,rO:eS>0?E[E.length-1]/eS-1:-1,dO,nI:bI?N[ch]:iS>0?N[iS-1]:0,nT:N[nC-1],sc:cI/Math.max(dI,0.05),yr,bI,bO:ch>=iS?1:0}}
-/* Lưới: một chu kỳ chạy bằng Lab với số lượng mỗi lệnh thật (vốn C × f ÷ số lệnh tối đa ÷ giá đầu chu kỳ), phí như Lab,
-   kiểm tra tiền mặt tính lại từ các lệnh đang mở; hết vốn thì dừng ở mức hiện tại (tính cả đoạn giá vừa làm hết vốn);
+/* Lưới: một chu kỳ chạy bằng Lab với số lượng mỗi lệnh thật (vốn C × f ÷ số lệnh tối đa ÷ giá đầu chu kỳ), phí như Lab.
+   Lưới spot (PP1, PP4): Vốn tài khoản của Lab = C, thiếu tiền mặt thì make bỏ lệnh mua, chạy tiếp; het = có lệnh bị bỏ.
+   Lưới CFD: kiểm tra tiền mặt tính lại từ các lệnh đang mở; hết vốn thì dừng ở mức hiện tại (tính cả đoạn giá vừa làm hết vốn);
    kieu 'tw' = như Tối ưu (CFD được dùng tới mức đòn bẩy f), 'dm' = như Danh mục (có mức dừng khi lỗ) */
-function chuKy(k,p,f,Bc,kieu,dung=0,C=10000){const two=k=='bothgrid',lot=k!=='infinity',q=thuong(k),a=Bc[0].o;
- if(lot){Object.assign(q,{mode:'pct',cap:0,step:p.step,max:p.max});q.qty=C*f/((two?2:1)*p.max*a)}else Object.assign(q,{mode:'pct',capital:C,step:p.step,split:p.split});
+function chuKy(k,p,f,Bc,kieu,dung=0,C=10000){const two=k=='bothgrid',lot=k!=='infinity',sp=k=='buygrid'||k=='buyrb',q=thuong(k),a=Bc[0].o;
+ if(lot){Object.assign(q,{mode:'pct',cap:sp?C:0,step:p.step,max:p.max});q.qty=C*f/((two?2:1)*p.max*a)}else Object.assign(q,{mode:'pct',capital:C,step:p.step,split:p.split});
  const s=M[k].make(q,a);s.B=Bc;let nl=0,fee=s.V?s.V*PHI:0,e=1,pk=1,dd=0,chay=0,het=0,dg=0,off=false;const P=[];
  Bc.forEach((b,t)=>{s.cb=t+1;
   if(!(kieu=='dm'&&off))for(const v of b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c]){if(Math.abs(v-s.x)>1e-12)s.feed(v);for(;nl<(s.log||[]).length;nl++)fee+=(s.log[nl].q||0)*s.log[nl].x*PHI;
    if(off)continue;const ee=1+(s.real+s.fl-fee)/C;let von=0;for(const o of s.open.values())von+=o.e*q.qty;
    if(ee<=0){e=0;dd=1;chay=1;off=true}
    else if(kieu=='dm'&&dung>0&&ee<=1-dung){e=ee;dg=1;off=true}
-   else if(lot&&von>(kieu=='dm'?1:Math.max(1,f))*C*ee){het=1;off=true;e=ee;pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)}
+   else if(lot&&!sp&&von>(kieu=='dm'?1:Math.max(1,f))*C*ee){het=1;off=true;e=ee;pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)}
    else{e=ee;pk=Math.max(pk,e);dd=Math.max(dd,1-e/pk)}
    if(off&&kieu=='dm')break}
   if(kieu=='dm'){let x=0;if(!off)for(const o of s.open.values())x+=q.qty*b.c;P.push([e,x/C])}});
- return{e,dd,chay,het,dg,n:s.cyc,P}}
+ if(sp&&s.cs>0)het=1;return{e,dd,chay,het,dg,n:s.cyc,P}}
 function luoiTW(k,p,f,B,tS){const W=90*DAY,ms=B[1].t-B[0].t,L=[];let i=0;
  while(i<B.length){const w=Math.floor((B[i].t-tS)/W);let j=i;while(j<B.length&&Math.floor((B[j].t-tS)/W)===w)j++;
   const z=chuKy(k,p,f,B.slice(i,j),'tw');L.push({w,y:nam(B[i].t),d:(B[j-1].t+ms-B[i].t)/YR,r:z.e-1,dd:z.dd,b:z.chay,v:z.het,n:z.n});i=j}
@@ -110,7 +112,7 @@ console.log('— Tối ưu lưới (PP1–PP5, chu kỳ 90 ngày) so với Lab d
 
 console.log('— Tìm kiếm (chấm điểm từng sản phẩm, thông số mặc định) so với Lab');
 {const MOC_K=SRC.indexOf('Tab Lọc sản phẩm: tải nến lịch sử');if(MOC_K<0)throw Error('Không tìm thấy khối Tìm kiếm');
- const TK=new Function('METHODS',[dong(0,'const PTS='),dong(MOC_K,'const GC='),ham(MOC_K,'params'),ham(MOC_K,'test'),'return{test,GC}'].join('\n'))(M);
+ const TK=new Function('METHODS',[CG,dong(0,'const PTS='),dong(MOC_K,'const GC='),ham(MOC_K,'params'),ham(MOC_K,'test'),'return{test,GC}'].join('\n'))(M);
  let bad=null,nb=0,nv=0,n=0;
  /* ex: chi phí cộng thêm cho mã bước giá lớn (PP6, PP7: chi phí = 0,1% + ex; lưới không có ô Chi phí nên không đổi) */
  for(const k of Object.keys(M))for(const step of [0.5,1,3])for(const ex of [0,0.47])for(const B of BG){const A=TK.test(k,B,step,ex);let X;n++;

@@ -872,9 +872,13 @@ function makeBuyGrid(p,a,rb){
   s.peak=Math.max(s.peak,e);s.dd=Math.max(s.dd,s.peak-e);s.worst=Math.min(s.worst,fl);s.maxOpen=Math.max(s.maxOpen,s.open.size);s.maxNot=Math.max(s.maxNot,s.not);return e};
  /* Nhật ký cho video minh hoạ (chỉ ghi khi s.trace được bật, không đổi logic): c = nến đang chạy */
  const TRC=o=>{if(s.trace)s.trace.push({...o,c:s.cb-1})};
- const step=(k,i,d)=>{const pv=a+k*st;
-  if(!(rb&&d<0)&&!s.open.has(k)&&!(p.max>0&&s.open.size>=p.max)){s.open.set(k,{e:pv});s.not+=pv*p.qty;s.ev.push({i,x:pv,o:1});LG(s,{i,t:'Mua',x:pv,q:p.qty,n:'mắc '+k});TRC({k:'in',d:1,lv:k,x:pv})}
-  else if(!s.open.has(k))TRC({k:'skip',why:rb&&d<0?'down':'max',d:1,lv:k,x:pv});
+ /* Spot có Vốn tài khoản (p.cap): tiền mặt = vốn + lãi đã chốt − giá vào các lệnh đang mở; không đủ trả lệnh mới thì bỏ lệnh đó (như PP5),
+    lệnh đang giữ vẫn giữ và vẫn cắt. s.cs đếm số lệnh bỏ. Chưa trừ phí (Lab không tính phí; chạy thử có phí chỉ lệch rất ít) */
+ const C=p.cap>0?p.cap:0,cash=()=>C+s.real-s.not;s.cs=0;
+ if(C)s.extra=()=>{const c=cash();return[['Tiền mặt hiện có',fmt(c,Math.abs(c)<1?5:2),''],['Lệnh mua bỏ vì thiếu tiền mặt',fmt(s.cs,0),s.cs?'neg':'']]};
+ const step=(k,i,d)=>{const pv=a+k*st,mx=p.max>0&&s.open.size>=p.max,nc=C&&!(pv*p.qty<=cash()*(1+1e-9));
+  if(!(rb&&d<0)&&!s.open.has(k)&&!mx&&!nc){s.open.set(k,{e:pv});s.not+=pv*p.qty;s.ev.push({i,x:pv,o:1});LG(s,{i,t:'Mua',x:pv,q:p.qty,n:'mắc '+k});TRC({k:'in',d:1,lv:k,x:pv})}
+  else if(!s.open.has(k)){const why=rb&&d<0?'down':mx?'max':'cash';if(why=='cash')s.cs++;TRC({k:'skip',why,d:1,lv:k,x:pv})}
   for(;;){const ks=[...s.open.keys()].sort((u,v)=>u-v);if(ks.length<2)break;
    const kt=ks[ks.length-1],lt=pv-s.open.get(kt).e;if(!(lt<-eps))break;
    let sum=lt,ch=[];
@@ -1204,8 +1208,8 @@ METHODS.crt={name:'Candle Range Theory (CRT)',tag:'Mẫu 2 nến · quét râu h
 METHODS.crt.warn='Chưa có lợi thế với mặc định: chạy thử 12 sản phẩm (2019–2026, phí 0,1%), mẫu quét râu lỗ ở mọi bộ thông số. Bộ “Đề xuất chung H4” (chỉ phá vỡ) có lãi nhưng sụt giảm sâu vì nhiều lệnh chồng nhau, kém PP6; khung H1 lỗ.';METHODS.crt.warnS='chưa có lợi thế';
 METHODS.crt.notes=['Phía đỉnh nến 1: quét râu (râu nến 2 vượt đỉnh, giá đóng nằm trong thân nến 1) → bán, cắt lỗ ở đỉnh nến 2; phá vỡ (giá đóng nến 2 trên đỉnh nến 1) → mua, cắt lỗ ở đáy nến 2. Phía đáy làm ngược lại.','Điều kiện thân nến 2 (chọn một): ≤ X% thân nến 1, hoặc ≥ Y lần râu nến 1 ở phía đang xét (râu trên khi xét đỉnh, râu dưới khi xét đáy). Màu nến không bắt buộc.','Vào lệnh ở giá đóng nến 2; chốt lời = R lần khoảng cắt lỗ. Bỏ qua khi nến 2 quét cả đỉnh lẫn đáy. Mỗi tín hiệu một lệnh, các lệnh có thể chồng nhau.','Khung nến khác khung dữ liệu thì gộp từ nến dữ liệu theo giờ UTC (W1 từ thứ Hai). Lọc EMA: mua khi giá đóng nến 2 trên EMA, bán khi dưới; EMA 200 khung H4 cần hơn 800 nến H1.','Chạy thử (12 sản phẩm, phí 0,1%): quét râu lỗ ở cả 540 bộ, không phí cũng chỉ hòa. Đề xuất chung H4 (phá vỡ · thân nến 2 ≥ 3 lần râu nến 1 · thân nến 1 ≥ 0,25 ATR · EMA 200 · chốt 5R): +0,17R mỗi lệnh, 12 tháng cuối giữ nguyên; rủi ro 1%/lệnh: khoảng +32%/năm nhưng sụt giảm trung vị 53% (PP6: +42%/năm, sụt giảm 19%). Rủi ro 0,5%: khoảng +18%/năm, sụt giảm 30%.','Giới hạn lệnh mở (“Tối đa lệnh mở”) giảm sụt giảm nhưng giảm lãi nhiều hơn. D1 lãi rất ít, H1 lỗ (phí lớn so với nến nhỏ). Chiều bán cần bán khống; chỉ giao dịch spot thì chọn “Chỉ mua”.'];
 const NO=k=>Object.keys(METHODS).indexOf(k)+1;
-/* Lưới spot (PP1, PP4) có Vốn tài khoản: tổng giá vào các lệnh đang mở vượt vốn đang có (vốn + lãi/lỗ cả thả nổi) là hết vốn, dừng
-   như Tối ưu, Tìm kiếm, Danh mục. Lưới CFD (PP2, PP3) Lab không có ô đòn bẩy nên chỉ báo cháy. Lớp bọc ngoài make, không đổi logic */
+/* Lưới spot (PP1, PP4): có Vốn tài khoản thì lệnh mua chỉ khớp khi tiền mặt đủ (trong makeBuyGrid), thiếu thì bỏ lệnh, vẫn giữ lệnh cũ.
+   Lưới CFD (PP2, PP3): mua bán theo ký quỹ nên không có giới hạn tiền mặt; Lab báo cháy, Tối ưu dừng khi vượt mức đòn bẩy */
 function cashG(k){const m=METHODS[k];return!!(m&&m.spot!==false&&m.opt&&m.opt.scale)}
 /* ===== Khai báo cho bộ tối ưu thông số (tab Lọc & tối ưu, chế độ Tối ưu) =====
    opt: thông số được dò và các giá trị thử (grid), điều kiện hợp lệ (ok), thông số cố định khi chạy thử (fix),
@@ -1274,11 +1278,9 @@ function demoTrace(k,p){const d=DEMO[k],q={};METHODS[k].params.forEach(z=>q[z.k]
 function demoExec(k,q,w,b){const m=METHODS[k],W=w.length;
  const B=[...w,...b].map((x,i)=>({o:x[0],h:x[1],l:x[2],c:x[3],ms:i*36e5})),z=B[B.length-1].c;B.push({o:z,h:z*(1+1e-9),l:z,c:z,ms:B.length*36e5});
  const s=m.make(q,B[0].o);s.B=B;s.trace=[];
- /* Báo cháy, hết vốn như Lab (lớp bọc trackTouch): lãi/lỗ cả thả nổi làm tài khoản về 0, hay lưới spot dùng quá vốn đang có, thì dừng */
- const cg=cashG(k);
+ /* Báo cháy như Lab (lớp bọc trackTouch): lãi/lỗ cả thả nổi làm tài khoản về 0 thì dừng */
  B.forEach((x,i)=>{s.cb=i+1;if(s.dead)return;for(const v of x.c>=x.o?[x.o,x.l,x.h,x.c]:[x.o,x.h,x.l,x.c])if(!s.dead&&Math.abs(v-s.x)>1e-12){s.feed(v);
-  if(s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap){s.dead=1;s.trace.push({k:'burn',c:i,x:v,eq:s.real+s.fl,cap:s.p.cap})}
-  else if(cg&&s.p&&s.p.cap>0&&(s.not||0)>s.p.cap+s.real+s.fl){s.dead=1;s.trace.push({k:'over',c:i,x:v,not:s.not,eq:s.p.cap+s.real+s.fl})}}});
+  if(s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap){s.dead=1;s.trace.push({k:'burn',c:i,x:v,eq:s.real+s.fl,cap:s.p.cap})}}});
  /* Đổi số nến về thứ tự nến hiện; lệnh (id) đánh số lại theo thứ tự trong phần hiện; sự kiện nằm trong phần ẩn thì bỏ */
  const tr=[],id=new Map();
  for(const e of s.trace){if(e.id!=null&&e.k!='in'){if(id.has(e.id))tr.push({...e,id:id.get(e.id),c:e.c-W})}
@@ -1383,7 +1385,6 @@ function gridAuto(b,q,tr,k){const inf=k=='infinity',P=v=>fmt(v,5),M=v=>{const z=
    if(e.k=='sell'){real+=e.pl;if(!e.init)op.delete('1:'+e.lv);ov.push(dvM(c,e.x,M(e.pl),'up'));
     cap.push(e.init?'Giá lên mắc '+P(e.x)+' → bán một phần sản phẩm ban đầu (mua ở giá khởi tạo), lãi '+M(e.pl)+'.':'Giá hồi lên mắc '+P(e.x)+' → bán lô đã mua ở '+P(e.e)+', lãi '+M(e.pl)+'.');j++;continue}
    if(e.k=='burn'){ov.push(dvM(c,e.x,'cháy','dn'));cap.push('Lãi/lỗ tính cả thả nổi chạm '+M(-e.cap)+' (Vốn tài khoản) → cháy, dừng.');j++;continue}
-   if(e.k=='over'){ov.push(dvM(c,e.x,'hết vốn','dn'));cap.push('Vốn chiếm dụng '+fmt(e.not,2)+' vượt vốn đang có '+fmt(e.eq,2)+' (Vốn tài khoản + lãi/lỗ) → hết vốn, dừng.');j++;continue}
    j++}
   for(const P0 of op.values())ov.unshift(dvH(P0.e,P0.c0,N-1,P0.d>0?'up':'dn','',1));
   sc.push({n:c+1,ov,cap:cap.join(' ')})}
@@ -1395,10 +1396,10 @@ const GRK={buygrid:{o:-1,v:'mua 1 lệnh'},sellgrid:{o:1,v:'bán 1 lệnh'},both
 function demoGenGrid(k,p){const g=GRK[k],inf=k=='infinity',a=p.mode=='abs'?Math.max(100,20*p.step):100,st=p.mode=='abs'?p.step:a*p.step/100,ch=[],no=[],fail=[];
  if(!(st>0))return{ch,no:['Khoảng cách lưới phải lớn hơn 0.'],fail};
  const mx=Math.round(p.max||0),cap=inf?0:p.cap||0;
- const has=(tr,kk,why)=>tr.some(e=>e.k==kk&&(!why||e.why==why)),BRN='Vốn tài khoản nhỏ so với lệnh: có đoạn cháy hoặc hết vốn trước khi tới phần cần minh hoạ.',cg=cashG(k);
+ const has=(tr,kk,why)=>tr.some(e=>e.k==kk&&(!why||e.why==why)),BRN='Vốn tài khoản nhỏ so với lệnh: có đoạn cháy trước khi tới phần cần minh hoạ.',cg=cashG(k),CSH='Vốn tài khoản nhỏ so với lệnh: có đoạn hết tiền mặt trước khi tới phần cần minh hoạ.';
  const run=U=>{const b=gridBars([...U,U[U.length-1]],a,st),r=demoExec(k,p,[],b);return{b,tr:r.tr}};
  /* Đoạn cháy trước khi tới phần cần minh hoạ (vốn tài khoản nhỏ so với lệnh) vẫn hiện, vì đó đúng là điều xảy ra */
- const add=(name,U,ok,kd)=>{const r=run(U);if(ok&&!ok(r.tr)&&!has(r.tr,'burn')&&!has(r.tr,'over'))return fail.push(name),null;if(ok&&!ok(r.tr)&&!no.includes(BRN))no.push(BRN);
+ const add=(name,U,ok,kd)=>{const r=run(U);const bc=has(r.tr,'burn')||cg&&has(r.tr,'skip','cash');if(ok&&!ok(r.tr)&&!bc)return fail.push(name),null;if(ok&&!ok(r.tr)){const t=has(r.tr,'burn')?BRN:CSH;if(!no.includes(t))no.push(t)}
   const lo=Math.floor(Math.min(...r.b.map(x=>(x[2]-a)/st))+1e-9),hi=Math.ceil(Math.max(...r.b.map(x=>(x[1]-a)/st))-1e-9),ln=[];
   for(let u=lo;u<=hi;u++)ln.push({y:a+u*st,c:u?'bd':'mu',l:u?fmt(a+u*st,5):'Giá khởi tạo'});ch.push({name,kd:kd||'tr',b:r.b,tr:r.tr,ln,n0:1});return r};
 
@@ -1414,19 +1415,19 @@ function demoGenGrid(k,p){const g=GRK[k],inf=k=='infinity',a=p.mode=='abs'?Math.
  /* Tối đa lệnh mở: đi theo chiều phương pháp mở lệnh, quá giới hạn 2 mắc */
  if(!inf&&mx>0){if(mx<=10)add('Đủ '+mx+' lệnh mở',[0.4*g.o,...gridGo(0.4*g.o,g.o*(mx+2.3))],tr=>has(tr,'skip','max'),'max');
   else no.push('Tối đa '+mx+' lệnh mở: cần giá đi hơn '+(mx+1)+' mắc một chiều mới thấy, video không dựng đoạn dài như vậy.')}
- /* Vốn tài khoản (báo cháy; lưới spot: hết vốn) hoặc hết tiền mặt (PP5): dò số mắc cần đi theo chiều bất lợi, tối đa 14 mắc */
+ /* Vốn tài khoản: lưới CFD báo cháy; lưới spot (PP1, PP4) và PP5 hết tiền mặt thì bỏ lệnh mua: dò số mắc cần đi, tối đa 14 mắc */
  if(inf||cap>0){let done=false;
   /* Đi thẳng một chiều, hoặc đi 4 mắc theo chiều mở lệnh rồi quay ngược (PP4 chỉ mua khi giá lên) */
   const paths=[];for(const dir of inf?[-1]:[g.o,-g.o])for(let n=2;n<=14;n++)paths.push([0.4*dir,...gridGo(0.4*dir,dir*(n+0.3))]);
   if(!inf)for(let n=2;n<=14;n++)paths.push([0.4*g.o,...gridGo(0.4*g.o,4.4*g.o),...gridGo(4.4*g.o,g.o*(4.4-n))]);
   for(const U of paths){if(done)break;{const r=run(U);
-    if(inf?has(r.tr,'skip','cash')||r.tr.some(e=>e.part):has(r.tr,'burn')||has(r.tr,'over')){const o=has(r.tr,'over');add(inf?'Hết tiền mặt':o?'Hết vốn':'Tài khoản về 0 (cháy)',U,null,inf?'cash':o?'over':'burn');done=true}}}
+    if(inf?has(r.tr,'skip','cash')||r.tr.some(e=>e.part):cg?has(r.tr,'skip','cash'):has(r.tr,'burn')){add(inf||cg?'Hết tiền mặt':'Tài khoản về 0 (cháy)',U,null,inf||cg?'cash':'burn');done=true}}}
   if(!done)no.push(inf?'Tiền mặt đủ mua hơn 14 lô: giá phải giảm hơn 14 mắc mới hết tiền mặt, video không dựng đoạn dài như vậy.':
-   cg?'Vốn tài khoản '+fmt(cap,2)+': trong 14 mắc giá đi ngược, vốn chiếm dụng chưa vượt vốn đang có nên video không có đoạn hết vốn.':'Vốn tài khoản '+fmt(cap,2)+': trong 14 mắc giá đi ngược, lỗ chưa tới mức này nên video không có đoạn cháy.')}
+   cg?'Vốn tài khoản '+fmt(cap,2)+': trong 14 mắc, tiền mặt vẫn đủ cho mọi lệnh mua nên video không có đoạn hết tiền mặt.':'Vốn tài khoản '+fmt(cap,2)+': trong 14 mắc giá đi ngược, lỗ chưa tới mức này nên video không có đoạn cháy.')}
  return{ch,no,fail,nt:ch.length}}
 const dvGs=q=>q.mode=='abs'?'khoảng cách lưới '+fmt(q.step,5)+' (giá khởi tạo trong video '+fmt(Math.max(100,20*q.step),5)+')':'khoảng cách lưới '+fmt(q.step,2)+'% giá khởi tạo (video lấy giá khởi tạo 100)';
-for(const k of ['buygrid','sellgrid','bothgrid','buyrb'])DEMO[k]={gen:q=>demoGenGrid(k,q),auto:(b,q,tr)=>gridAuto(b,q,tr,k),p:{mode:'pct',step:1,qty:1,max:5,cap:cashG(k)?520:30},
- pN:'Ví dụ dùng: khoảng cách lưới 1% giá khởi tạo 100 · mỗi lệnh 1 · tối đa 5 lệnh mở'+(k=='bothgrid'?' mỗi chiều':'')+' · vốn tài khoản '+(cashG(k)?'520':'30')+'. Không theo thông số đang nhập.',
+for(const k of ['buygrid','sellgrid','bothgrid','buyrb'])DEMO[k]={gen:q=>demoGenGrid(k,q),auto:(b,q,tr)=>gridAuto(b,q,tr,k),p:{mode:'pct',step:1,qty:1,max:5,cap:{buygrid:510,buyrb:520}[k]||30},
+ pN:'Ví dụ dùng: khoảng cách lưới 1% giá khởi tạo 100 · mỗi lệnh 1 · tối đa 5 lệnh mở'+(k=='bothgrid'?' mỗi chiều':'')+' · vốn tài khoản '+({buygrid:510,buyrb:520}[k]||30)+'. Không theo thông số đang nhập.',
  pU:q=>'Theo thông số của bạn: '+dvGs(q)+' · mỗi lệnh '+fmt(q.qty,4)+(q.max>0?' · tối đa '+fmt(q.max,0)+' lệnh mở'+(k=='bothgrid'?' mỗi chiều':''):'')+(q.cap>0?' · vốn tài khoản '+fmt(q.cap,2):'')+'. Mỗi tình huống là một đoạn giá riêng, bắt đầu ở giá khởi tạo.'};
 DEMO.infinity={gen:q=>demoGenGrid('infinity',q),auto:(b,q,tr)=>gridAuto(b,q,tr,'infinity'),p:{mode:'pct',step:1,capital:100000,split:90},
  pN:'Ví dụ dùng: khoảng cách lưới 1% giá khởi tạo 100 · nguồn vốn 100.000 · 90% cho sản phẩm. Không theo thông số đang nhập.',
@@ -1564,14 +1565,14 @@ DEMO.donch={gen:demoGenDon,auto:donAuto,p:{side:'both',ent:'stop',n:20,x:10,atr:
  pU:q=>'Theo thông số của bạn: '+({buy:'chỉ mua',both:'mua và bán',sell:'chỉ bán'})[q.side]+' · '+(q.ent=='close'?'vào theo giá đóng':'lệnh chờ')+' · kênh vào '+fmt(q.n,0)+' nến · kênh thoát '+fmt(q.x,0)+' nến · '+(q.atr>0?'cắt lỗ '+fmt(q.atr,2)+' × ATR':'cắt lỗ ở kênh thoát')+' · '+(q.rr>0?'chốt lời '+fmt(q.rr,2)+' lần khoảng cắt lỗ':'gồng theo kênh')+(q.hold>0?' · giữ tối đa '+fmt(q.hold,0)+' nến':'')+' · rủi ro '+fmt(q.risk,2)+'%'+(q.cost>0?' · chi phí '+fmt(q.cost,2)+'%':'')+'. Mỗi tình huống có giá tự tạo riêng, trước đó có nến ẩn đi ngang hẹp dần để kênh giá và ATR 20 tính thật.',
  sum:(G,q)=>{const T=G.ch.flatMap(c=>c.tr.filter(e=>e.k=='out')),w=T.filter(e=>e.r>0).length;return'Tổng kết: '+G.ch.length+' tình huống, '+T.length+' lệnh đã đóng ('+w+' lãi, '+(T.length-w)+' lỗ).'+(G.no.length?' '+G.no.join(' '):'')+' Lãi hay lỗ ở đây do giá dựng sẵn, không cho biết phương pháp có lãi.'}};
 /* Chữ ký mong đợi của video Ví dụ (scripts: chạy lại khi cố ý đổi video) */
-DEMO.buygrid.expect="Giá giảm qua 4 mắc=in:1 in:1 in:1 in:1|Giá giảm rồi hồi lên=in:1 in:1 in:1 in:1 cut:1|Giá tăng qua 4 mắc=in:1 in:1 in:1 in:1|Giá tăng rồi giảm=in:1 in:1 in:1 in:1 cut:1|Đủ 5 lệnh mở=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1|Hết vốn=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1 skip:max:1 skip:max:1 skip:max:1 over";
+DEMO.buygrid.expect="Giá giảm qua 4 mắc=in:1 in:1 in:1 in:1|Giá giảm rồi hồi lên=in:1 in:1 in:1 in:1 cut:1|Giá tăng qua 4 mắc=in:1 in:1 in:1 in:1|Giá tăng rồi giảm=in:1 in:1 in:1 in:1 cut:1|Đủ 5 lệnh mở=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1|Hết tiền mặt=in:1 in:1 in:1 in:1 skip:cash:1";
 DEMO.sellgrid.expect="Giá giảm qua 4 mắc=in:-1 in:-1 in:-1 in:-1|Giá giảm rồi hồi lên=in:-1 in:-1 in:-1 in:-1 cut:-1|Giá tăng qua 4 mắc=in:-1 in:-1 in:-1 in:-1|Giá tăng rồi giảm=in:-1 in:-1 in:-1 in:-1 cut:-1|Đủ 5 lệnh mở=in:-1 in:-1 in:-1 in:-1 in:-1 skip:max:-1 skip:max:-1|Tài khoản về 0 (cháy)=in:-1 in:-1 in:-1 in:-1 in:-1 skip:max:-1 skip:max:-1 skip:max:-1 skip:max:-1 burn";
 DEMO.bothgrid.expect="Giá giảm qua 4 mắc=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1|Giá giảm rồi hồi lên=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1 cut:-1 cut:1|Giá tăng qua 4 mắc=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1|Giá tăng rồi giảm=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1 cut:1 cut:-1|Đủ 5 lệnh mở=in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1 in:1 in:-1 skip:max:1 skip:max:-1 skip:max:1 skip:max:-1";
 DEMO.buyrb.expect="Giá giảm qua 4 mắc=skip:down:1 skip:down:1 skip:down:1 skip:down:1|Giá giảm rồi hồi lên=skip:down:1 skip:down:1 skip:down:1 skip:down:1 in:1 in:1 in:1|Giá tăng qua 4 mắc=in:1 in:1 in:1 in:1|Giá tăng rồi giảm=in:1 in:1 in:1 in:1 cut:1|Đủ 5 lệnh mở=in:1 in:1 in:1 in:1 in:1 skip:max:1 skip:max:1";
 DEMO.infinity.expect="Giá giảm qua 4 mắc=in:1 in:1 in:1 in:1|Giá giảm rồi hồi lên=in:1 in:1 in:1 in:1 sell sell|Giá tăng qua 4 mắc=sell sell sell sell|Giá tăng rồi giảm=sell sell sell sell in:1 in:1|Hết tiền mặt=in:1 in:1 in:1 in:1 in:1 in:1 in:1 in:1 in:1 in:1 in:1";
 DEMO.donch.expect="Phá đỉnh kênh → mua → chạm chốt lời=in:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv out:tp in:1|Phá đỉnh kênh → mua → giá quay đầu=in:1 mv out:ch|Phá đáy kênh → bán → chạm chốt lời=in:-1 mv skip:has:-1 mv skip:has:-1 mv skip:has:-1 mv skip:has:-1 mv skip:has:-1 mv skip:has:-1 mv out:tp in:-1|Phá đáy kênh → bán → giá quay đầu=in:-1 mv out:ch|Thoát theo kênh trước khi chạm chốt lời=in:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 mv skip:has:1 out:ch|Giá lên sát đỉnh kênh nhưng chưa chạm=|Giá mở vượt đỉnh kênh (nhảy giá)=in:1 mv skip:has:1 mv skip:has:1 mv";
 /* hết expect */
-const COMMON=['Spot: không đòn bẩy, không bán khống.','Trong một nến, giá giả định đi Mở → Thấp → Cao → Đóng (nến tăng) hoặc Mở → Cao → Thấp → Đóng (nến giảm). Giá nhảy qua nhiều mắc thì xử lý lần lượt từng mắc; giá nằm giữa hai mắc thì chỉ cập nhật thả nổi.','Phương pháp có cắt lỗ: khối lượng = số dư × % rủi ro ÷ khoảng cắt lỗ; lệnh khớp đúng mức cắt lỗ, chốt lời (giá mở nhảy qua thì khớp ở giá mở).','Lab không tính phí, trượt giá (trừ ô “Chi phí” của PP6, PP7, trừ một lần khi đóng lệnh); lưới có thêm dòng “Phí ước tính”. Vốn chiếm dụng = giá vào × số lượng các lệnh đang mở. “Vốn tài khoản”: tài khoản về 0 thì báo cháy và dừng; lưới spot (PP1, PP4): vốn chiếm dụng vượt vốn đang có (vốn + lãi/lỗ) thì báo hết vốn và dừng.','Bấm tay: mỗi lần bấm giá đi đúng một mắc lưới; hoàn tác lùi một bước. Tải giá Binance chỉ chạy ở bản trên GitHub Pages.','Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
+const COMMON=['Spot: không đòn bẩy, không bán khống.','Trong một nến, giá giả định đi Mở → Thấp → Cao → Đóng (nến tăng) hoặc Mở → Cao → Thấp → Đóng (nến giảm). Giá nhảy qua nhiều mắc thì xử lý lần lượt từng mắc; giá nằm giữa hai mắc thì chỉ cập nhật thả nổi.','Phương pháp có cắt lỗ: khối lượng = số dư × % rủi ro ÷ khoảng cắt lỗ; lệnh khớp đúng mức cắt lỗ, chốt lời (giá mở nhảy qua thì khớp ở giá mở).','Lab không tính phí, trượt giá (trừ ô “Chi phí” của PP6, PP7, trừ một lần khi đóng lệnh); lưới có thêm dòng “Phí ước tính”. Vốn chiếm dụng = giá vào × số lượng các lệnh đang mở. “Vốn tài khoản”: tài khoản về 0 thì báo cháy và dừng; lưới spot (PP1, PP4): tiền mặt (vốn + lãi đã chốt − vốn chiếm dụng) không đủ thì bỏ lệnh mua, vẫn giữ lệnh đang mở.','Bấm tay: mỗi lần bấm giá đi đúng một mắc lưới; hoàn tác lùi một bước. Tải giá Binance chỉ chạy ở bản trên GitHub Pages.','Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.'];
 METHODS.buygrid.notes=['Lệnh mua và lệnh cắt khớp đúng giá mắc. Lúc bắt đầu chưa mua.','Cắt: lệnh cao nhất đang lỗ cùng càng ít lệnh thấp nhất (lãi nhiều nhất) càng tốt sao cho tổng dương; lặp đến khi hết cắt được.','“Tối đa lệnh mở”: đủ thì ngừng mua. Rủi ro: giá giảm kéo dài thì ôm nhiều lệnh lỗ.','Chưa xác nhận: giới hạn số lệnh hoặc vốn trong phương pháp gốc.'];
 METHODS.infinity.notes=['Lúc đầu mua sản phẩm bằng “tỷ lệ chia” × nguồn vốn, còn lại là tiền mặt. Giá lên trên giá khởi tạo thì bán dần phần ban đầu.','Hết tiền mặt thì chỉ mua phần còn đủ, rồi ngừng mua đến khi bán được. Không đòn bẩy nên không cháy.','“Lãi đã chốt” là lãi các lô đã bán; còn lại là thả nổi. Vốn chiếm dụng tối đa = nguồn vốn − tiền mặt thấp nhất.','Chưa xác nhận: không có giá trần.'];
 function renderNotes(){const m=METHODS[$('method').value];$('notesT').textContent='Cách hoạt động · PP'+NO($('method').value)+': '+m.name.split(' (')[0];$('notes').innerHTML=(m.spot===false?COMMON.slice(1):COMMON).concat(m.notes||[]).map(t=>'<li>'+t+'</li>').join('');demoSet($('method').value)}
@@ -1700,7 +1701,7 @@ function reset(){stop();err();steady(true);
   dataLabel=man?'bấm tay':bars.length+' nến';view()}
  catch(e){S=null;$('labCtl').classList.remove('on');steady(true);dock();err(e.message)}}
 function need(){if(!S){err('Hãy bấm “▶ Chạy mô phỏng” trước.');return false}err();return true}
-const deadMsg=()=>S.dead.over?'Hết vốn: vốn chiếm dụng '+fmtM(S.dead.not)+' vượt vốn đang có '+fmtM(S.dead.eq)+' (Vốn tài khoản '+fmt(S.p.cap)+' + lãi/lỗ)'+(S.dead.c?' ở nến '+S.dead.c:'')+' (giá '+fmt(S.dead.x,5)+'). Mô phỏng dừng tại đây như Tối ưu, Tìm kiếm. Hãy giảm số lượng mỗi lệnh (“Chia đều vốn”), giới hạn số lệnh mở hoặc tăng vốn.':'Tài khoản cháy: tổng lãi/lỗ đã làm vốn tài khoản '+fmt(S.p.cap)+' về 0'+(S.dead.c?' ở nến '+S.dead.c:'')+' (giá '+fmt(S.dead.x,5)+'). Mô phỏng dừng tại đây. Hãy giảm số lượng mỗi lệnh, giới hạn số lệnh mở hoặc tăng vốn.';
+const deadMsg=()=>'Tài khoản cháy: tổng lãi/lỗ đã làm vốn tài khoản '+fmt(S.p.cap)+' về 0'+(S.dead.c?' ở nến '+S.dead.c:'')+' (giá '+fmt(S.dead.x,5)+'). Mô phỏng dừng tại đây. Hãy giảm số lượng mỗi lệnh, giới hạn số lệnh mở hoặc tăng vốn.';
 function move(d){if(!need())return;if(S.dead){err(deadMsg());return}
  try{const k=Math.round((S.x-S.a)/S.st)+d;S.feed(S.a+k*S.st);acts.push({n:1,b:0});view()}catch(e){err(e.message)}}
 function bar(q){if(!need())return false;
@@ -1718,13 +1719,13 @@ function undo(){if(!need())return;const A=acts.pop();if(!A){err('Không còn tha
  stop();const pts=S.pr.slice(1,S.pr.length-A.n),pcs=S.pc.slice(1),p=S.p,a=S.a;
  S=trackTouch(METHODS[$('method').value].make(p,a));pts.forEach((x,j)=>{S.cb=pcs[j];S.feed(x)});if(A.b)di--;view()}
 
-function trackTouch(s){const T=new Map(),f=s.feed,eps=1e-9;s.tch=T;s.pc=[0];s.cb=0;s.cg=cashG($('method').value);
+function trackTouch(s){const T=new Map(),f=s.feed,eps=1e-9;s.tch=T;s.pc=[0];s.cb=0;
  s.feed=x=>{const p0=s.x,a=s.a,st=s.st,nl=s.log?s.log.length:0,r=f(x),add=(k,u)=>{const c=T.get(k)||{u:0,d:0};if(u)c.u++;else c.d++;T.set(k,c)};
   if(x>p0+eps*st){for(let k=Math.floor((p0-a)/st+eps)+1,h=Math.floor((x-a)/st+eps);k<=h;k++)add(k,1)}
   else if(x<p0-eps*st){for(let k=Math.ceil((p0-a)/st-eps)-1,l=Math.ceil((x-a)/st-eps);k>=l;k--)add(k,0)}
   if(s.log)for(let j=nl;j<s.log.length;j++)s.log[j].c=s.cb;s.pc.push(s.cb);
-  /* Vốn tài khoản (nếu đặt): tổng lãi/lỗ làm tài khoản về 0 thì đánh dấu cháy; lưới spot dùng quá vốn đang có thì hết vốn (METHODS.cashG); các bước sau dừng */
-  if(!s.dead&&s.p&&s.p.cap>0){const eq=s.p.cap+s.real+s.fl;if(eq<=0)s.dead={c:s.cb,x};else if(s.cg&&(s.not||0)>eq)s.dead={c:s.cb,x,over:1,not:s.not,eq}}
+  /* Vốn tài khoản (nếu đặt): tổng lãi/lỗ làm tài khoản về 0 thì đánh dấu cháy, các bước sau dừng (lưới spot có giới hạn tiền mặt nên không cháy) */
+  if(!s.dead&&s.p&&s.p.cap>0&&s.real+s.fl<=-s.p.cap)s.dead={c:s.cb,x};
   return r};return s}
 function touches(){const w=$('tchWrap'),T=S.tch;if(!T||S.noLad){w.hidden=true;return}
  const ks=[...T.keys()].sort((u,v)=>v-u);let tot=0,mx=null;
@@ -1750,7 +1751,7 @@ function dock(){const d=$('dock');if(!d)return;const on=!!S&&!ctlSeen;d.hidden=!
 /* Dòng Giá · Tổng giống nhau ở thanh nổi (dk_) và khung điều khiển gốc (ct_) */
 function ctlTxt(p){const man=$('mode').value=='man',net=S.real+S.fl;$(p+'_px').textContent='Giá '+fmt(S.x,5);$(p+'_pl').textContent='Tổng '+fmtM(net);$(p+'_pl').className=fmtM(net)=='0'?'':cls(net);
  /* Dòng 2 giống nhau ở hai hộp: cháy (nếu có) · nến đã chạy · vị trí so với giá khởi tạo */
- $(p+'_sub').innerHTML=(S.dead?'<b class="neg">'+(S.dead.over?'HẾT VỐN':'TÀI KHOẢN CHÁY')+'</b> · ':'')+(man?'':'Nến '+di+'/'+bars.length+' · ')+(S.noLad?'giá đầu '+fmt(S.a,5):'mắc '+fmt(Math.round((S.x-S.a)/S.st),0)+' · khởi tạo '+fmt(S.a,5))}
+ $(p+'_sub').innerHTML=(S.dead?'<b class="neg">TÀI KHOẢN CHÁY</b> · ':'')+(man?'':'Nến '+di+'/'+bars.length+' · ')+(S.noLad?'giá đầu '+fmt(S.a,5):'mắc '+fmt(Math.round((S.x-S.a)/S.st),0)+' · khởi tạo '+fmt(S.a,5))}
 if('IntersectionObserver' in window)new IntersectionObserver(E=>{ctlSeen=E[0].isIntersecting;dock()},{threshold:0}).observe($('labCtl'));
 $('dock').onclick=$('ctM').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)$(b.dataset.c).click()};
 /* Chữ giải thích thang giá, lệnh đang mở và biểu đồ giá theo loại phương pháp: PP6, PP7 (có cắt lỗ, không có mắc lưới), PP5 (lô mua thêm), lưới thường */
@@ -2265,17 +2266,19 @@ const GC={max:20,cap:1000},FEE=0.0005;
 function params(k,step,a,ex){const m=METHODS[k],o=m.opt||{},p={};m.params.forEach(q=>{p[q.k]=q.v});if('mode' in p)p.mode='pct';p.step=step;
  if(o.scale){p.max=GC.max;p.cap=GC.cap;if(a>0)p.qty=+(GC.cap/o.slots(p)/a).toPrecision(4)}
  if('cost' in p&&o.fix&&o.fix.cost!=null)p.cost=+(o.fix.cost+(ex||0)).toFixed(2);return p}
-function test(k,B,step,ex){try{const m=METHODS[k],o=m.opt||{},p=params(k,step,0,ex),a=B[0].o,sl=o.scale?o.slots(p):0;if(sl)p.qty=1/a;
+function test(k,B,step,ex){try{const m=METHODS[k],o=m.opt||{},p=params(k,step,0,ex),a=B[0].o,sl=o.scale?o.slots(p):0,cg=cashG(k);if(sl)p.qty=1/a;
+  /* Lưới spot: vốn = sl (đủ lệnh dùng hết vốn), tiền mặt không đủ thì make bỏ lệnh mua */
+  if(sl)p.cap=cg?sl:0;
   const s=m.make(p,a);s.B=B;const ext=!('cost' in p),base=sl?0:(p.capital||10000),eq=u=>sl?1+u/sl:1+u/base;
   let nl=0,fee=s.V?s.V*FEE:0,pk=1,dd=0,e=1,dead=false,over=false;
   for(let i=0;i<B.length&&!dead&&!over;i++){s.cb=i+1;for(const y of PTS(B[i])){if(Math.abs(y-s.x)>1e-12)s.feed(y);
    if(ext&&s.log)for(;nl<s.log.length;nl++)fee+=(s.log[nl].q||0)*s.log[nl].x*FEE;
    e=eq(s.real+s.fl-fee);if(e<=0){dead=true;e=0;dd=1;break}
    if(e>pk)pk=e;else dd=Math.max(dd,1-e/pk);
-   /* Hết tiền mặt (tổng giá vào các lệnh đang mở vượt vốn): dừng ở mức hiện tại (sụt giảm tính cả đoạn giá vừa làm hết vốn) */
-   if(sl&&(s.not||0)>sl*e){over=true;break}}}
+   /* Lưới CFD hết vốn (tổng giá vào các lệnh đang mở vượt vốn, không đòn bẩy): dừng ở mức hiện tại (sụt giảm tính cả đoạn giá vừa làm hết vốn) */
+   if(sl&&!cg&&(s.not||0)>sl*e){over=true;break}}}
   const f=v=>(eq(v)-1)*100;
-  return{rc:(e-1)*100,re:f(s.real-fee),fl:f(s.fl),dd:dd*100,mo:s.maxOpen,cy:s.cyc,burn:dead,over}}
+  return{rc:(e-1)*100,re:f(s.real-fee),fl:f(s.fl),dd:dd*100,mo:s.maxOpen,cy:s.cyc,burn:dead,over:over||s.cs>0}}
  catch(e){return{e:e.message}}}
 /* Phương pháp lưới (dùng khoảng cách lưới) và các mức lưới chạy thử thêm để tìm mức hợp nhất cho từng sản phẩm */
 const isGrid=k=>!METHODS[k].lbl,STEPS=[0.5,1,1.5,2,3,5];
@@ -2543,7 +2546,7 @@ $('detG').onclick=e=>{const b=e.target.closest('button[data-g]'),r=R.find(x=>x.s
 $('bst').onchange=()=>{readF();detail()};
 $('notes').innerHTML=['Giá lấy từ Binance, chỉ đọc. Bản trong claude.ai không tải được giá, hãy mở bản trên GitHub Pages.',
  'Bấm lọc là chạy thử mọi phương pháp trên từng sản phẩm. Ô “Phương pháp” trong Bộ lọc chỉ đổi cách xếp hạng: “Tất cả” xếp theo phương pháp tốt nhất của từng sản phẩm (kèm thứ nhì); chọn một phương pháp thì xếp theo phương pháp đó.',
- 'Chạy thử = đúng phương pháp của Lab, thông số mặc định, lưới theo % giá mở đầu tiên. Chấm điểm: vốn có hạn, phí 0,1% mỗi lệnh (PP6, PP7: cộng thêm bước giá với mã có bước giá từ 0,1% giá), tài khoản về 0 là cháy (−100%); lưới tối đa 20 lệnh dùng hết vốn, hết tiền mặt thì dừng (“hết vốn”); PP6, PP7 rủi ro 2% mỗi lệnh. Số % tính trên vốn tài khoản. “Thử trong Lab” điền vốn 1.000 và số lượng mỗi lệnh; Lab không tính phí lưới nên nhỉnh hơn một chút.',
+ 'Chạy thử = đúng phương pháp của Lab, thông số mặc định, lưới theo % giá mở đầu tiên. Chấm điểm: vốn có hạn, phí 0,1% mỗi lệnh (PP6, PP7: cộng thêm bước giá với mã có bước giá từ 0,1% giá), tài khoản về 0 là cháy (−100%); lưới tối đa 20 lệnh dùng hết vốn; lưới spot (PP1, PP4) thiếu tiền mặt thì bỏ lệnh mua, vẫn giữ lệnh, lưới CFD (PP2, PP3) vượt vốn thì dừng (“hết vốn”); PP6, PP7 rủi ro 2% mỗi lệnh. Số % tính trên vốn tài khoản. “Thử trong Lab” điền vốn 1.000 và số lượng mỗi lệnh; Lab không tính phí lưới nên nhỉnh hơn một chút.',
  'PP2, PP3, PP6, PP7 có bán khống (CFD); còn lại là spot.',
  'Nửa đầu / nửa sau: chạy riêng từng nửa số nến. Lãi ở cả hai nửa thì kết quả ổn định hơn.',
  'Lưới tốt nhất: mức lưới (trong '+STEPS.map(v=>fmt(v,2)+'%').join(', ')+' và mức bạn nhập) cho kết quả cao nhất trên chính dữ liệu đã tải, nên thường đẹp hơn thực tế.',
@@ -2588,6 +2591,8 @@ let RES={};try{const v=JSON.parse(localStorage.getItem('tl_opt')||'{}');if(v&&ty
 for(const [q,r] of Object.entries(RES))if(r&&r.k=='crt'&&!(r.P||[]).some(p=>p&&'b2w' in p))delete RES[q];
 /* Lưới: kết quả tính trước bản sửa dừng khi hết vốn (v < 2) bị thổi phồng lãi, bỏ để tính lại */
 for(const [q,r] of Object.entries(RES))if(r&&METHODS[r.k]&&(METHODS[r.k].opt||{}).win&&!(r.v>=2))delete RES[q];
+/* Lưới spot (PP1, PP4): kết quả tính trước bản bỏ lệnh mua khi thiếu tiền mặt (v < 3) dừng chu kỳ khi lỗ thả nổi lớn, bỏ sót lỗ, bỏ để tính lại */
+for(const [q,r] of Object.entries(RES))if(r&&cashG(r.k)&&!(r.v>=3))delete RES[q];
 /* Lưu kết quả; quá MAXR kết quả hoặc đầy bộ nhớ thì bỏ kết quả cũ nhất */
 function keepR(){for(;;){const ks=Object.keys(RES);if(ks.length>MAXR){delete RES[ks.sort((a,b)=>RES[a].at-RES[b].at)[0]];continue}
   try{localStorage.setItem('tl_opt',JSON.stringify(RES));return}catch(e){if(ks.length<=1)return;delete RES[ks.sort((a,b)=>RES[a].at-RES[b].at)[0]]}}}
@@ -2635,23 +2640,32 @@ function sim(k,p,B,tS,pt,ex){const m=METHODS[k],q={};m.params.forEach(z=>{q[z.k]
    Mốc chu kỳ tính từ tS: chu kỳ bắt đầu từ tS trở đi là phần kiểm tra. Có chi phí opt.cost mỗi vòng (một nửa mỗi lần khớp).
    Một lần chạy cho mọi mức vốn fs: tài khoản (vốn chuẩn hóa = 1) = 1 + lãi/lỗ của lệnh trị giá 1 tiền mặt × f ÷ số lệnh tối đa.
    Tài khoản về 0 trong chu kỳ là cháy (chu kỳ đó mất hết vốn).
-   Kiểm tra tiền mặt: lưới mua số lượng cố định nên giá càng cao mỗi lệnh càng tốn tiền; tổng giá trị lệnh đang mở (giá vào) vượt
-   số vốn đang có (lưới CFD: vượt mức đòn bẩy đã chọn) là hết vốn → dừng chu kỳ ở mức hiện tại, chờ chu kỳ sau (thận trọng).
+   Lưới spot (PP1, PP4): vốn = số lệnh ÷ f (lệnh trị giá 1); make bỏ lệnh mua khi tiền mặt (vốn + lãi đã chốt − giá vào các lệnh đang mở)
+   không đủ, lệnh đang giữ vẫn giữ tới cuối chu kỳ (trước đây dừng chu kỳ khi vốn chiếm dụng vượt vốn + lãi/lỗ: thị trường giảm bỏ sót lỗ của
+   lệnh còn giữ, nến thật H4 90 ngày BTC −7% thay vì −25%). Kết quả không còn tỷ lệ với f khi có lệnh bị bỏ: chạy trước với f lớn nhất (ít
+   tiền mặt nhất), chu kỳ không bỏ lệnh nào thì mọi f dùng chung, có bỏ thì chạy lại cho từng f.
+   Lưới CFD: tổng giá trị lệnh đang mở vượt mức đòn bẩy đã chọn là hết vốn → dừng chu kỳ ở mức hiện tại, chờ chu kỳ sau.
    Mức hiện tại tính cả đoạn giá vừa đi làm hết vốn: từng giữ mức của điểm giá trước đó, bỏ qua cú giảm ấy và thổi phồng lãi (6 năm H4, 8 sản phẩm: bộ tốt nhất của PP2 Sell grid báo +21%/năm, đúng là −32%/năm). */
-function simW(k,p,B,tS,fs,pt){const m=METHODS[k],o=m.opt,W=o.win*DAY,q0={};m.params.forEach(z=>{q0[z.k]=z.v});Object.assign(q0,o.fix,p);
+function simW(k,p,B,tS,fs,pt){const m=METHODS[k],o=m.opt,W=o.win*DAY,q0={};m.params.forEach(z=>{q0[z.k]=z.v});Object.assign(q0,o.fix,p);const cg=o.scale&&cashG(k);
  const sl=o.scale?o.slots(p):0,cf=(o.cost||0)/200,nF=fs.length,ms=B.length>1?B[1].t-B[0].t:DAY,WS=fs.map(()=>[]);let i=0;
  while(i<B.length){const w=Math.floor((B[i].t-tS)/W),t0=B[i].t;let j=i;while(j<B.length&&Math.floor((B[j].t-tS)/W)===w)j++;
   const a=B[i].o,q={...q0};if(o.scale)q.qty=1/a;
-  const st=fs.map(()=>({pk:1,dd:0,dead:0,fz:0,e:1}));let n=0,mx=0,bad=false;
-  try{const s=m.make(q,a);let nl=0,fee=s.V?s.V*cf:0;const base=o.scale?1:(q.capital||10000);
+  const st=fs.map(()=>({pk:1,dd:0,dead:0,fz:0,e:1}));let bad=false;
+  /* Các mức f còn phải chạy: lưới spot theo thứ tự ít tiền mặt trước (f lớn) */
+  let rest=fs.map((f,z)=>z);if(cg)rest.sort((u,v)=>fs[v]-fs[u]);
+  try{while(rest.length){const zs=rest;if(cg)q.cap=sl/fs[zs[0]];
+   const s=m.make(q,a);let nl=0,fee=s.V?s.V*cf:0;const base=o.scale?1:(q.capital||10000);
    for(let t=i;t<j;t++){const b=B[t];s.cb=t-i+1;
     for(const v of (pt&&pt(b))||PTS(b)){if(Math.abs(v-s.x)>1e-12)s.feed(v);const L=s.log;if(L)for(;nl<L.length;nl++)fee+=(L[nl].q||0)*L[nl].x*cf;
      const u=s.real+s.fl-fee;
-     for(let z=0;z<nF;z++){const S=st[z];if(S.dead||S.fz)continue;const e=o.scale?1+u*fs[z]/sl:1+u/base;
+     for(const z of zs){const S=st[z];if(S.dead||S.fz)continue;const e=o.scale?1+u*fs[z]/sl:1+u/base;
       if(e<=0){S.dead=1;S.e=0;S.dd=1;continue}
-      S.e=e;if(e>S.pk)S.pk=e;else{const d=1-e/S.pk;if(d>S.dd)S.dd=d}if(o.scale&&(s.not||0)>Math.max(1,fs[z])*(sl/fs[z])*e)S.fz=1;}}}
-   n=s.cyc||0;mx=s.maxNot||0}catch(e){bad=true}
-  for(let z=0;z<nF;z++)WS[z].push({w,y:new Date(t0).getUTCFullYear(),d:(B[j-1].t+ms-t0)/YR,r:bad?-1:st[z].e-1,dd:bad?1:st[z].dd,b:bad?1:st[z].dead,v:bad?0:st[z].fz,n,m:mx});
+      S.e=e;if(e>S.pk)S.pk=e;else{const d=1-e/S.pk;if(d>S.dd)S.dd=d}if(o.scale&&!cg&&(s.not||0)>Math.max(1,fs[z])*(sl/fs[z])*e)S.fz=1;}}}
+   /* Số lệnh và vốn chiếm dụng lớn nhất của từng mức f (lưới spot có thể khác nhau khi có lệnh bị bỏ) */
+   for(const z of zs){st[z].n=s.cyc||0;st[z].m=s.maxNot||0}
+   /* Có lệnh mua bị bỏ vì thiếu tiền mặt: giữ kết quả mức f đầu (đếm là hết vốn), các mức còn lại chạy lại với vốn của chúng */
+   if(cg&&s.cs>0){st[zs[0]].fz=1;rest=rest.slice(1);for(const z of rest)st[z]={pk:1,dd:0,dead:0,fz:0,e:1}}else rest=[]}}catch(e){bad=true}
+  for(let z=0;z<nF;z++)WS[z].push({w,y:new Date(t0).getUTCFullYear(),d:(B[j-1].t+ms-t0)/YR,r:bad?-1:st[z].e-1,dd:bad?1:st[z].dd,b:bad?1:st[z].dead,v:bad?0:st[z].fz,n:st[z].n||0,m:st[z].m||0});
   i=j}
  return WS.map(L=>{const I=L.filter(x=>x.w<0),O=L.filter(x=>x.w>=0),pr=A=>A.reduce((a,x)=>a*(1+x.r),1),yI=I.reduce((a,x)=>a+x.d,0);
   const gI=pr(I),cI=yI>0&&gI>0?Math.pow(gI,1/yI)-1:-1,dI=Math.max(0,...I.map(x=>x.dd)),yr={};
@@ -2697,7 +2711,7 @@ async function run(){const k=U.m,m=METHODS[k];$('err').textContent='';
   /* 3) Tổng hợp: trung vị các ô; điểm = lãi/năm ÷ sụt giảm (trong mẫu), làm mượt với các bộ lân cận */
   const nb=neigh(k,ks,L),raw=X.map(r=>med(r.map(z=>z.sc))),sm=raw.map((v,i)=>{const n=nb[i];return(2*v+n.reduce((a,t)=>a+raw[t],0))/(2+n.length)});
   const years=[...new Set(X[0].flatMap(z=>Object.keys(z.yr)))].map(Number).sort((a,b)=>a-b);
-  const R={v:2,k,kind:one?'one':'all',sym:one?U.sym:null,tf:one?U.tf:null,tfs,syms:C.length?[...new Set(C.map(c=>c.sym))]:[],at:Date.now(),tS,
+  const R={v:3,k,kind:one?'one':'all',sym:one?U.sym:null,tf:one?U.tf:null,tfs,syms:C.length?[...new Set(C.map(c=>c.sym))]:[],at:Date.now(),tS,
    from:Math.min(...C.map(c=>c.B[0].t)),to:Math.max(...C.map(c=>c.B[c.B.length-1].t)),cells:C.map(c=>c.sym+' '+TFN[c.tf]),skip,tk:Object.entries(TK),cx:CX,ks,P:L,
    raw:raw.map(r3),sm:sm.map(r3),cI:X.map(r=>r3(med(r.map(z=>z.cI)))),dI:X.map(r=>r3(med(r.map(z=>z.dI)))),rO:X.map(r=>r3(med(r.map(z=>z.rO)))),dO:X.map(r=>r3(med(r.map(z=>z.dO)))),
    nI:X.map(r=>r.reduce((a,z)=>a+z.nI,0)),bI:X.map(r=>r.reduce((a,z)=>a+(z.bI||0),0)),bO:X.map(r=>r.reduce((a,z)=>a+(z.bO||0),0)),vI:X.map(r=>r.reduce((a,z)=>a+(z.vI||0),0)),vO:X.map(r=>r.reduce((a,z)=>a+(z.vO||0),0)),win:o.win||0,last:C[0].B[C[0].B.length-1].c,cO:X.map(r=>r.map(z=>r3(z.rO))),years,yr:X.map(r=>years.map(y=>r3(med(r.map(z=>z.yr[y]))))),sec:Math.round((Date.now()-t0)/1000)};
@@ -2892,7 +2906,7 @@ $('notes').innerHTML=['Dữ liệu: khoảng 6 năm nến đã đóng từ Binan
  'Riêng: 1 sản phẩm · 1 khung. Dễ khớp quá mức, nên nếu đã có kết quả Chung thì chỉ chọn trong 25% bộ tốt nhất của Chung, luôn so với bộ chung và khuyên dùng bộ chung nếu bộ riêng không hơn.',
  'Điểm = lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%), lấy trung bình với các bộ lân cận để ưu tiên vùng ổn định.',
  'Giả định: phí 0,1% mỗi lệnh (sản phẩm có bước giá từ 0,1% giá: cộng thêm một bước giá); PP6 chỉ mua, PP7 mua và bán (dùng chính nến dữ liệu), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.',
- 'Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: tổng giá vào các lệnh đang mở vượt vốn đang có là hết vốn, dừng chu kỳ đó (thận trọng). “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.',
+ 'Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: lưới spot (PP1, PP4) thiếu tiền mặt thì bỏ lệnh mua, vẫn giữ lệnh tới cuối chu kỳ; lưới CFD (PP2, PP3) vượt mức đòn bẩy thì hết vốn, dừng chu kỳ đó. “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.',
  'Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy, Rất nhạy, hoặc (cách Riêng) giá nhảy từng nấc lớn: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.',
  'Độ nhạy: chạy lại bộ đề xuất trên 6 tháng gần nhất với đường đi trong nến lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch nhiều là kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy”.',
  'Kết quả lưu trên máy (tối đa '+MAXR+'), quá 7 ngày nhắc tính lại; bộ đã tối ưu có ở ô “Bộ thông số” của Lab. Tối ưu luôn làm quá khứ đẹp hơn tương lai; hãy xem phần kiểm tra và độ tin cậy.'].map(t=>'<li>'+t+'</li>').join('');
@@ -2970,18 +2984,17 @@ function pp6Cash(D,B,T,p,risk,gAt,wG=0,cx={}){const m=METHODS.donch,S={},P={},ix
      if(nq<q1*0.01)no();else{size(st,o,nq);cut++}}}
    let x=0,u=st.real;for(const o of st.open.values()){x+=o.q*b.c;u+=fl(st,o,CF[s])}P[s].set(t,[u,x])}}
  return{P,cut,drop}}
-/* Lưới trên một sản phẩm: chu kỳ 90 ngày, đủ lệnh = 100% phần vốn; lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau */
+/* Lưới trên một sản phẩm: chu kỳ 90 ngày, đủ lệnh = 100% phần vốn; lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau.
+   Lưới spot: tiền mặt không đủ thì make bỏ lệnh mua, lệnh đang giữ vẫn giữ (ov đếm số chu kỳ có lệnh bị bỏ) */
 function grid(B,k,step,max,stop){const m=METHODS[k],o=m.opt,P=new Map();let cap=1,i=0,stops=0,burns=0,ov=0;
  while(i<B.length){const t0=B[i].t;let j=i;while(j<B.length&&B[j].t<t0+W)j++;
-  const a=B[i].o,q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,{mode:'pct',step,qty:1/a,max,cap:0});const sl=o.slots(q);
+  const a=B[i].o,q={};m.params.forEach(z=>{q[z.k]=z.v});Object.assign(q,{mode:'pct',step,qty:1/a,max,cap:0});const sl=o.slots(q);if(cashG(k))q.cap=sl;
   const s=m.make(q,a);let nl=0,fee=0,e=1,off=false;
   for(let t=i;t<j;t++){const b=B[t];
    if(!off){for(const v of PTS(b)){if(Math.abs(v-s.x)>1e-12)s.feed(v);const L=s.log||[];for(;nl<L.length;nl++)fee+=(L[nl].q||0)*L[nl].x*FEE;
-     e=1+(s.real+s.fl-fee)/sl;if(e<=0){e=0;off=true;burns++;break}if(stop>0&&e<=1-stop){off=true;stops++;break}
-     /* Hết tiền mặt: tổng giá vào các lệnh đang mở vượt phần vốn hiện có → dừng chu kỳ */
-     if((s.not||0)>sl*e){off=true;ov++;break}}}
+     e=1+(s.real+s.fl-fee)/sl;if(e<=0){e=0;off=true;burns++;break}if(stop>0&&e<=1-stop){off=true;stops++;break}}}
    P.set(b.t,[cap*e-1,off?0:cap*s.open.size*b.c/a/sl])}
-  cap*=e;i=j}
+  if(s.cs>0)ov++;cap*=e;i=j}
  return{P,stops,burns,ov}}
 /* Chỉ số của một đường vốn */
 /* Tài khoản gộp về 0 là cháy: từ mốc đó tài khoản = 0 (sửa tại chỗ, trả thời điểm cháy hoặc null) */
@@ -3067,7 +3080,7 @@ ${rdH(R)}
 <div class="sc" style="margin-top:10px"><table style="font-size:12px"><tr><th></th><th>Lãi/năm</th><th>Sụt giảm</th><th>Năm tệ</th></tr>${row('Danh mục',p)}${row('Spot',R.sp)}${row('Chỉ PP6',d)}${g?row('Chỉ lưới',g):''}</table></div>
 <p class="cap" style="margin-top:8px">PP6: ${esc(R.set)} · rủi ro ${fmt(R.risk,2)}%/lệnh${R.G.length?` · lưới ${NM(R.gm)} ${fmt(R.gst,2)}% · tối đa ${R.gmx} lệnh · dừng khi lỗ ${R.gstop>0?fmt(R.gstop,0)+'%':'không'}${stops?' · đã dừng '+stops+' chu kỳ':''}`:''} · phí 0,1%</p>
 <details class="more"><summary>Từng năm</summary><div class="sc" style="margin-top:8px"><table><tr><th>Năm</th><th>Danh mục</th><th>PP6</th>${g?'<th>Lưới</th>':''}</tr>${yrs.map((y,i)=>`<tr><td>${y}${i==yrs.length-1?' (đến nay)':''}</td><td class="${cls(p.yr[y])}">${pc(p.yr[y])}</td><td class="${cls(d.yr[y])}">${pc(d.yr[y])}</td>${g?`<td class="${cls(g.yr[y])}">${pc(g.yr[y])}</td>`:''}</tr>`).join('')}</table></div></details>
-<details class="more"><summary>Từng sản phẩm</summary><div class="sc" style="margin-top:8px"><table><tr><th>Sản phẩm</th><th>Phần</th><th>Lãi/lỗ</th><th>Ghi chú</th></tr>${R.per.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.k}</td><td class="${cls(x.v)}">${pc(x.v)}</td><td>${x.k=='PP6'?x.n+' lệnh':[x.st?x.st+' lần dừng':'',x.ov?x.ov+' lần hết vốn':'',x.bu?x.bu+' lần cháy':''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>
+<details class="more"><summary>Từng sản phẩm</summary><div class="sc" style="margin-top:8px"><table><tr><th>Sản phẩm</th><th>Phần</th><th>Lãi/lỗ</th><th>Ghi chú</th></tr>${R.per.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.k}</td><td class="${cls(x.v)}">${pc(x.v)}</td><td>${x.k=='PP6'?x.n+' lệnh':[x.st?x.st+' lần dừng':'',x.ov?x.ov+' chu kỳ thiếu tiền mặt':'',x.bu?x.bu+' lần cháy':''].filter(Boolean).join(' · ')}</td></tr>`).join('')}</table></div>
 <p class="cap" style="margin-top:6px">PP6: lãi/lỗ cả giai đoạn tính theo % tổng vốn. Lưới: tính theo % phần vốn của sản phẩm đó.</p></details>`}
 /* ----- Sự kiện ----- */
 /* Chạy xong thì thu gọn thiết lập (như Tìm kiếm); nút “Sửa thiết lập” chỉ hiện từ lần chạy đầu */
@@ -4027,7 +4040,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-04.8';
+const APP_VER='2026-12-04.9';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -4297,7 +4310,7 @@ const TR=[
 ["Tải nến lịch sử của nhiều sản phẩm từ Binance, chạy thử các phương pháp trên đó và xếp hạng sản phẩm hợp với phương pháp bạn chọn. Chỉ đọc giá, không giao dịch.","Loads historical candles for many assets from Binance, backtests the methods on them and ranks the assets that suit the method you choose. Reads prices only, no trading.","从 Binance 加载多个品种的历史 K 线，在其上回测各方法，并对适合你所选方法的品种排名。只读取价格，不交易。"],
 ["Giá lấy từ Binance, chỉ đọc. Bản trong claude.ai không tải được giá, hãy mở bản trên GitHub Pages.","Prices from Binance, read-only. The claude.ai copy can't load prices; open the GitHub Pages version.","价格来自 Binance，只读。claude.ai 中的版本无法加载价格，请打开 GitHub Pages 上的版本。"],
 ["Bấm lọc là chạy thử mọi phương pháp trên từng sản phẩm. Ô “Phương pháp” trong Bộ lọc chỉ đổi cách xếp hạng: “Tất cả” xếp theo phương pháp tốt nhất của từng sản phẩm (kèm thứ nhì); chọn một phương pháp thì xếp theo phương pháp đó.","Scanning backtests every method on each asset. The “Method” box in Filters only changes the ranking: “All” ranks by each asset's best method (with the runner-up); pick a method to rank by that method.","筛选会在每个品种上回测所有方法。筛选条件中的“方法”只改变排名方式：“全部”按每个品种的最佳方法排名（附第二名）；选一种方法则按该方法排名。"],
-["Chạy thử = đúng phương pháp của Lab, thông số mặc định, lưới theo % giá mở đầu tiên. Chấm điểm: vốn có hạn, phí 0,1% mỗi lệnh (PP6, PP7: cộng thêm bước giá với mã có bước giá từ 0,1% giá), tài khoản về 0 là cháy (−100%); lưới tối đa 20 lệnh dùng hết vốn, hết tiền mặt thì dừng (“hết vốn”); PP6, PP7 rủi ro 2% mỗi lệnh. Số % tính trên vốn tài khoản. “Thử trong Lab” điền vốn 1.000 và số lượng mỗi lệnh; Lab không tính phí lưới nên nhỉnh hơn một chút.","Backtest = exactly the Lab's method, default parameters, grid as % of the first open price. Scoring: limited capital, 0.1% fee per trade (PP6, PP7: plus the price tick for symbols whose tick is at least 0.1% of price), account at 0 is a blow-up (−100%); grids up to 20 orders use all capital, stop when cash runs out (“out of capital”); PP6, PP7 risk 2% per trade. % is of account capital. “Try in Lab” fills capital 1,000 and quantity per order; Lab doesn't charge grid fees so it is slightly higher.","回测 = 与 Lab 完全相同的方法、默认参数、网格按首个开盘价的 %。评分：资金有限、每笔手续费 0.1%（PP6、PP7：最小价格变动达到价格 0.1% 及以上的代码再加一个最小变动）、账户归零即爆仓（−100%）；网格最多 20 单用满资金，现金用完即停止（“资金耗尽”）；PP6、PP7 每笔风险 2%。% 按账户资金计。“在 Lab 试用”会填入资金 1,000 和每单数量；Lab 不计网格手续费，所以略高一些。"],
+["Chạy thử = đúng phương pháp của Lab, thông số mặc định, lưới theo % giá mở đầu tiên. Chấm điểm: vốn có hạn, phí 0,1% mỗi lệnh (PP6, PP7: cộng thêm bước giá với mã có bước giá từ 0,1% giá), tài khoản về 0 là cháy (−100%); lưới tối đa 20 lệnh dùng hết vốn; lưới spot (PP1, PP4) thiếu tiền mặt thì bỏ lệnh mua, vẫn giữ lệnh, lưới CFD (PP2, PP3) vượt vốn thì dừng (“hết vốn”); PP6, PP7 rủi ro 2% mỗi lệnh. Số % tính trên vốn tài khoản. “Thử trong Lab” điền vốn 1.000 và số lượng mỗi lệnh; Lab không tính phí lưới nên nhỉnh hơn một chút.","Backtest = exactly the Lab's method, default parameters, grid as % of the first open price. Scoring: limited capital, 0.1% fee per trade (PP6, PP7: plus the price tick for symbols whose tick is at least 0.1% of price), account at 0 is a blow-up (−100%); grids up to 20 orders use all capital; spot grids (PP1, PP4) skip buys when cash is short and keep their orders, CFD grids (PP2, PP3) stop when they exceed capital (“out of capital”); PP6, PP7 risk 2% per trade. % is of account capital. “Try in Lab” fills capital 1,000 and quantity per order; Lab doesn't charge grid fees so it is slightly higher.","回测 = 与 Lab 完全相同的方法、默认参数、网格按首个开盘价的 %。评分：资金有限、每笔手续费 0.1%（PP6、PP7：最小价格变动达到价格 0.1% 及以上的代码再加一个最小变动）、账户归零即爆仓（−100%）；网格最多 20 单用满资金；spot 网格（PP1、PP4）现金不足时跳过买单、保留持仓，CFD 网格（PP2、PP3）超过资金即停止（“资金耗尽”）；PP6、PP7 每笔风险 2%。% 按账户资金计。“在 Lab 试用”会填入资金 1,000 和每单数量；Lab 不计网格手续费，所以略高一些。"],
 ["PP2, PP3, PP6, PP7 có bán khống (CFD); còn lại là spot.","PP2, PP3, PP6, PP7 can short (CFD); the rest are spot.","PP2、PP3、PP6、PP7 可做空（CFD）；其余为 spot。"],
 ["Nửa đầu / nửa sau: chạy riêng từng nửa số nến. Lãi ở cả hai nửa thì kết quả ổn định hơn.","First half / second half: each half of the candles run separately. Profit in both halves means a more stable result.","前半段 / 后半段：分别对一半 K 线单独运行。两半都盈利说明结果更稳定。"],
 ["Lưới tốt nhất: mức lưới (trong 0.5%, 1%, 1.5%, 2%, 3%, 5% và mức bạn nhập) cho kết quả cao nhất trên chính dữ liệu đã tải, nên thường đẹp hơn thực tế.","Best grid: the grid size (among 0.5%, 1%, 1.5%, 2%, 3%, 5% and your own) with the highest result on the loaded data itself, so it usually looks better than reality.","最佳网格：在已加载数据上结果最高的网格间距（0.5%、1%、1.5%、2%、3%、5% 及你输入的值），因此通常比实际好看。"],
@@ -4324,7 +4337,7 @@ const TR=[
 ["Riêng: 1 sản phẩm · 1 khung. Dễ khớp quá mức, nên nếu đã có kết quả Chung thì chỉ chọn trong 25% bộ tốt nhất của Chung, luôn so với bộ chung và khuyên dùng bộ chung nếu bộ riêng không hơn.","Specific: 1 asset · 1 timeframe. Easy to overfit, so if a General result exists it only picks within the top 25% of General sets, always compares with the general set and recommends the general set if the specific one isn't better.","单独：1 个品种 · 1 个周期。容易过拟合，所以如果已有通用结果，只在通用结果最好的 25% 参数组中挑选，始终与通用参数组比较，若单独参数组不更好则建议使用通用参数组。"],
 ["Điểm = lãi mỗi năm ÷ sụt giảm lớn nhất (tối thiểu 5%), lấy trung bình với các bộ lân cận để ưu tiên vùng ổn định.","Score = yearly profit ÷ max drawdown (at least 5%), averaged with neighbouring sets to favour a stable region.","得分 = 年化收益 ÷ 最大回撤（至少 5%），并与相邻参数组取平均，以优先稳定区域。"],
 ["Giả định: phí 0,1% mỗi lệnh (sản phẩm có bước giá từ 0,1% giá: cộng thêm một bước giá); PP6 chỉ mua, PP7 mua và bán (dùng chính nến dữ liệu), rủi ro 2%. “Áp vào Lab” điền đúng các giả định này.","Assumptions: 0.1% fee per trade (products whose price tick is at least 0.1% of price: plus one tick); PP6 buy only, PP7 buy and sell (using the data candles themselves), risk 2%. “Apply to Lab” fills in exactly these assumptions.","假设：每笔手续费 0.1%（最小价格变动达到价格 0.1% 及以上的产品：再加一个最小变动）；PP6 仅买入，PP7 买入和卖出（直接使用数据 K 线），风险 2%。“应用到 Lab”会准确填入这些假设。"],
-["Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: tổng giá vào các lệnh đang mở vượt vốn đang có là hết vốn, dừng chu kỳ đó (thận trọng). “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.","Grids: run in 90-day cycles (a new grid each cycle) on H4 candles (grid results barely change vs H1, M15), limited capital, account at 0 is a blow-up; spot grids never exceed 100% of capital. Grids buy a fixed quantity, so the higher the price the more each order costs: when the total entry value of open orders exceeds the capital available it is out of capital and that cycle stops (conservative). “Capital used when fully loaded” = max orders × value per order ÷ capital. Lock “Accepted drawdown” to see only sets that don't blow up.","网格：在 H4 K 线上按 90 天周期运行（每个周期新建网格；网格结果与 H1、M15 几乎相同），资金有限，账户归零即爆仓；spot 网格不超过 100% 资金。网格买入固定数量，价格越高每单越贵：持仓单入场总值超过现有资金即资金耗尽，该周期停止（保守）。“满单时占用资金” = 最多单数 × 每单金额 ÷ 资金。锁定“可接受回撤”以只看不爆仓的参数组。"],
+["Lưới: chạy theo chu kỳ 90 ngày (mỗi chu kỳ dựng lưới mới) trên nến H4 (kết quả lưới gần như không đổi so với H1, M15), vốn có hạn, tài khoản về 0 là cháy; lưới spot không quá 100% vốn. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: lưới spot (PP1, PP4) thiếu tiền mặt thì bỏ lệnh mua, vẫn giữ lệnh tới cuối chu kỳ; lưới CFD (PP2, PP3) vượt mức đòn bẩy thì hết vốn, dừng chu kỳ đó. “Vốn dùng khi đủ lệnh” = số lệnh tối đa × giá trị mỗi lệnh ÷ vốn. Khóa “Sụt giảm chấp nhận” để chỉ xem bộ không cháy.","Grids: run in 90-day cycles (a new grid each cycle) on H4 candles (grid results barely change vs H1, M15), limited capital, account at 0 is a blow-up; spot grids never exceed 100% of capital. Grids buy a fixed quantity, so the higher the price the more each order costs: spot grids (PP1, PP4) skip buys when cash is short and keep their orders until the cycle ends; CFD grids (PP2, PP3) that exceed the leverage are out of capital and that cycle stops. “Capital used when fully loaded” = max orders × value per order ÷ capital. Lock “Accepted drawdown” to see only sets that don't blow up.","网格：在 H4 K 线上按 90 天周期运行（每个周期新建网格；网格结果与 H1、M15 几乎相同），资金有限，账户归零即爆仓；spot 网格不超过 100% 资金。网格买入固定数量，价格越高每单越贵：spot 网格（PP1、PP4）现金不足时跳过买单，持仓保留到周期结束；CFD 网格（PP2、PP3）超过杠杆即资金耗尽，该周期停止。“满单时占用资金” = 最多单数 × 每单金额 ÷ 资金。锁定“可接受回撤”以只看不爆仓的参数组。"],
 ["Độ tin cậy (4 chấm): đủ lệnh, có lãi ở phần kiểm tra, không thua bộ mặc định, nằm trong vùng ổn định. Cháy, Rất nhạy, hoặc (cách Riêng) giá nhảy từng nấc lớn: tối đa 1 chấm; Hơi nhạy: trừ 1 chấm. Thấp hoặc Trung bình thì chỉ để tham khảo.","Confidence (4 dots): enough trades, profitable in the test part, not worse than the default set, inside a stable region. Blow-up, Very sensitive, or (Specific mode) price moving in large steps: at most 1 dot; Slightly sensitive: minus 1 dot. Low or Medium is for reference only.","可信度（4 个点）：交易足够、检验部分盈利、不差于默认参数组、处于稳定区域。爆仓、非常敏感，或（单独方式）价格按大档位跳动：最多 1 个点；略敏感：减 1 个点。低或中等仅供参考。"],
 ["Độ nhạy: chạy lại bộ đề xuất trên 6 tháng gần nhất với đường đi trong nến lấy từ nến nhỏ hơn (D1 → H4, H4 → H1, H1 → M15). Lệch nhiều là kết quả kém tin cậy. Khóa sang bộ khác thì bấm “Kiểm tra độ nhạy”.","Sensitivity: reruns the suggested set on the last 6 months with the intra-candle path taken from smaller candles (D1 → H4, H4 → H1, H1 → M15). A big gap means a less reliable result. If you lock another set, tap “Check sensitivity”.","敏感度：用更小周期 K 线的 K 线内路径（D1 → H4、H4 → H1、H1 → M15）在最近 6 个月重新运行建议参数组。差异大说明结果不太可靠。锁定其他参数组时，点击“检查敏感度”。"],
 ["Kết quả lưu trên máy (tối đa 12), quá 7 ngày nhắc tính lại; bộ đã tối ưu có ở ô “Bộ thông số” của Lab. Tối ưu luôn làm quá khứ đẹp hơn tương lai; hãy xem phần kiểm tra và độ tin cậy.","Results are stored on the device (up to 12); after 7 days you're reminded to recompute; optimized sets appear in the Lab's “Parameter set” box. Optimizing always makes the past look better than the future; check the test part and confidence.","结果保存在设备上（最多 12 个），超过 7 天会提醒重新计算；已优化的参数组会出现在 Lab 的“参数组”框中。优化总会让过去比未来好看；请查看检验部分和可信度。"],
@@ -4409,7 +4422,7 @@ const TR=[
 ["Spot: không đòn bẩy, không bán khống.","Spot: no leverage, no short selling.","Spot：无杠杆，不做空。"],
 ["Trong một nến, giá giả định đi Mở → Thấp → Cao → Đóng (nến tăng) hoặc Mở → Cao → Thấp → Đóng (nến giảm). Giá nhảy qua nhiều mắc thì xử lý lần lượt từng mắc; giá nằm giữa hai mắc thì chỉ cập nhật thả nổi.","Within a candle, price is assumed to go Open → Low → High → Close (up candle) or Open → High → Low → Close (down candle). If price jumps across several levels, each level is handled in turn; between two levels only the floating P&L updates.","在一根 K 线内，假定价格走势为 开 → 低 → 高 → 收（阳线）或 开 → 高 → 低 → 收（阴线）。价格跳过多个档位时逐档处理；价格位于两档之间时只更新浮动盈亏。"],
 ["Phương pháp có cắt lỗ: khối lượng = số dư × % rủi ro ÷ khoảng cắt lỗ; lệnh khớp đúng mức cắt lỗ, chốt lời (giá mở nhảy qua thì khớp ở giá mở).","Methods with a stop loss: size = balance × % risk ÷ stop distance; orders fill exactly at the stop loss or take profit (if the open gaps past it, fill at the open).","有止损的方法：数量 = 余额 × 风险 % ÷ 止损距离；订单正好在止损、止盈价成交（开盘价跳空越过则按开盘价成交）。"],
-["Lab không tính phí, trượt giá (trừ ô “Chi phí” của PP6, PP7, trừ một lần khi đóng lệnh); lưới có thêm dòng “Phí ước tính”. Vốn chiếm dụng = giá vào × số lượng các lệnh đang mở. “Vốn tài khoản”: tài khoản về 0 thì báo cháy và dừng; lưới spot (PP1, PP4): vốn chiếm dụng vượt vốn đang có (vốn + lãi/lỗ) thì báo hết vốn và dừng.","The Lab ignores fees and slippage (except the “Cost” box of PP6, PP7, charged once on close); grids get an extra “Estimated fee” row. Capital used = entry price × quantity of open orders. “Account capital”: if the account hits 0 it reports a blow-up and stops; spot grids (PP1, PP4): if capital used exceeds available capital (capital + P/L) it reports out of capital and stops.","Lab 不计手续费和滑点（PP6、PP7 的“成本”框除外，在平仓时扣一次）；网格额外显示“预估手续费”行。占用资金 = 持仓单的入场价 × 数量。“账户资金”：账户归零时报告爆仓并停止；spot 网格（PP1、PP4）：占用资金超过可用资金（资金 + 盈亏）时报告资金耗尽并停止。"],
+["Lab không tính phí, trượt giá (trừ ô “Chi phí” của PP6, PP7, trừ một lần khi đóng lệnh); lưới có thêm dòng “Phí ước tính”. Vốn chiếm dụng = giá vào × số lượng các lệnh đang mở. “Vốn tài khoản”: tài khoản về 0 thì báo cháy và dừng; lưới spot (PP1, PP4): tiền mặt (vốn + lãi đã chốt − vốn chiếm dụng) không đủ thì bỏ lệnh mua, vẫn giữ lệnh đang mở.","The Lab ignores fees and slippage (except the “Cost” box of PP6, PP7, charged once on close); grids get an extra “Estimated fee” row. Capital used = entry price × quantity of open orders. “Account capital”: if the account hits 0 it reports a blow-up and stops; spot grids (PP1, PP4): if cash (capital + realized P/L − capital used) is short it skips the buy and keeps open orders.","Lab 不计手续费和滑点（PP6、PP7 的“成本”框除外，在平仓时扣一次）；网格额外显示“预估手续费”行。占用资金 = 持仓单的入场价 × 数量。“账户资金”：账户归零时报告爆仓并停止；spot 网格（PP1、PP4）：现金（资金 + 已实现盈亏 − 占用资金）不足时跳过买单，保留持仓。"],
 ["Bấm tay: mỗi lần bấm giá đi đúng một mắc lưới; hoàn tác lùi một bước. Tải giá Binance chỉ chạy ở bản trên GitHub Pages.","Manual: each tap moves price exactly one grid level; undo steps back once. Loading Binance prices only works in the GitHub Pages version.","手动：每点一次价格正好移动一个网格档位；撤销后退一步。加载 Binance 价格只在 GitHub Pages 版本中可用。"],
 ["Kết quả quá khứ không bảo đảm tương lai. Không phải lời khuyên tài chính.","Past results don't guarantee the future. Not financial advice.","过去的结果不代表未来。不构成投资建议。"],
 ["Lệnh mua và lệnh cắt khớp đúng giá mắc. Lúc bắt đầu chưa mua.","Buy and close orders fill exactly at the level price. Nothing is bought at the start.","买单和平仓单正好按档位价成交。开始时不买入。"],
@@ -5113,9 +5126,8 @@ const TR=[
 ["Chỉ giữ sản phẩm (mua ở giá đầu, giữ đến cuối)","Hold only (buy at the first price, hold to the end)","仅持有（首价买入，持有到最后）"],
 ["Tổng {}","Total {}","合计 {}"],
 ["TÀI KHOẢN CHÁY","ACCOUNT BLOWN","账户爆仓"],
-["HẾT VỐN","OUT OF CAPITAL","资金耗尽"],
-["Hết vốn: vốn chiếm dụng {} vượt vốn đang có {} (Vốn tài khoản {} + lãi/lỗ) ở nến {} (giá {}). Mô phỏng dừng tại đây như Tối ưu, Tìm kiếm. Hãy giảm số lượng mỗi lệnh (“Chia đều vốn”), giới hạn số lệnh mở hoặc tăng vốn.","Out of capital: capital used {} exceeds available capital {} (Account capital {} + P/L) at candle {} (price {}). The simulation stops here, as in Optimize and Scan. Reduce quantity per order (“Split capital evenly”), limit open orders or add capital.","资金耗尽：占用资金 {} 超过可用资金 {}（账户资金 {} + 盈亏），在第 {} 根 K 线（价格 {}）。模拟到此停止，与优化、扫描一致。请减少每单数量（“平分资金”）、限制持仓单数或增加资金。"],
-["Hết vốn: vốn chiếm dụng {} vượt vốn đang có {} (Vốn tài khoản {} + lãi/lỗ) (giá {}). Mô phỏng dừng tại đây như Tối ưu, Tìm kiếm. Hãy giảm số lượng mỗi lệnh (“Chia đều vốn”), giới hạn số lệnh mở hoặc tăng vốn.","Out of capital: capital used {} exceeds available capital {} (Account capital {} + P/L) (price {}). The simulation stops here, as in Optimize and Scan. Reduce quantity per order (“Split capital evenly”), limit open orders or add capital.","资金耗尽：占用资金 {} 超过可用资金 {}（账户资金 {} + 盈亏）（价格 {}）。模拟到此停止，与优化、扫描一致。请减少每单数量（“平分资金”）、限制持仓单数或增加资金。"],
+["Tiền mặt hiện có","Cash available","可用现金"],
+["Lệnh mua bỏ vì thiếu tiền mặt","Buys skipped for lack of cash","因现金不足跳过的买单"],
 ["giá đầu {}","first price {}","首价 {}"],
 ["khởi tạo {}","initial {}","初始 {}"],
 ["Phương pháp này không tách từng lô. Xem số lượng đang giữ, giá vốn bình quân và tiền mặt ở phần số liệu phía trên.","This method doesn't track separate lots. See holdings, average cost and cash in the figures above.","此方法不区分单个批次。请查看上方数据中的持仓数量、平均成本和现金。"],
@@ -5411,6 +5423,7 @@ const TR=[
 ["{} (đến nay)","{} (to date)","{}（至今）"],
 ["{#} lần dừng","{} stops","{} 次停止"],
 ["{#} lần hết vốn","{} times out of capital","{} 次资金耗尽"],
+["{#} chu kỳ thiếu tiền mặt","{} cycles short of cash","{} 个周期现金不足"],
 ["{#} lần cháy","{} blowups","{} 次爆仓"],
 ["cao {}","high {}","高 {}"],
 ["thấp {}","low {}","低 {}"],
@@ -5861,7 +5874,6 @@ const TR=[
 ["Giá tăng rồi giảm", "Price rises, then falls", "价格上涨后回落"],
 ["Đủ 5 lệnh mở", "5 open orders reached", "已达 5 笔持仓"],
 ["Tài khoản về 0 (cháy)", "Account hits 0 (blown)", "账户归零（爆仓）"],
-["Hết vốn", "Out of capital", "资金耗尽"],
 ["Hết tiền mặt", "Out of cash", "现金用完"],
 ["cháy", "blown", "爆仓"],
 ["Giá chạm mắc {#} → {}.", "Price touches level {} → {}.", "价格触及档位 {} → {}。"],
@@ -5891,9 +5903,9 @@ const TR=[
 ["Tối đa 12 lệnh mở: cần giá đi hơn 13 mắc một chiều mới thấy, video không dựng đoạn dài như vậy.", "Max 12 open orders: price must move over 13 levels one way to show it; the video does not build such a long segment.", "最多 12 笔持仓：价格需单向走过 13 个以上档位才能看到，视频不制作这么长的走势。"],
 ["Tiền mặt đủ mua hơn 14 lô: giá phải giảm hơn 14 mắc mới hết tiền mặt, video không dựng đoạn dài như vậy.", "Cash covers more than 14 lots: price must fall over 14 levels to run out of cash; the video does not build such a long segment.", "现金足够买入超过 14 批：价格需下跌超过 14 个档位才会用完现金，视频不制作这么长的走势。"],
 ["Vốn tài khoản 30: trong 14 mắc giá đi ngược, lỗ chưa tới mức này nên video không có đoạn cháy.", "Account capital 30: within 14 adverse levels the loss does not reach this, so the video has no blow-up segment.", "账户资金 30：价格逆向 14 个档位内亏损未达此数，因此视频没有爆仓段。"],
-["Vốn tài khoản nhỏ so với lệnh: có đoạn cháy hoặc hết vốn trước khi tới phần cần minh hoạ.", "Account capital is small relative to the orders: some segments blow up or run out of capital before reaching the part being shown.", "账户资金相对订单较小：部分走势在演示到关键部分前就已爆仓或资金耗尽。"],
-["Vốn tài khoản 30: trong 14 mắc giá đi ngược, vốn chiếm dụng chưa vượt vốn đang có nên video không có đoạn hết vốn.", "Account capital 30: within 14 adverse levels capital used does not exceed available capital, so the video has no out-of-capital segment.", "账户资金 30：价格逆向 14 个档位内占用资金未超过可用资金，因此视频没有资金耗尽段。"],
-["Vốn chiếm dụng 1 vượt vốn đang có 1 (Vốn tài khoản + lãi/lỗ) → hết vốn, dừng.", "Capital used 1 exceeds available capital 1 (Account capital + P/L) → out of capital, stopped.", "占用资金 1 超过可用资金 1（账户资金 + 盈亏）→ 资金耗尽，停止。"],
+["Vốn tài khoản nhỏ so với lệnh: có đoạn cháy trước khi tới phần cần minh hoạ.", "Account capital is small relative to the orders: some segments blow up before reaching the part being shown.", "账户资金相对订单较小：部分走势在演示到关键部分前就已爆仓。"],
+["Vốn tài khoản nhỏ so với lệnh: có đoạn hết tiền mặt trước khi tới phần cần minh hoạ.", "Account capital is small relative to the orders: some segments run out of cash before reaching the part being shown.", "账户资金相对订单较小：部分走势在演示到关键部分前就已现金不足。"],
+["Vốn tài khoản 30: trong 14 mắc, tiền mặt vẫn đủ cho mọi lệnh mua nên video không có đoạn hết tiền mặt.", "Account capital 30: within 14 levels cash covers every buy, so the video has no out-of-cash segment.", "账户资金 30：14 个档位内现金足够每笔买单，因此视频没有现金不足段。"],
 ["Ví dụ dùng", "Example uses", "示例使用"],
 ["khoảng cách lưới 1% giá khởi tạo 100", "grid spacing 1%, initial price 100", "网格间距 1%，初始价格 100"],
 ["khoảng cách lưới 1% giá khởi tạo (video lấy giá khởi tạo 100)", "grid spacing 1% of the initial price (the video uses initial price 100)", "网格间距为初始价格的 1%（视频取初始价格 100）"],

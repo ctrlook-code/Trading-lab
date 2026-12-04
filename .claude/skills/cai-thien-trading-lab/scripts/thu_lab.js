@@ -2,7 +2,8 @@
 // Không cần mạng: dữ liệu Tự nhập (CSV giả lập) và nến Binance giả lập.
 //   1. Cả 7 phương pháp chạy hết dữ liệu (tốc độ Tức thì): “Tất cả số liệu”, ô tổng, % vốn, dòng Giá · Tổng, số nến, nhật ký,
 //      phí ước tính của lưới (0,05% mỗi lần khớp), số dư/lệnh đã đóng của PP6, PP7; nến app đọc từ CSV đúng như đã ghi.
-//   2. Tài khoản cháy (lưới bán): dừng đúng điểm giá làm tài khoản về 0; hết vốn (lưới mua spot: vốn chiếm dụng vượt vốn + lãi/lỗ): dừng như Tìm kiếm, Tối ưu; báo đúng nến, số không chạy tiếp.
+//   2. Tài khoản cháy (lưới bán): dừng đúng điểm giá làm tài khoản về 0, báo đúng nến, số không chạy tiếp. Lưới mua spot (PP1, PP4) có vốn:
+//      thiếu tiền mặt thì bỏ lệnh mua, chạy tiếp, tiền mặt không âm, dòng số liệu tiền mặt và số lệnh bỏ.
 //   3. Chạy từng nến (⏭), hoàn tác, thanh điều khiển nổi gọi lại nút gốc và hiện cùng dòng số.
 //   4. Bấm tay (▲ ▼, hoàn tác) với lưới.
 //   5. Ô “Bộ thông số”: Đề xuất chung, “Đã sửa tay”, nút “↺ Về mặc định”; PP6 khóa Bấm tay.
@@ -25,12 +26,12 @@ function nen(seed,n,p0,t0,ms,tr0){let s=seed>>>0;const r=()=>{s=(s+0x6D2B79F5)>>
  for(let i=0;i<n;i++){if(i%80==0)tr=tr0??[-0.004,-0.0015,0,0.0015,0.004][Math.floor(r()*5)];const o=c;c=R(o*Math.exp(tr+0.013*g()));
   B.push({ms:t0+i*ms,o,h:R(Math.max(o,c)*(1+Math.abs(g())*0.006)),l:R(Math.min(o,c)*(1-Math.abs(g())*0.006)),c})}return B}
 const csv=B=>B.map(b=>[b.ms,b.o,b.h,b.l,b.c].join(',')).join('\n');
-/* Lab chạy độc lập: đưa từng điểm giá O→L→H→C vào make; vốn tài khoản về 0 thì dừng ngay tại điểm giá đó (như báo cháy của Lab);
-   lưới spot (PP1, PP4): tổng giá vào các lệnh đang mở vượt vốn đang có (vốn + lãi/lỗ cả thả nổi) thì hết vốn, dừng (như Tìm kiếm, Tối ưu) */
-function lab(k,q,B,n=B.length){const s=M[k].make(q,B[0].o),cg=k=='buygrid'||k=='buyrb';s.B=B;let dead=null,di=0;
+/* Lab chạy độc lập: đưa từng điểm giá O→L→H→C vào make; vốn tài khoản về 0 thì dừng ngay tại điểm giá đó (như báo cháy của Lab).
+   neg: số lần tiền mặt (vốn + lãi đã chốt − giá vào các lệnh đang mở) bị âm — lưới spot có vốn phải luôn 0 */
+function lab(k,q,B,n=B.length){const s=M[k].make(q,B[0].o);s.B=B;let dead=null,di=0,neg=0;
  for(;di<n&&!dead;di++){s.cb=di+1;for(const v of PTS(B[di]))if(Math.abs(v-s.x)>1e-12){s.feed(v);if(s.p.cap>0&&s.real+s.fl<=-s.p.cap){dead={c:di+1,x:v};break}
-  if(cg&&s.p.cap>0&&(s.not||0)>s.p.cap+s.real+s.fl){dead={c:di+1,x:v,over:1};break}}}
- const fe='cost' in s.p?null:(s.V?s.V*0.0005:0)+(s.log||[]).reduce((a,e)=>a+(e.q||0)*e.x*0.0005,0);return{s,dead,di,fe}}
+  if(s.p.cap>0&&s.not>(s.p.cap+s.real)*(1+1e-9))neg++}}
+ const fe='cost' in s.p?null:(s.V?s.V*0.0005:0)+(s.log||[]).reduce((a,e)=>a+(e.q||0)*e.x*0.0005,0);return{s,dead,di,fe,neg}}
 /* Số liệu hiện trên màn hình */
 const doc=pg=>pg.evaluate(()=>{const t=id=>(document.getElementById(id)||{}).textContent||'';const m={};
  document.querySelectorAll('#metrics>div').forEach(d=>{m[d.children[0].textContent]=d.children[1].textContent});
@@ -82,17 +83,26 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   const sai=soSanh(U,R);if(!bOk)sai.unshift('nến app đọc từ CSV khác dữ liệu đã nhập');if(!U.ctsub.includes(`Nến ${BS.length}/${BS.length}`))sai.push('dòng nến: '+U.ctsub);
   ok(`${k} ${JSON.stringify(p)}: số liệu, ô tổng, % vốn, dòng Giá · Tổng, nhật ký khớp (${R.s.cyc} lần cắt/đóng, ${(R.s.log||[]).length} dòng nhật ký${R.fe!=null?', phí ước tính '+R.fe.toFixed(2):''})`,!sai.length&&R.s.log&&R.s.log.length>0,sai.slice(0,4).join(' | ')||'không có giao dịch nào')}
 
- console.log('— Tài khoản cháy, hết vốn');
- /* Lưới bán (CFD) giá tăng: lỗ làm vốn về 0 → cháy. Lưới mua (spot) giá giảm: vốn chiếm dụng vượt vốn đang có → hết vốn (trước khi cháy) */
- for(const [k,dr,nh,ch,qt] of [['sellgrid',0.006,'cháy','TÀI KHOẢN CHÁY',3],['buygrid',-0.006,'hết vốn','HẾT VỐN',0.5]]){
-  const B=nen(31,300,100,T0,H4,dr),p={mode:'pct',step:1,qty:qt,max:0,cap:250};await chay(k,p,B);const U=await doc(pg),R=lab(k,{...thuong(k),...p},B);
-  const sai=R.dead?soSanh(U,R):['bộ thử không '+nh];if(R.dead){if(!!R.dead.over!==(k=='buygrid'))sai.push('bài thử: ra '+(R.dead.over?'hết vốn':'cháy'));if(R.dead.c<5)sai.push('bài thử: dừng quá sớm (nến '+R.dead.c+')');
-   if(!U.err.includes('ở nến '+R.dead.c)||!U.err.startsWith(R.dead.over?'Hết vốn':'Tài khoản cháy'))sai.push('lời báo: '+U.err.slice(0,90)+' · đúng '+nh+' ở nến '+R.dead.c);if(!U.ctsub.includes(ch))sai.push('dòng nến không ghi '+ch);
+ console.log('— Tài khoản cháy');
+ /* Lưới bán (CFD) giá tăng: lỗ làm vốn về 0 → cháy */
+ {const B=nen(31,300,100,T0,H4,0.006),p={mode:'pct',step:1,qty:3,max:0,cap:250};await chay('sellgrid',p,B);const U=await doc(pg),R=lab('sellgrid',{...thuong('sellgrid'),...p},B);
+  const sai=R.dead?soSanh(U,R):['bộ thử không cháy'];if(R.dead){if(!U.err.includes('ở nến '+R.dead.c))sai.push('báo cháy: '+U.err.slice(0,90)+' · đúng nến '+R.dead.c);if(!U.ctsub.includes('TÀI KHOẢN CHÁY'))sai.push('dòng nến không ghi cháy');
    if(!U.ctsub.includes(`Nến ${R.dead.c}/`))sai.push('dừng ở '+U.ctsub+' · đúng nến '+R.dead.c);
-   /* Hoàn tác nến cháy/hết vốn: về hết nến trước, không còn dừng */
-   await pg.click('#undo');const V=await doc(pg),Q=lab(k,{...thuong(k),...p},B,R.dead.c-1);sai.push(...soSanh(V,Q).map(x=>'hoàn tác: '+x));
-   if(Q.dead||V.ctsub.includes(ch)||!V.ctsub.includes(`Nến ${R.dead.c-1}/`))sai.push('hoàn tác: '+V.ctsub)}
-  ok(`${k}: vốn tài khoản 250, ${nh} thì dừng đúng điểm giá đó (nến ${R.dead&&R.dead.c}), báo ${nh}, số không chạy tiếp; hoàn tác về nến trước`,!sai.length,sai.slice(0,4).join(' | '))}
+   /* Hoàn tác nến cháy: về hết nến trước, không còn cháy */
+   await pg.click('#undo');const V=await doc(pg),Q=lab('sellgrid',{...thuong('sellgrid'),...p},B,R.dead.c-1);sai.push(...soSanh(V,Q).map(x=>'hoàn tác: '+x));
+   if(Q.dead||V.ctsub.includes('CHÁY')||!V.ctsub.includes(`Nến ${R.dead.c-1}/`))sai.push('hoàn tác: '+V.ctsub)}
+  ok(`Vốn tài khoản 250 về 0 thì dừng đúng điểm giá đó (nến ${R.dead&&R.dead.c}), báo cháy, số không chạy tiếp; hoàn tác về nến trước`,!sai.length,sai.slice(0,4).join(' | '))}
+
+ console.log('— Thiếu tiền mặt (lưới spot)');
+ /* Lưới mua giá giảm: tiền mặt không đủ thì bỏ lệnh mua, không dừng, lệnh cũ vẫn giữ; tiền mặt không bao giờ âm; PP1 và PP4 */
+ for(const [k,dr] of [['buygrid',-0.006],['buyrb',0.006]]){const B=nen(31,300,100,T0,H4,dr),p={mode:'pct',step:1,qty:0.5,max:0,cap:250};await chay(k,p,B);
+  const U=await doc(pg),q={...thuong(k),...p},R=lab(k,q,B),R0=lab(k,{...q,cap:0},B),sai=soSanh(U,R);
+  if(R.dead)sai.push('mô phỏng dừng ở nến '+R.dead.c);if(!(R.s.cs>0))sai.push('bài thử: không có lệnh nào bị bỏ');if(R.neg)sai.push(R.neg+' lần tiền mặt âm');
+  if(!(R0.s.maxNot>R.s.maxNot))sai.push('bài thử: không vốn thì vốn chiếm dụng phải lớn hơn');if(!U.ctsub.includes(`Nến ${B.length}/`))sai.push('không chạy hết: '+U.ctsub);if(/CHÁY|HẾT/.test(U.ctsub))sai.push('dòng nến: '+U.ctsub);
+  const m=await pg.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#metrics>div')].map(d=>[d.children[0].textContent,d.children[1].textContent])));
+  if(vn(m['Lệnh mua bỏ vì thiếu tiền mặt'])!==R.s.cs)sai.push('lệnh bỏ: app '+m['Lệnh mua bỏ vì thiếu tiền mặt']+' · đúng '+R.s.cs);
+  const c=250+R.s.real-R.s.not;if(!(Math.abs(vn(m['Tiền mặt hiện có'])-c)<0.006))sai.push('tiền mặt: app '+m['Tiền mặt hiện có']+' · đúng '+c.toFixed(2));
+  ok(`${k}: vốn 250, thiếu tiền mặt thì bỏ lệnh mua (${R.s.cs} lệnh), chạy hết dữ liệu, tiền mặt không âm; số khớp, có dòng “Tiền mặt hiện có”, “Lệnh mua bỏ vì thiếu tiền mặt”`,!sai.length,sai.slice(0,4).join(' | '))}
 
  console.log('— Chạy từng nến, hoàn tác, thanh điều khiển nổi');
  {const p={mode:'pct',step:1,qty:1,max:20,cap:0};await chay('buygrid',p,BD,'700');await pg.click('#pause');
@@ -131,8 +141,7 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
  console.log('— Lưu để so sánh');
  {const p={mode:'pct',step:1,qty:1,max:20,cap:1000};await chay('buygrid',p,BS);await pg.click('#save');const R=lab('buygrid',{...thuong('buygrid'),...p},BS),net=R.s.real+R.s.fl;
   const C=await pg.$$eval('#cmp .kc',K=>K.map(k=>[k.querySelector('.kt').textContent,k.querySelector('.kn b').textContent,(k.querySelector('.kn span')||{}).textContent||'']));const sai=[];
-  /* Chỉ giữ sản phẩm: tới nến mô phỏng dừng (bộ này hết vốn giữa chừng) */
-  const hold=(BS[R.di-1].c/BS[0].o-1)*100;if(!R.dead)sai.push('bài thử: cần hết vốn giữa chừng');
+  const hold=(BS[BS.length-1].c/BS[0].o-1)*100;
   if(C.length!==2)sai.push(C.length+' thẻ (cần 2: kịch bản + chỉ giữ sản phẩm)');else{if(Math.abs(vn(C[0][1])-net)>0.006)sai.push('thẻ kịch bản '+C[0][1]+' ≠ '+net.toFixed(2));
    if(Math.abs(vn(C[0][2])-net/1000*100)>0.006)sai.push('% vốn '+C[0][2]);if(Math.abs(vn(C[1][1])-hold)>0.006)sai.push('chỉ giữ '+C[1][1]+' ≠ '+hold.toFixed(2)+'%')}
   const ls=await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_saved')||'[]').length);if(ls!==2)sai.push('tl_saved có '+ls+' mục');
