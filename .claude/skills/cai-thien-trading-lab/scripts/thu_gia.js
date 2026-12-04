@@ -168,7 +168,9 @@ function phanTich(B,o){const D=[];for(const b of B){const d=Math.floor(b.t/864e5
     if(c=='amp'){const m=x.d.match(/lớn nhất\s*([\d.,]+)%/);if(!m||!gan(vn(m[1]),a.mx,1))sai.push(`biên độ lớn nhất ${x.s}: ${x.d.slice(0,40)} · đúng ${a.mx.toFixed(1)}%`)}}}
   ok(ten,!sai.length,sai.slice(0,5).join(' | '))};
  await thuAn({n:20,dir:'all',wm:'sw',wx:5,dx:5,rm:'avg'},'Mặc định (20 ngày, mọi chiều, sóng 5%, giảm mạnh 5%, tương quan TB): 9 tiêu chí đúng số và đúng thứ tự');
- await thuAn({chan:1,n:11,dir:'up',wm:'cnt',wx:5,dx:3,rm:'sym',ref:'BTCUSDT'},'Tùy chọn khác (11 ngày: số khung chẵn để thử trung vị, chỉ chiều tăng, chuỗi nến, giảm mạnh 3%, tương quan với BTC): 9 tiêu chí đúng số và đúng thứ tự');
+ /* Số ngày trong 500 nến H4 đổi theo giờ chạy: chọn 11 hoặc 12 ngày để có mã với số khung chẵn (trung vị lấy trung bình hai phần tử giữa) */
+ {const o={chan:1,dir:'up',wm:'cnt',wx:5,dx:3,rm:'sym',ref:'BTCUSDT'},ND=OKS.map(s=>phanTich(lay(s,'4h',500,Infinity),{...o,n:11}).nd),nC=ND.some(nd=>(nd-Math.min(11,nd)+1)%2==0)?11:12;
+  await thuAn({...o,n:nC},`Tùy chọn khác (${nC} ngày: số khung chẵn để thử trung vị, chỉ chiều tăng, chuỗi nến, giảm mạnh 3%, tương quan với BTC): 9 tiêu chí đúng số và đúng thứ tự`)}
 
  console.log('— Tìm kiếm · bước giá lớn');
  await pg.click('#f_seg [data-m=tim]');if(await pg.$eval('#f_setup',e=>e.hidden))await pg.click('#f_setB');
