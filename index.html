@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
 th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
 ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .err{color:var(--dn);font-size:13px;margin-top:8px}.err.okm{color:var(--mu)}
-#c1{height:300px;touch-action:pan-y;cursor:grab}.c1b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.c1b .cap{flex:1 1 100%;min-height:2.7em;margin:0}.c1b button{margin-left:auto;padding:6px 10px;font-size:12px}
+#log tr[data-k]{cursor:pointer}#log tr[data-k]:active td{background:var(--bd)}#c1{height:300px;touch-action:pan-y;cursor:grab}.c1b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.c1b .cap{flex:1 1 100%;min-height:2.7em;margin:0}.c1b button{margin-left:auto;padding:6px 10px;font-size:12px}
 .mcard{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--bg)}
 .mcard.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .mcard b{display:block}.mcard small{color:var(--ac);font-size:11.5px}
@@ -745,7 +745,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <p class="cap" id="c1Amb" hidden></p>
 <p class="cap" style="margin-top:12px" id="c2Cap">Tổng tài sản (xanh dương) và lợi nhuận đã chốt (xanh lá, nét đứt)</p>
 <canvas id="c2"></canvas></div></details>
-<details id="d_log"><summary>Nhật ký giao dịch<i id="d_logN"></i></summary><div class="dc"><p class="cap">Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel)</p>
+<details id="d_log"><summary>Nhật ký giao dịch<i id="d_logN"></i></summary><div class="dc"><p class="cap">Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel). Chạm một dòng để xem nến đó trên biểu đồ.</p>
 <div class="row" style="margin-top:0;margin-bottom:8px"><button class="s" id="logx">Hiện nhật ký dạng CSV để sao chép</button></div>
 <textarea id="logcsv" readonly hidden style="margin-bottom:8px"></textarea>
 <div class="sc" id="log" style="max-height:320px;overflow-y:auto"></div></div></details>
@@ -1766,7 +1766,7 @@ function touches(){const w=$('tchWrap'),T=S.tch;if(!T||S.noLad){w.hidden=true;re
  const lt=!!S.lvT&&!S.noLot;
  $('tch').innerHTML=ks.length?'<table><tr><th>Mắc</th><th>Giá</th><th>Chạm</th><th>Lên</th><th>Xuống</th>'+(lt?'<th>Đang mở</th>':'')+'</tr>'+sh.map(k=>{const c=T.get(k),L=lt?S.lvT(k):null;return`<tr><td>${k}</td><td>${fmt(S.a+k*S.st,5)}</td><td><b>${fmt(c.u+c.d,0)}</b></td><td>${fmt(c.u,0)}</td><td>${fmt(c.d,0)}</td>${lt?'<td>'+(L.on?L.t:'–')+'</td>':''}</tr>`}).join('')+'</table>':''}
 function logView(){const L=S.log||[],au=$('mode').value=='auto';
- $('log').innerHTML=L.length?'<table><tr><th>Bước</th>'+(au?'<th>Nến</th>':'')+'<th>Hành động</th><th>Giá</th><th>Số lượng</th><th>Lãi chốt</th><th style="text-align:left">Ghi chú</th></tr>'+L.slice(-200).reverse().map(e=>`<tr><td>${e.i}</td>${au?'<td>'+(e.c||'–')+'</td>':''}<td>${e.t}</td><td>${fmt(e.x,5)}</td><td>${fmt(e.q,4)}</td><td class="${cls(e.pl||0)}">${e.pl==null?'':fmt(e.pl)}</td><td style="text-align:left">${e.n||''}</td></tr>`).join('')+'</table>':'<p class="cap">Chưa có giao dịch nào.</p>'}
+ $('log').innerHTML=L.length?'<table><tr><th>Bước</th>'+(au?'<th>Nến</th>':'')+'<th>Hành động</th><th>Giá</th><th>Số lượng</th><th>Lãi chốt</th><th style="text-align:left">Ghi chú</th></tr>'+L.slice(-200).reverse().map(e=>`<tr data-k="${au?(e.c||1)-1:Math.max(0,e.i-1)}"><td>${e.i}</td>${au?'<td>'+(e.c||'–')+'</td>':''}<td>${e.t}</td><td>${fmt(e.x,5)}</td><td>${fmt(e.q,4)}</td><td class="${cls(e.pl||0)}">${e.pl==null?'':fmt(e.pl)}</td><td style="text-align:left">${e.n||''}</td></tr>`).join('')+'</table>':'<p class="cap">Chưa có giao dịch nào.</p>'}
 const csvq=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const PTS=b=>b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c];
 function snap(s,l){return{l,real:s.real,fl:s.fl,dd:s.dd,maxOpen:s.maxOpen,maxNot:s.maxNot,cyc:s.cyc,pc:s.p.cap>0?(s.real+s.fl)/s.p.cap*100:null,rc:s.maxNot>0?(s.real+s.fl)/s.maxNot*100:null}}
@@ -1923,6 +1923,11 @@ function chartsRaf(){cancelAnimationFrame(cvRaf);cvRaf=requestAnimationFrame(cha
  cv.addEventListener('pointerup',e=>{if(!p0)return;if(!p0.m){const q=cv.getBoundingClientRect(),c=CV.e0+Math.floor((e.clientX-q.left-CV.L)/CV.cw);CV.sel=c>=CV.e0&&c<CV.e1&&c!==CV.sel?c:-1;chartsRaf()}p0=null});
  cv.addEventListener('pointercancel',()=>{p0=null});
  $('c1New').onclick=()=>{CV.fol=true;CV.sel=-1;charts()}})();
+/* Chạm một dòng nhật ký: mở biểu đồ nến, đưa nến của dòng đó vào giữa khoảng đang xem và chọn nến đó */
+$('log').addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(!tr||!S)return;const c=+tr.dataset.k,d=$('d_ch');d.open=true;CV.sel=c;charts();if(!CD)return;
+ const N=CD.B.length,nv=Math.max(1,CV.e1-CV.e0);CV.end=Math.max(Math.min(nv,N),Math.min(N,c+1+Math.floor(nv/2)));CV.fol=CV.end>=N;charts();
+ /* Cuộn để đầu biểu đồ ở gần mép trên: dòng chi tiết bên dưới không bị thanh điều khiển nổi che */
+ scrollTo({top:$('c1').getBoundingClientRect().top+scrollY-60,behavior:'smooth'})});
 /* So sánh kịch bản: mỗi kịch bản một thẻ (bảng 10 cột không vừa điện thoại); ô không có số thì bỏ qua */
 let clrArm=0;
 function renderCmp(){const P=v=>fmt(v,2)+'%',it=(l,v,c)=>v==null?'':`<div><span>${l}</span><b class="${c||''}">${v}</b></div>`;
@@ -4524,6 +4529,7 @@ const TR=[
 ["Biểu đồ giá và tổng tài sản","Price and equity chart","价格与总资产图"],
 ["Giá và các mắc lưới (chấm đỏ: mua, chấm xanh: bán hoặc cắt lệnh)","Price and grid levels (red dot: buy, green dot: sell or close)","价格和网格档位（红点：买入，绿点：卖出或平仓）"],
 ["Nhật ký giao dịch","Trade log","交易日志"],
+["Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel). Chạm một dòng để xem nến đó trên biểu đồ.","Trade log (newest on top, showing the latest 200 rows; the CSV has everything, copy and paste into Excel). Tap a row to see that candle on the chart.","交易日志（最新在上，显示最近 200 行；CSV 包含全部，复制后粘贴到 Excel）。点一行即可在图表上查看该 K 线。"],
 ["Nhật ký giao dịch (mới nhất ở trên, hiện 200 dòng gần nhất; bản CSV có đủ, sao chép rồi dán vào Excel)","Trade log (newest on top, showing the latest 200 rows; the CSV has everything, copy and paste into Excel)","交易日志（最新在上，显示最近 200 行；CSV 包含全部，复制后粘贴到 Excel）"],
 ["Số lần giá chạm mỗi mắc lưới","Touches per grid level","每个网格档位的触及次数"],
 ["Số lần giá chạm mỗi mắc lưới (Lên: giá đi lên tới mắc · Xuống: giá đi xuống tới mắc · không tính lần bắt đầu tại giá khởi tạo)","Touches per grid level (Up: price rose to the level · Down: price fell to the level · the start at the initial price is not counted)","每个网格档位的触及次数（上：价格上涨到该档 · 下：价格下跌到该档 · 不计在初始价格开始的那次）"],

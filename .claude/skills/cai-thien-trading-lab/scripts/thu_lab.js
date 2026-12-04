@@ -263,7 +263,7 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
  /* Chạy độc lập: điểm khớp theo nến (S.ev, chỉ số nến của điểm giá), mức cắt lỗ / chốt lời của từng lệnh ở mỗi nến dựng lại từ nhật ký sự kiện
     (vào, dời cắt lỗ, thoát), kênh vào tính lại từ định nghĩa (đỉnh / đáy N nến trước), EMA tính lại từ giá đóng */
  const banDo=(k,q,B)=>{const s=M[k].make(q,B[0].o);s.B=B;s.trace=[];const ev=B.map(()=>[]);
-  for(let di=0;di<B.length;di++){s.cb=di+1;for(const v of PTS(B[di]))if(Math.abs(v-s.x)>1e-12){const n=s.ev.length;s.feed(v);for(const m of s.ev.slice(n))ev[di].push([m.x,m.o])}}
+  for(let di=0;di<B.length;di++){s.cb=di+1;for(const v of PTS(B[di]))if(Math.abs(v-s.x)>1e-12){const n=s.ev.length,nl=(s.log||[]).length;s.feed(v);for(const m of s.ev.slice(n))ev[di].push([m.x,m.o]);for(const e of (s.log||[]).slice(nl))e.cc=di}}
   const P=new Map(),lv=B.map(()=>[]);
   for(const e of s.trace){const c0=e.c!=null?e.c:e.c2+1;if(e.k=='in')P.set(e.id,{c0,c1:B.length-1,tp:e.tp,sl:[[c0,e.sl]]});else if(e.k=='mv')P.get(e.id).sl.push([e.c,e.sl]);else if(e.k=='out'&&P.has(e.id))P.get(e.id).c1=e.c}
   for(const z of P.values())for(let c=z.c0;c<=z.c1;c++){let sl=null;for(const [u,v] of z.sl)if(u<=c)sl=v;lv[c].push([sl,z.tp])}
@@ -310,11 +310,18 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
    const nM=(U.inf.match(/Mua /g)||[]).length,nB=(U.inf.match(/Bán /g)||[]).length;
    if(!U.inf.startsWith('Nến '+(c+1)+' ·')||nM!==R.ev[c].filter(m=>m[1]).length||nB!==R.ev[c].filter(m=>!m[1]).length)sai.push(`chạm nến ${c+1}: ${U.inf}`)}
   if(await pg.$eval('#c1New',e=>!e.hidden))await pg.click('#c1New');else await pg.evaluate(()=>{CV.fol=true;charts()});await W(100);U=await dt();if(U.cv.e1!==U.N||U.moi)sai.push('“Nến mới nhất” không về cuối: '+U.inf);
+  /* Chạm dòng nhật ký (dòng cũ nhất đang hiện, xa nến mới nhất): biểu đồ mở, nến của dòng đó được chọn và nằm trong khoảng đang xem */
+  {await pg.evaluate(()=>{document.getElementById('d_ch').open=false;document.getElementById('d_log').open=true});const L=R.s.log.slice(-200).reverse();let j=L.length-1;while(j>0&&/^Bỏ/.test(L[j].t))j--;
+   await pg.evaluate(j=>document.querySelectorAll('#log tr[data-k]')[j].click(),j);await W(400);U=await dt();const c=L[j].cc,op=await pg.$eval('#d_ch',e=>e.open),sel=await pg.evaluate(()=>CV.sel);
+   const nM=(U.inf.match(/Mua |Bán /g)||[]).length;
+   if(!op||sel!==c||!(U.cv.e0<=c&&c<U.cv.e1)||!U.inf.startsWith('Nến '+(c+1)+' ·')||nM!==R.ev[c].length||U.cv.e1-c<5)sai.push(`chạm dòng nhật ký nến ${c+1}: biểu đồ ${op?'mở':'đóng'}, chọn ${sel+1}, khoảng ${U.cv.e0+1}–${U.cv.e1} · ${U.inf.slice(0,60)}`)}
   /* Bấm tay: mỗi bước giá là một nến */
   await moThietLap();await pg.selectOption('#method','buygrid');await pg.click('#srcSeg [data-s=tay]');await pg.fill('#p0','100');await pg.click('#reset');await W(100);
   for(const d of [1,1,-1,-1,-1])await pg.click(d>0?'#up':'#dn');await pg.evaluate(()=>{document.getElementById('d_ch').open=true});await W(150);U=await dt();
   if(U.N!==5||!U.inf.startsWith('Bước 1–5 / 5'))sai.push('bấm tay: '+U.N+' nến · '+U.inf);
-  ok('Kéo ngang lùi về nến cũ, chạm nến có lệnh hiện đúng các lần mua / bán, “Nến mới nhất ⏭” về cuối; Bấm tay mỗi bước giá là một nến',!sai.length,sai.slice(0,4).join(' | '))}
+  {await pg.evaluate(()=>{document.getElementById('d_log').open=true});const i=await pg.evaluate(()=>S.log[S.log.length-1].i);await pg.evaluate(()=>document.querySelector('#log tr[data-k]').click());await W(300);U=await dt();
+   if(!U.inf.startsWith('Bước '+i+' ·'))sai.push('bấm tay, chạm dòng nhật ký bước '+i+': '+U.inf.slice(0,60))}
+  ok('Kéo ngang lùi về nến cũ, chạm nến có lệnh hiện đúng các lần mua / bán, “Nến mới nhất ⏭” về cuối; chạm dòng nhật ký mở biểu đồ ở đúng nến; Bấm tay mỗi bước giá là một nến',!sai.length,sai.slice(0,4).join(' | '))}
 
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});
