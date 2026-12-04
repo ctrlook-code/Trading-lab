@@ -3560,7 +3560,7 @@ const getJ=bnGet;
    Giá chạm mắc đó thì tính kế hoạch bằng đúng hàm của Trợ lý gộp lệnh và nhắc số lượng cần đặt. */
 function bookOf(r){const G=window.tlGop;return G&&G.books()[r.book]}
 function trig(r,b){const G=window.tlGop,key=hash(JSON.stringify(b.S)+'|'+b.fills.length);
- if(r.k!==key){r.k=key;r.kt=Date.now();r.sig=null;r.at=0;r.msg='';save()}
+ if(r.k!==key){r.k=key;r.kt=Date.now();r.sig=null;r.sgs=[];r.at=0;r.msg='';save()}
  const c=R.T.get(r.id);if(c&&c.key===key)return c;
  const a=b.a,st=b.st,k0=(b.S.x-a)/st,T={key,up:null,dn:null,ku:null,kd:null};
  for(let i=1;i<=MAXLV&&T.up==null;i++){const k=Math.floor(k0+E)+i,y=a+k*st;let p;try{p=G.plan(b,y)}catch(e){break}if(p.acts.length){T.up=y;T.ku=k}}
@@ -3574,7 +3574,9 @@ function evBook(r,P,cu){const G=window.tlGop,b=bookOf(r);if(!b){r.err='Không c�
  const C2=[];if(T.kd!=null&&Math.ceil((lo-b.a)/b.st-E)<=T.kd)C2.push([il,lo]);if(T.ku!=null&&Math.floor((hi-b.a)/b.st+E)>=T.ku)C2.push([ih,hi]);
  for(const [,y] of C2.sort((u,v)=>u[0]-v[0])){
   let pl;try{pl=G.plan(b,y)}catch(e){r.err=e.message;continue}if(!pl.acts.length)continue;
-  const L=pl.acts[pl.acts.length-1],sig=L.k+'|'+pl.acts.length;if(r.sig===sig)continue;
+  const L=pl.acts[pl.acts.length-1],sig=L.k+'|'+pl.acts.length;
+  /* Kế hoạch đã nhắc (sổ chưa đổi) thì không nhắc lại khi giá lắc qua lại giữa các mắc; muốn nhắc lại thì dùng “Nhắc lại lệnh theo sổ” */
+  const S=r.sgs||(r.sgs=r.sig?[r.sig]:[]);if(S.includes(sig))continue;S.push(sig);if(S.length>50)S.shift();
   const q=G.rnd(b,G.lq({...b,S:pl.s})-G.acct(b).pos);
   const title=b.name+': '+(q>0?'MUA '+fmt(q,8):q<0?'BÁN '+fmt(-q,8):'cập nhật sổ');
   const body=`${r.sym} ${y<b.S.x?'xuống':'lên'} chạm mắc ${L.k} · giá ${pf(L.x)}\nSổ ảo: ${pl.acts.map(a=>a.t+' mắc '+a.k).join('; ')}\n`+
