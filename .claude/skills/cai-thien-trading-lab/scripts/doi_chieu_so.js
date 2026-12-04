@@ -182,8 +182,12 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
  const TKS={};
  [['BTCUSDT',7,30000],['ETHUSDT',19,2000],['SOLUSDT',31,40],['OLDUSDT',43,5,400*DAY],['STEPUSDT',59,3e-4,0,.03]].forEach(([s,sd,p,lui=0,rt=0])=>{const A0=nen(sd,N1,p,t1-lui,H1),tk=rt?TKS[s]=+(A0[A0.length-1].c*rt).toPrecision(1):0,q=v=>tk?+(Math.max(1,Math.round(v/tk))*tk).toPrecision(8):v;
   const A=A0.map(b=>{const o=q(b.o),c=q(b.c);return{...b,o,c,h:Math.max(q(b.h),o,c),l:Math.min(q(b.l),o,c)}});H[s]={'1h':A,'4h':gop(A,H4),'1d':gop(A,DAY),'15m':[]}});
+ /* Giờ app tải nến lần cuối theo mã · khung: app bỏ nến chưa đóng theo giờ lúc tải, nên bài so với nến đã đóng lúc đó.
+   Lấy giờ lúc so sánh thì chạy qua ranh giới nến (ví dụ 08:00 UTC với H4) sẽ có thêm một nến app không có → lệch giả. */
+ const SV={};
  const route=async r=>{const u=new URL(r.request().url()),q=u.searchParams;if(u.protocol==='file:')return r.continue();
   if(!u.host.includes('binance')||u.pathname!=='/api/v3/klines'||!H[q.get('symbol')])return r.abort();
+  SV[q.get('symbol')+'|'+q.get('interval')]=Date.now();
   const A=H[q.get('symbol')][q.get('interval')]||[],ms={'15m':9e5,'1h':H1,'4h':H4,'1d':DAY}[q.get('interval')],st=+q.get('startTime')||0,n=Math.min(+q.get('limit')||500,1000);
   const R=A.filter(b=>b.t>=st).slice(0,n).map(b=>[b.t,String(b.o),String(b.h),String(b.l),String(b.c),'1',b.t+ms-1]);
   return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(R)})};
@@ -191,7 +195,7 @@ console.log('— Danh mục: lưới, PP6, Spot, chỉ số');
   await pg.goto('file://'+HTML);await pg.waitForTimeout(400);return[pg,E]};
  const so=s=>{const v=String(s).replace(/[−–]/g,'-').replace(/\./g,'').replace(',','.').replace(/[^\d.+-]/g,'');return parseFloat(v)/100};
  /* Nến app nhận được (đã đóng, giá dương) */
- const nhan=(s,tf)=>H[s][tf].filter(b=>b.t+({'1h':H1,'4h':H4,'1d':DAY}[tf])-1<Date.now());
+ const nhan=(s,tf)=>H[s][tf].filter(b=>b.t+({'1h':H1,'4h':H4,'1d':DAY}[tf])-1<(SV[s+'|'+tf]||Date.now()));
 
  /* Spot: lệnh vào rồi ra trong cùng một điểm giá, trên nến thật NEARUSDT H4 (06/05/2026): giá giảm một mạch 1,482 → 1,431,
    lệnh cũ chốt lời ở 1,482, PP6 vào lại ngay ở đỉnh kênh 1,482 rồi cắt lỗ trong cùng đoạn giá. Tính tay: tài sản E sau nến trước (lệnh cũ đóng đúng giá đóng nến trước
