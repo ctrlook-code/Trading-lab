@@ -1,11 +1,11 @@
 // Kiểm video minh hoạ khớp với logic phương pháp (chạy trước khi đăng, sau mọi lần sửa phương pháp có DEMO).
 // node .claude/skills/cai-thien-trading-lab/scripts/kiem_video.js index.html
-// 1. Video Ví dụ: chạy hàm make trên nến dựng sẵn với thông số ví dụ, nhật ký sự kiện phải đúng DEMO[k].expect,
+// 1. Mẫu kiểm tra (app không hiện, video trong app luôn theo thông số đang nhập): chạy hàm make trên nến dựng sẵn với thông số mẫu, nhật ký sự kiện phải đúng DEMO[k].expect,
 //    và mọi lớp {k:'tr',n} của kịch bản phải có lệnh thứ n trong nhật ký.
 // 2. Nến ẩn w (để tính chỉ báo) không được tạo mẫu nào, kể cả với thông số dễ nhất, để không sinh lệnh ẩn ảnh hưởng phần video.
 // 3. Chế độ “Thông số của tôi”: phương pháp có bộ tạo giá (DEMO[k].gen) phải đủ mọi tình huống thông số cho phép (hoặc báo không thể
 //    xảy ra), đủ trường hợp bị loại của từng bộ lọc, mỗi chương đã chạy lại bằng make; phương pháp chưa có thì chạy trên nến dựng sẵn.
-// 4. Phương pháp chỉ có bộ tạo giá (lưới PP1–PP5, PP6: DEMO[k].gen, không có nến dựng sẵn b/sc): video Ví dụ = gen(thông số ví dụ p),
+// 4. Phương pháp chỉ có bộ tạo giá (lưới PP1–PP5, PP6: DEMO[k].gen, không có nến dựng sẵn b/sc): mẫu kiểm tra = gen(thông số mẫu dụ p),
 //    chữ ký demoGSig phải đúng DEMO[k].expect (cố ý đổi video thì ghi lại expect); dò nhiều bộ thông số: không chương nào dựng hỏng
 //    (G.fail rỗng — tình huống không dựng được phải có lý do trong G.no), mọi chú thích, ghi chú, tổng kết không có undefined/NaN.
 const {loadDemo}=require('./methods.js');
@@ -13,10 +13,10 @@ const X=loadDemo(process.argv[2]||'index.html');let bad=0;
 const say=(ok,t)=>{console.log((ok?'✓ ':'✗ ')+t);if(!ok)bad++};
 for(const k of Object.keys(X.DEMO)){const d=X.DEMO[k],m=X.METHODS[k];
  if(d.gen&&!d.sc){genOnly(k,d,m);continue}
- const t=X.demoTrace(k),g=X.demoSig(t.tr);say(g===d.expect,k+' · Ví dụ: nhật ký '+(g===d.expect?'khớp':g+' ≠ mong đợi '+d.expect));
+ const t=X.demoTrace(k),g=X.demoSig(t.tr);say(g===d.expect,k+' · mẫu: nhật ký '+(g===d.expect?'khớp':g+' ≠ mong đợi '+d.expect));
  const n=t.tr.filter(e=>e.k=='in').length,need=Math.max(0,...d.sc.flatMap(s=>(s.ov||[]).filter(o=>o.k=='tr').map(o=>o.n)));
- say(need<=n,k+' · Ví dụ: kịch bản cần '+need+' lệnh, nhật ký có '+n);
- const sc=X.demoRes(d,t.tr,t.p);say(sc.every((s,i)=>s.cap&&s.n>=(i?sc[i-1].n:0)&&s.n<=d.b.length),k+' · Ví dụ: '+sc.length+' bước, số nến tăng dần');
+ say(need<=n,k+' · mẫu: kịch bản cần '+need+' lệnh, nhật ký có '+n);
+ const sc=X.demoRes(d,t.tr,t.p);say(sc.every((s,i)=>s.cap&&s.n>=(i?sc[i-1].n:0)&&s.n<=d.b.length),k+' · mẫu: '+sc.length+' bước, số nến tăng dần');
  if(d.w&&d.w.length){const loose=[{pat:'both',side:'both',cond:'wick',b2w:0,b1:0,ema:0},{pat:'both',side:'both',cond:'pct',b2p:1e9,b1:0,ema:0}];
   const bad=loose.flatMap(P=>{const r=X.demoTrace(k,P);return r.raw.filter(e=>e.c2!=null&&e.c2<=r.W)});
   say(!bad.length,k+' · '+d.w.length+' nến ẩn không tạo mẫu nào'+(bad.length?': '+JSON.stringify(bad.slice(0,3)):''))}
@@ -55,7 +55,7 @@ function genOnly(k,d,m){const def={};m.params.forEach(z=>def[z.k]=z.v);const bl=
  const chk=q=>{const G=d.gen({...def,...q,tfz:'data'}),Q={...def,...q,tfz:'data'};if(G.fail.length)throw Error('chưa dựng được: '+G.fail.join(', '));if(!G.ch.length)throw Error('không có chương nào');
   for(const c of G.ch){if(!c.tr.length&&!c.xs)throw Error(c.name+': không có sự kiện nào để kể');const s=d.auto(c.b,Q,c.tr,c);if(!s.length||s.some(z=>!z.cap||bl(z.cap)))throw Error(c.name+': chú thích lỗi')}
   if(bl(d.pU(Q)+G.no.join(' ')+(d.sum?d.sum(G,Q):'')))throw Error('ghi chú lỗi');return G};
- try{const g=X.demoGSig(chk(d.p));say(g===d.expect,k+' · Ví dụ (giá tự tạo theo thông số ví dụ): '+(g===d.expect?'nhật ký khớp':g+' ≠ mong đợi '+d.expect))}catch(e){say(false,k+' · Ví dụ: '+e.message)}
+ try{const g=X.demoGSig(chk(d.p));say(g===d.expect,k+' · mẫu (giá tự tạo theo thông số mẫu): '+(g===d.expect?'nhật ký khớp':g+' ≠ mong đợi '+d.expect))}catch(e){say(false,k+' · mẫu: '+e.message)}
  const sets=[];
  if(k=='donch'){for(const side of ['buy','both','sell'])for(const ent of ['stop','close'])for(const n of [2,5,20,55])for(const x of [1,3,10,30])for(const atr of [0,2])for(const rr of [0,0.5,3,8])for(const hold of [0,1,5,20])
   sets.push({side,ent,n,x,atr,rr,hold,cost:hold?0.1:0,risk:hold==5?0.5:2});for(const side of ['buy','both'])for(const ent of ['stop','close'])sets.push({side,ent,n:200,x:30,atr:4,rr:1,hold:0})}
