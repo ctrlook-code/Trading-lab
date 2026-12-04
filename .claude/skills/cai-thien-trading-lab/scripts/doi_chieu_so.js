@@ -269,12 +269,14 @@ console.log('— Danh mục chạy trong app (nến Binance giả lập)');
   const R=await pg.evaluate(()=>{const v=JSON.parse(localStorage.getItem('tl_opt')||'{}'),u=JSON.parse(localStorage.getItem('tl_optui')||'{}');return v[u.cur]});
   /* Khóa bộ có nhiều chu kỳ bỏ lệnh mua nhất: dòng nhỏ dưới “Chu kỳ cháy tài khoản” phải ghi “thiếu tiền mặt N”, không ghi “hết vốn” */
   let v=0;if(!R||R.k!=='buyrb')sai.push('không có kết quả PP4');
+  /* PP4 chỉ thử lưới từ 2% (lưới hẹp quá lạc quan); bộ so sánh là bộ cơ sở lưới 2% */
+  if(R&&R.P.some(p=>p.step<2))sai.push('còn thử lưới dưới 2%: '+[...new Set(R.P.map(p=>p.step))].join(', '));
   else{const i=R.P.map((_,j)=>j).reduce((b,j)=>R.vI[j]+R.vO[j]>R.vI[b]+R.vO[b]?j:b,0);v=R.vI[i]+R.vO[i];
    for(const q of R.ks)await pg.evaluate(([q,x])=>{const e=document.querySelector(`#o_resC select[data-q="${q}"]`);e.value=String(x);e.dispatchEvent(new Event('change',{bubbles:true}))},[q,R.P[i][q]]);
    const t=await pg.$eval('#o_resC',e=>e.innerText);
    if(!v)sai.push('bài thử: không bộ nào thiếu tiền mặt');else if(!t.includes('thiếu tiền mặt '+v))sai.push('thẻ thiếu “thiếu tiền mặt '+v+'”');
-   if(/hết vốn/.test(t))sai.push('thẻ còn ghi “hết vốn”');if(!M.buyrb.warn||!t.includes('⚠ '+M.buyrb.warn))sai.push('thẻ thiếu cảnh báo “lưới hẹp lạc quan” của PP4')}
-  ok(`Tối ưu PP4: thẻ kết quả ghi “thiếu tiền mặt ${v}” (chu kỳ có lệnh mua bị bỏ), không ghi “hết vốn”; có cảnh báo lưới hẹp lạc quan (METHODS.buyrb.warn)`,!err&&!sai.length,err||sai.join(' | '));
+   if(/hết vốn/.test(t))sai.push('thẻ còn ghi “hết vốn”');if(!M.buyrb.warn||!t.includes('⚠ '+M.buyrb.warn))sai.push('thẻ thiếu cảnh báo “lưới hẹp lạc quan” của PP4');if(!/cơ sở [+−-]?\d/.test(t))sai.push('thẻ thiếu “cơ sở …” (kiểm tra 12 tháng của bộ cơ sở lưới 2%)')}
+  ok(`Tối ưu PP4: thẻ kết quả ghi “thiếu tiền mặt ${v}” (chu kỳ có lệnh mua bị bỏ), không ghi “hết vốn”; có cảnh báo lưới hẹp lạc quan (METHODS.buyrb.warn); chỉ thử lưới từ 2%, so với bộ cơ sở lưới 2%`,!err&&!sai.length,err||sai.join(' | '));
   ok('Không lỗi JS',!E.length,E.join(' | '));await pg.close()}
 
  console.log('— Mã đã ngừng giao dịch ở Tối ưu và Danh mục');
