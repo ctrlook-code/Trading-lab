@@ -392,7 +392,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <li>Theo sổ, mắc lưới: giá đi tiếp qua thêm mắc thì nhắc lại với số lượng mới; chạm lại cùng mắc thì không nhắc trùng (trừ khi bật nhắc lại theo thời gian).</li>
 <li>PP6 Donchian: mỗi nến đóng tính lại kênh; giá phá đỉnh kênh → nhắc mua (chọn “Mua và bán” thì phá đáy → nhắc bán) kèm cắt lỗ, chốt lời, khối lượng; đang có lệnh thì nhắc dời cắt lỗ và nhắc thoát. Robot giả định bạn vào lệnh khi được nhắc; không vào thì bấm “Bỏ lệnh đang theo dõi”. Nên dùng khung H4.</li>
 <li>Rủi ro PP6 đang mở: cộng rủi ro (theo cắt lỗ hiện tại) và vốn cần dùng của mọi lệnh PP6 robot đang theo dõi; khối lượng gợi ý theo vốn và rủi ro bạn nhập. Vượt giới hạn hoặc vượt 100% vốn thì lời nhắc mua kèm cảnh báo.</li>
-<li>Robot tạm dừng (khóa màn hình, mất mạng) thì lúc chạy lại xem tối đa 1000 nến 1 phút để nhắc bù.</li>
+<li>Robot tạm dừng (khóa màn hình, mất mạng) thì lúc chạy lại xem lại nến 1 phút đã lỡ, tối đa 7 ngày, để nhắc bù.</li>
 <li>Không tính phí, thuế. Bản trong claude.ai không tải được giá, hãy mở bản trên GitHub Pages. Không phải lời khuyên tài chính.</li>
 </ul></div></details>
 </section>
@@ -3607,7 +3607,7 @@ const TFM={'15m':15*MIN,'1h':60*MIN,'4h':240*MIN,'1d':1440*MIN},TFL={'15m':'M15'
    tải kênh rồi xét theo đúng thứ tự, mỗi giá với kênh của nến chứa nó: không bỏ giá đầu tiên của nến mới, không bỏ lần chạm cắt lỗ/chốt lời ở nến cũ khi nhắc bù */
 function evDon(r,P,cu){const ms=TFM[r.tf],Q=R.dq[r.id]||(R.dq[r.id]=[]);
  for(const {p,t} of P){const op=Math.floor(t/ms)*ms;if(Q.length||!r.ch||op>r.ch.op)Q.push({p,op,cu});else if(op===r.ch.op)donTick(r,p,op,cu)}
- if(Q.length>5000)Q.splice(0,Q.length-5000);
+ if(Q.length>5e4)Q.splice(0,Q.length-5e4);
  if(Q.length&&!R.cq.has(r.id)){R.cq.add(r.id);let ok=false;
   setTimeout(()=>donChan(r,ms).then(()=>{ok=true},e=>{r.err=e.code==400?'Mã '+r.sym+' không có trên Binance.':net()}).finally(()=>{R.cq.delete(r.id);save();if(R.view)lazyRules();
    /* Giá mới đến trong lúc tải (nến còn mới hơn) thì xét tiếp */
@@ -3694,17 +3694,22 @@ async function connect(){const g=++R.gen;close();R.busy=false;const S=syms();R.s
  status('Đang kiểm tra giá…','warn');R.busy=true;
  try{await catchup(S,g)}finally{if(g===R.gen)R.busy=false}if(g!==R.gen)return;
  open(g,0)}
-/* Xem lại nến 1 phút trong lúc robot tạm dừng để nhắc bù (tối đa 1000 nến gần nhất) */
+/* Xem lại nến 1 phút trong lúc robot tạm dừng để nhắc bù (tối đa 7 ngày gần nhất). Binance trả tối đa 1.000 nến (16,7 giờ) mỗi lần:
+   tải nối tiếp tới hiện tại, không thì ẩn app qua đêm dài bị sót phần đầu */
+const CUMAX=7*1440*MIN;
 async function catchup(S,g){const now=Date.now();
- await Promise.all(S.map(async sym=>{const seen=C.seen[sym],st=seen?Math.max(seen,now-1000*MIN):0,z0=R.kl[sym];
-  try{const k=await getJ(`/api/v3/klines?symbol=${sym}&interval=1m&`+(st?`startTime=${st}&limit=1000`:'limit=1'));if(g!==R.gen||!k.length)return;
+ await Promise.all(S.map(async sym=>{const seen=C.seen[sym],st=seen?Math.max(seen,now-CUMAX):0,z0=R.kl[sym];
+  try{let k=[];if(!st)k=await getJ(`/api/v3/klines?symbol=${sym}&interval=1m&limit=1`);
+   else for(let s=st;s<=now;){const x=await getJ(`/api/v3/klines?symbol=${sym}&interval=1m&startTime=${s}&limit=1000`);if(g!==R.gen)return;
+    k=k.concat(x);if(x.length<1000)break;s=+x[x.length-1][0]+MIN}
+   if(g!==R.gen||!k.length)return;
    const B=k.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})),z=B[B.length-1],pts=[];
    if(!st)pts.push({p:z.c,t:now});
    /* Nến đã xem một phần thì chỉ lấy phần giá mới vượt cao/thấp đã biết, để không nhắc trùng */
    else for(const b of B){const t=b.t+MIN-1;if(z0&&b.t<z0.t)continue;
     if(z0&&b.t===z0.t){if(b.h>z0.h)pts.push({p:b.h,t});if(b.l<z0.l)pts.push({p:b.l,t});pts.push({p:b.c,t})}
     else for(const p of b.c>=b.o?[b.o,b.l,b.h,b.c]:[b.o,b.h,b.l,b.c])pts.push({p,t})}
-   R.kl[sym]={t:z.t,h:z.h,l:z.l};C.seen[sym]=z.t;feed(sym,pts,st&&now-seen>2*MIN?seen:0)}
+   R.kl[sym]={t:z.t,h:z.h,l:z.l};C.seen[sym]=z.t;feed(sym,pts,st&&now-seen>2*MIN?st:0)}
   catch(e){if(g===R.gen)R.msg=e.code==400?'Mã '+sym+' không có trên Binance.':net()}}));
  save()}
 function open(g,i){if(g!==R.gen||!C.on||document.hidden)return;const S=R.syms.split(',').filter(Boolean);if(!S.length)return;
@@ -3966,7 +3971,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-04.1';
+const APP_VER='2026-12-04.2';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -4084,7 +4089,7 @@ const TR=[
 ["Theo sổ, mắc lưới: giá đi tiếp qua thêm mắc thì nhắc lại với số lượng mới; chạm lại cùng mắc thì không nhắc trùng (trừ khi bật nhắc lại theo thời gian).","From book, grid level: if price moves on past more levels you get a new alert with the new quantity; touching the same level again doesn't repeat (unless timed repeat is on).","按账本、网格档位：价格继续越过更多档位时会以新数量再次提醒；再次触及同一档位不会重复提醒（除非开启定时重复）。"],
 ["PP6 Donchian: mỗi nến đóng tính lại kênh; giá phá đỉnh kênh → nhắc mua (chọn “Mua và bán” thì phá đáy → nhắc bán) kèm cắt lỗ, chốt lời, khối lượng; đang có lệnh thì nhắc dời cắt lỗ và nhắc thoát. Robot giả định bạn vào lệnh khi được nhắc; không vào thì bấm “Bỏ lệnh đang theo dõi”. Nên dùng khung H4.","PP6 Donchian: the channel is recomputed at each candle close; price breaks the channel high → buy alert (with “Buy and sell”, a channel-low break → sell alert) with stop loss, take profit and size; while in a trade it alerts to move the stop and to exit. The robot assumes you entered when alerted; if not, tap “Drop tracked trade”. Use H4.","PP6 Donchian：每根 K 线收盘重新计算通道；价格突破通道上沿 → 买入提醒（选“买入和卖出”时跌破下沿 → 卖出提醒），附止损、止盈和数量；持仓期间提醒移动止损和离场。Robot 假定你在提醒时已入场；没入场就点“放弃跟踪该单”。建议用 H4。"],
 ["Rủi ro PP6 đang mở: cộng rủi ro (theo cắt lỗ hiện tại) và vốn cần dùng của mọi lệnh PP6 robot đang theo dõi; khối lượng gợi ý theo vốn và rủi ro bạn nhập. Vượt giới hạn hoặc vượt 100% vốn thì lời nhắc mua kèm cảnh báo.","Open PP6 risk: adds up the risk (at the current stop) and capital in use of every PP6 trade the robot tracks; suggested size follows the capital and risk you enter. Above the limit or above 100% of capital, the buy alert comes with a warning.","PP6 持仓风险：汇总 Robot 正在跟踪的所有 PP6 单的风险（按当前止损）和占用资金；建议数量按你输入的资金和风险计算。超过上限或超过 100% 资金时，买入提醒会附带警告。"],
-["Robot tạm dừng (khóa màn hình, mất mạng) thì lúc chạy lại xem tối đa 1000 nến 1 phút để nhắc bù.","When the robot pauses (screen locked, network lost), on restart it reviews up to 1000 one-minute candles to catch up on alerts.","Robot 暂停（锁屏、断网）后重新运行时，会查看最多 1000 根 1 分钟 K 线补发提醒。"],
+["Robot tạm dừng (khóa màn hình, mất mạng) thì lúc chạy lại xem lại nến 1 phút đã lỡ, tối đa 7 ngày, để nhắc bù.","When the robot pauses (screen locked, network lost), on restart it reviews the missed one-minute candles, up to 7 days, to catch up on alerts.","Robot 暂停（锁屏、断网）后重新运行时，会查看错过的 1 分钟 K 线（最多 7 天）补发提醒。"],
 ["Không tính phí, thuế. Bản trong claude.ai không tải được giá, hãy mở bản trên GitHub Pages. Không phải lời khuyên tài chính.","No fees or taxes. The claude.ai copy can't load prices; open the GitHub Pages version. Not financial advice.","不计手续费和税。claude.ai 中的版本无法加载价格，请打开 GitHub Pages 上的版本。不构成投资建议。"],
 ["Chưa kết nối","Not connected","未连接"],
 ["Sản phẩm","Asset","品种"],
