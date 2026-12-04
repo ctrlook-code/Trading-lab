@@ -14,7 +14,7 @@
 :root{--bg:#0b0d10;--card:#181c23;--tx:#e9ecf1;--mu:#858d9a;--bd:#333b46;--ac:#4f8cff;--up:#34c46a;--dn:#f05252;--wn:#f5a524;
  --num:"SF Mono",ui-monospace,Menlo,"DejaVu Sans Mono",monospace;--tbar:#0a0c0f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 /* Nền trang màu đen để các khung nổi khối; --page/--ptx/--pmu chỉ dùng cho phần nằm trực tiếp trên nền trang */
-:root{--page:#000;--ptx:#f2f4f7;--pmu:#a3acb7;--lift:inset 0 1px 0 rgba(255,255,255,.07),0 2px 6px rgba(0,0,0,.5)}
+:root{--page:#000;--ptx:#f2f4f7;--pmu:#a3acb7;--blift:inset 0 1px 0 rgba(255,255,255,.22),0 3px 10px color-mix(in srgb,var(--ac) 32%,transparent),0 1px 2px rgba(0,0,0,.5);--lift:inset 0 1px 0 rgba(255,255,255,.07),0 2px 6px rgba(0,0,0,.5)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--page);color:var(--tx);font:15px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 main{max-width:980px;margin:0 auto;padding:4px 12px calc(84px + env(safe-area-inset-bottom,0px))}
@@ -36,7 +36,11 @@ label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mu
 .grid>label:not(.chk){justify-content:flex-end}.grid:has(>label>:is(input,select,textarea)~:not([hidden]))>label:not(.chk){justify-content:flex-start}
 input,select,textarea{font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px;width:100%;box-sizing:border-box}
 textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 14px;background:var(--ac);color:#fff;cursor:pointer}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 14px;background:var(--ac);color:#fff;cursor:pointer;box-shadow:var(--blift);transition:transform .08s,filter .08s,box-shadow .08s}
+/* Nút tô màu hơi nổi (mắt tìm ra nút chính); mọi nút lún xuống khi bấm (biết đã bấm trúng, nhất là ngoài trời) */
+button.s,button.x,.seg button,.ovr button,.chips button,.tab,.it,.cb,.sa,.lnk,.gh,.ovb,.del{box-shadow:none}.sa.ok{box-shadow:var(--blift)}
+button:not(:disabled):active{transform:scale(.97);filter:brightness(.88);box-shadow:none}
+button.s:not(:disabled):active,button.x:not(:disabled):active{background:color-mix(in srgb,currentColor 12%,transparent)}
 button.s{background:transparent;color:var(--ac);border:1px solid var(--bd)}
 button:disabled{opacity:.5}
 button.u{background:var(--up);color:#04150a}button.d{background:var(--dn);color:#fff}
@@ -271,7 +275,7 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:blo
 details.more>summary{list-style:none}details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:'›';display:inline-block;margin-left:6px;transition:transform .15s}details.more[open]>summary::after{transform:rotate(90deg)}details.more>summary{cursor:pointer;color:var(--ac);font-size:13px;font-weight:600}
 /* Giao diện sáng (Cài đặt → Giao diện); mặc định vẫn là tối */
-html.lt{--lift:0 1px 2px rgba(16,24,40,.08),0 3px 10px rgba(16,24,40,.07);--bg:#f2f3f6;--card:#fff;--tx:#14171c;--mu:#5d6572;--bd:#d2d7de;--up:#13994a;--dn:#d93636;--wn:#c77700;--tbar:#fff;color-scheme:light;--page:#f2f2f7;--ptx:#0d0f12;--pmu:#6b7280}
+html.lt{--blift:inset 0 1px 0 rgba(255,255,255,.25),0 3px 10px color-mix(in srgb,var(--ac) 30%,transparent),0 1px 2px rgba(16,24,40,.15);--lift:0 1px 2px rgba(16,24,40,.08),0 3px 10px rgba(16,24,40,.07);--bg:#f2f3f6;--card:#fff;--tx:#14171c;--mu:#5d6572;--bd:#d2d7de;--up:#13994a;--dn:#d93636;--wn:#c77700;--tbar:#fff;color-scheme:light;--page:#f2f2f7;--ptx:#0d0f12;--pmu:#6b7280}
 html.lt .chip,html.lt .pill,html.lt .pc .tag{background:#e8ebf0;color:#4b5462}html.lt .tabs{border-top-color:#dfe3e8}html.lt .tab{color:#8a919c}
 html.lt .sheet{background:var(--page)}html.lt .grp{background:#fff}html.lt .grp>*+*{border-top-color:#e6e8ec}html.lt .cb,html.lt .sa{background:#e6e8ec}
 html.lt .fgh{color:#5d6572}html.lt .fgh.sep{border-top-color:#e6e8ec}html.lt .ovb,html.lt .ovr{background:rgba(255,255,255,.94)}
@@ -286,6 +290,7 @@ html.lt #dock{box-shadow:0 6px 20px rgba(0,0,0,.15)}
 .pal.acp{max-width:none;flex-wrap:nowrap;gap:9px}.pal.acp button{width:26px;height:26px}
 #acSet.hid{visibility:hidden}
 </style>
+<script>/* iOS Safari chỉ áp :active (nút lún xuống) khi có trình nghe touchstart */document.addEventListener('touchstart',()=>{},{passive:true});</script>
 <script>
 /* Cài đặt chung (tl_set): áp giao diện, màu nhấn, ngôn ngữ ngay khi tải để không nháy màu */
 (()=>{let s={};try{s=JSON.parse(localStorage.getItem('tl_set')||'{}')||{}}catch(e){}window.TLS=s;
