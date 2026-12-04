@@ -11,7 +11,8 @@
 //   8. Nguồn Nến Binance: tải đúng số nến (nhiều lần tải), chạy đúng nến đã tải; mã đã ngừng giao dịch (nến cũ) thì ghi ngày ngừng;
 //      mã bước giá lớn so với giá (kiểu BTTC) thì báo bước giá (% giá), % nến không đổi giá, “không đáng tin”; mã thường không báo.
 //   9. Giá rất nhỏ (khoảng 0,0000032): giá, thang giá đủ chữ số có nghĩa, không có “-0”.
-//  10. Lưới: dòng “Mỗi lệnh ≈ … tiền mặt” dưới ô Số lượng = số lượng × giá khởi tạo (Tự nhập, Bấm tay) hay giá hiện tại (Binance chưa tải mã đó); PP5, PP6 không có.
+//  10. Lưới: dòng “Mỗi lệnh ≈ … tiền mặt” dưới ô Số lượng = số lượng × giá khởi tạo (Tự nhập, Bấm tay) hay giá hiện tại (Binance chưa tải mã đó); PP5, PP6 không có;
+//      “Chia đều vốn” điền số lượng = vốn ÷ (số lệnh khi đủ × giá), làm tròn xuống 4 chữ số có nghĩa (PP3 hai chiều: 2 × tối đa).
 // Dùng: node thu_lab.js /đường/dẫn/index.html   → thoát mã 1 nếu có mục sai
 const {chromium}=require('playwright');const path=require('path');const {loadMethods,PTS}=require('./methods.js');
 const HTML=path.resolve(process.argv[2]||'index.html'),M=loadMethods(HTML);
@@ -178,7 +179,7 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   ok('Giá khoảng 0,0000032 (lưới 1%, 1 đơn vị mỗi lệnh: lãi/lỗ cỡ 0,0000001): giá hiện tại và thang giá đủ 4 chữ số có nghĩa, mắc không trùng, số làm tròn về 0 ghi 0, không ghi “-0”, “+0”; ô Tổng, dòng Giá · Tổng, Tổng lãi/lỗ giữ 4 chữ số có nghĩa; số hiện 0 không tô màu; số khớp code',!sai.length,sai.slice(0,4).join(' | '))}
 
  console.log('— Giá trị mỗi lệnh của lưới');
- {const B=nen(61,200,250,T0,H4),sai=[],qv=()=>pg.evaluate(()=>{const e=document.getElementById('p__qv');return e?(e.hidden?'':e.textContent):null}),
+ {const B=nen(61,200,250,T0,H4),sai=[],qv=()=>pg.evaluate(()=>{const e=document.getElementById('p__qv');return e?(e.hidden?'':document.getElementById('p__qt').textContent):null}),
    so=(t,v,w,n)=>{const m=(t||'').match(/^Mỗi lệnh ≈ (\S+) tiền mặt \((.+) (\S+)\)$/);if(!m||!(Math.abs(vn(m[1])/v-1)<1e-3)||m[2]!==w||!(Math.abs(vn(m[3])/(v/n)-1)<1e-3))sai.push('dòng mỗi lệnh: “'+t+'” · đúng ≈ '+(+v.toPrecision(5))+', '+w)},
    qty=v=>pg.evaluate(v=>{const e=document.getElementById('p_qty');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);
   await chay('buygrid',{mode:'pct',step:1,qty:2,max:20,cap:0},B);so(await qv(),2*B[0].o,'giá khởi tạo',2);
@@ -190,9 +191,20 @@ function soSanh(U,R){const s=R.s,net=s.real+s.fl,sai=[],g=(ten,ui,v,d=2)=>{const
   await pg.fill('#p0','');await pg.click('#srcSeg [data-s=bn]');
   await pg.evaluate(()=>{const e=document.getElementById('b_sym');if(![...e.options].some(o=>o.value=='BTCUSDT'))e.insertAdjacentHTML('beforeend','<option value="BTCUSDT">BTCUSDT</option>');e.value='BTCUSDT';e.dispatchEvent(new Event('change'))});
   await W(400);so(await qv(),2*BN[BN.length-1].c,'giá hiện tại BTCUSDT',2);
+  /* “Chia đều vốn”: chỉ hiện khi có Vốn tài khoản và Tối đa lệnh mở; bấm thì số lượng = vốn ÷ (số lệnh khi đủ × giá), làm tròn xuống 4 chữ số có nghĩa, rồi ẩn */
+  {const dat=o=>pg.evaluate(o=>{for(const [k,v] of Object.entries(o)){const e=document.getElementById('p_'+k);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}},o),
+    nut=()=>pg.$eval('#p__qf',e=>!e.hidden),d4=v=>{const u=10**(Math.floor(Math.log10(v))-3);return +(Math.floor(v/u+1e-9)*u).toPrecision(4)};
+   await pg.click('#srcSeg [data-s=tu]');
+   for(const [k,two] of [['buygrid',1],['bothgrid',2]]){await pg.selectOption('#method',k);await dat({qty:1,cap:0,max:10});if(await nut())sai.push(k+': vốn 0 mà có nút Chia đều vốn');
+    /* vốn chọn để số lượng ≈ 1,23456: làm tròn lên (1,235) sẽ vượt vốn khi đủ lệnh */
+    const C=+(1.23456*two*10*B[0].o).toFixed(2);await dat({cap:C,max:0});if(await nut())sai.push(k+': tối đa 0 mà có nút Chia đều vốn');
+    await dat({max:10});if(!await nut()){sai.push(k+': không có nút Chia đều vốn');continue}
+    await pg.click('#p__qf');const q=+await pg.$eval('#p_qty',e=>e.value),d=d4(C/(two*10)/B[0].o);
+    if(q!==d)sai.push(k+': Chia đều vốn điền '+q+' · đúng '+d);if(await nut())sai.push(k+': đã chia đều mà nút vẫn hiện');
+    if(q*two*10*B[0].o>C)sai.push(k+': đủ lệnh vượt vốn')}}
   for(const k of ['sellgrid','bothgrid','buyrb']){await pg.selectOption('#method',k);await pg.click('#srcSeg [data-s=tu]');if(!await qv())sai.push(k+': không có dòng mỗi lệnh')}
   for(const k of ['infinity','donch','crt']){await pg.selectOption('#method',k);if(await qv()!==null)sai.push(k+': có dòng mỗi lệnh')}
-  ok('Lưới: “Mỗi lệnh ≈ … tiền mặt” = số lượng × giá khởi tạo (Tự nhập, đổi số lượng, Bấm tay theo ô Giá khởi tạo), Binance chưa tải mã thì theo giá hiện tại; PP2–PP4 có, PP5–PP7 không',!sai.length,sai.join(' | '))}
+  ok('Lưới: “Mỗi lệnh ≈ … tiền mặt” = số lượng × giá khởi tạo (Tự nhập, đổi số lượng, Bấm tay theo ô Giá khởi tạo), Binance chưa tải mã thì theo giá hiện tại; PP2–PP4 có, PP5–PP7 không; “Chia đều vốn” chỉ hiện khi có vốn và tối đa lệnh, điền đúng số lượng (PP3: hai chiều)',!sai.length,sai.join(' | '))}
 
  ok('Không lỗi JS',!E.length,E.join(' | '));await br.close();
  console.log(`\n${nOk} đạt · ${nBad} sai`);process.exit(nBad?1:0)})().catch(e=>{console.log('✗ LỖI: '+e.stack);process.exit(1)});
