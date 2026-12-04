@@ -776,7 +776,11 @@ const fmt=(v,d=2)=>{if(!isFinite(v))return'–';const a=Math.abs(v);if(d>=5&&a>0
  return Number(v).toLocaleString(window.NUMLOC||'vi-VN',{maximumFractionDigits:d})};
 /* Số có dấu (lãi/lỗ, %): thêm “+” khi dương; làm tròn về 0 thì ghi 0, không dấu (giống “-0”) */
 const fmtS=(v,d=2)=>{const z=fmt(v,d);return(v>0&&z!='0'?'+':'')+z};
+/* Số tiền (lãi/lỗ, vốn): dưới 1 thì giữ khoảng 4 chữ số có nghĩa (lưới với sản phẩm giá rất nhỏ như PEPE: lãi/lỗ cỡ 0,0000002 không bị ghi 0 cạnh % khác 0) */
+const fmtM=v=>fmt(v,Math.abs(v)<1?5:2);
 const cls=v=>v>0?'pos':v<0?'neg':'';
+/* Màu theo số đã làm tròn (d chữ số lẻ): hiện 0 thì không tô xanh/đỏ */
+const clsP=(v,d=2)=>v==null||fmt(v,d)=='0'?'':cls(v);
 /* Tải dữ liệu công khai của Binance (dùng chung cho mọi tab): thử lần lượt hai địa chỉ; mã không hợp lệ (HTTP 400) thì dừng ngay.
    Lỗi có e.code = mã HTTP; mất mạng thì là TypeError của fetch. */
 const BN_REST=['https://data-api.binance.vision','https://api.binance.com'];
@@ -1738,7 +1742,7 @@ let ctlSeen=true;
 function dock(){const d=$('dock');if(!d)return;const on=!!S&&!ctlSeen;d.hidden=!on;if(!on)return;const man=$('mode').value=='man';$('dkA').hidden=man;$('dkM').hidden=!man;
  ctlTxt('dk')}
 /* Dòng Giá · Tổng giống nhau ở thanh nổi (dk_) và khung điều khiển gốc (ct_) */
-function ctlTxt(p){const man=$('mode').value=='man',net=S.real+S.fl;$(p+'_px').textContent='Giá '+fmt(S.x,5);$(p+'_pl').textContent='Tổng '+fmt(net);$(p+'_pl').className=cls(net);
+function ctlTxt(p){const man=$('mode').value=='man',net=S.real+S.fl;$(p+'_px').textContent='Giá '+fmt(S.x,5);$(p+'_pl').textContent='Tổng '+fmtM(net);$(p+'_pl').className=fmtM(net)=='0'?'':cls(net);
  /* Dòng 2 giống nhau ở hai hộp: cháy (nếu có) · nến đã chạy · vị trí so với giá khởi tạo */
  $(p+'_sub').innerHTML=(S.dead?'<b class="neg">TÀI KHOẢN CHÁY</b> · ':'')+(man?'':'Nến '+di+'/'+bars.length+' · ')+(S.noLad?'giá đầu '+fmt(S.a,5):'mắc '+fmt(Math.round((S.x-S.a)/S.st),0)+' · khởi tạo '+fmt(S.a,5))}
 if('IntersectionObserver' in window)new IntersectionObserver(E=>{ctlSeen=E[0].isIntersecting;dock()},{threshold:0}).observe($('labCtl'));
@@ -1755,10 +1759,10 @@ function view(){$('labCtl').classList.add('on');setTimeout(dock,0);ctlB();caps()
  const iv=!!S.sold||!!S.noLot,net=S.real+S.fl;
  /* Phương pháp không có ô “Chi phí” (lưới): ước tính phí 0,1% mỗi vòng (0,05% mỗi lần khớp) từ nhật ký giao dịch, không sửa logic phương pháp */
  let fe=null;if(!('cost' in S.p)){fe=S.V?S.V*0.0005:0;for(const e of S.log||[])fe+=(e.q||0)*e.x*0.0005}
- const M=[['Lợi nhuận đã chốt',fmt(S.real),cls(S.real)],['Thả nổi hiện tại',fmt(S.fl),cls(S.fl)],['Tổng lãi/lỗ',fmt(net),cls(net)],...(fe!=null?[['Phí ước tính (0,1%/vòng)',fmt(-fe),fe>0?'neg':''],['Lãi/lỗ sau phí ước tính',fmt(net-fe),cls(net-fe)]]:[]),
- ['Sụt giảm tối đa',fmt(S.dd)+(S.p.cap>0?' ('+fmt(S.dd/S.p.cap*100,1)+'%)':''),''],['Lỗ thả nổi tệ nhất',fmt(S.worst),cls(S.worst)],[iv?'Lô mua thêm đang giữ tối đa':'Lệnh mở tối đa',fmt(S.maxOpen,0),''],
- ['Vốn chiếm dụng tối đa',fmt(S.maxNot),''],[iv?'Số lần bán':'Số lần cắt lệnh',fmt(S.cyc,0),''],[iv?'Lãi TB mỗi lần bán':'Lãi TB mỗi lần cắt',fmt(S.cyc?S.real/S.cyc:0,3),''],[iv?'Lô mua thêm đang giữ':'Lệnh đang mở',fmt(S.open.size,0),'']].concat(S.extra?S.extra():[]);
- $('metrics').innerHTML=M.filter(m=>!(S.noLot&&/^Lô mua thêm/.test(m[0]))).map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
+ const M=[['Lợi nhuận đã chốt',fmtM(S.real),cls(S.real)],['Thả nổi hiện tại',fmtM(S.fl),cls(S.fl)],['Tổng lãi/lỗ',fmtM(net),cls(net)],...(fe!=null?[['Phí ước tính (0,1%/vòng)',fmtM(-fe),fe>0?'neg':''],['Lãi/lỗ sau phí ước tính',fmtM(net-fe),cls(net-fe)]]:[]),
+ ['Sụt giảm tối đa',fmtM(S.dd)+(S.p.cap>0?' ('+fmt(S.dd/S.p.cap*100,1)+'%)':''),''],['Lỗ thả nổi tệ nhất',fmtM(S.worst),cls(S.worst)],[iv?'Lô mua thêm đang giữ tối đa':'Lệnh mở tối đa',fmt(S.maxOpen,0),''],
+ ['Vốn chiếm dụng tối đa',fmtM(S.maxNot),''],[iv?'Số lần bán':'Số lần cắt lệnh',fmt(S.cyc,0),''],[iv?'Lãi TB mỗi lần bán':'Lãi TB mỗi lần cắt',(v=>fmt(v,Math.abs(v)<1?5:3))(S.cyc?S.real/S.cyc:0),''],[iv?'Lô mua thêm đang giữ':'Lệnh đang mở',fmt(S.open.size,0),'']].concat(S.extra?S.extra():[]);
+ $('metrics').innerHTML=M.filter(m=>!(S.noLot&&/^Lô mua thêm/.test(m[0]))).map(m=>`<div><span>${m[0]}</span><b class="${m[1]==='0'?'':m[2]}">${m[1]}</b></div>`).join('');
  $('stat').textContent='';ctlTxt('ct');if(S.dead)err(deadMsg());
  const rows=[...S.open].sort((a,b)=>b[0]-a[0]).slice(0,40);
  $('open').innerHTML=S.openHTML?S.openHTML():S.noLot?'<p class="cap">Phương pháp này không tách từng lô. Xem số lượng đang giữ, giá vốn bình quân và tiền mặt ở phần số liệu phía trên.</p>':rows.length?'<table><tr><th>Mắc</th><th>Giá vào</th><th>Thả nổi</th></tr>'+rows.map(([k,P])=>{const f=(S.x-P.e)*(P.d||1)*(P.q||S.p.qty);return`<tr><td>${P.d?(P.d>0?'BUY':'SELL')+' · mắc '+P.k:k}</td><td>${fmt(P.e,5)}</td><td class="${cls(f)}">${fmt(f)}</td></tr>`}).join('')+'</table>':'<p class="cap">Chưa có lệnh nào đang mở.</p>';
@@ -1843,15 +1847,15 @@ function noTrade(){const k=$('method').value,p=S.p,m0='Chưa có lệnh nào tro
  for(let i=1;i<Math.min(bars.length,60);i++){const u=tm(bars[i-1]),v=tm(bars[i]);if(u!=null&&v!=null&&v>u)dt=Math.min(dt,v-u)}
  const per=Z&&dt<Infinity&&Z>dt?Math.round(Z/dt):1,need=Math.ceil(p.ema*per);if(bars.length>need)return m0;
  return `Chưa có lệnh nào: lọc EMA${p.ema}${per>1?' khung '+{'15m':'M15','1h':'H1','4h':'H4','1d':'D1','1w':'W1'}[p.tfz]:''} cần hơn ${fmt(need,0)} nến dữ liệu mới bắt đầu (đang có ${fmt(bars.length,0)}). Tăng số nến hoặc đặt EMA = 0 để tắt.`}
-function hero(M){const net=S.real+S.fl,sg=v=>{const z=fmt(Math.abs(v));return(z=='0'?'':v>0?'+':'−')+z};
- $('h_tot').textContent=sg(net);$('h_tot').className='big '+cls(net);
+function hero(M){const net=S.real+S.fl,sg=v=>{const z=fmtM(Math.abs(v));return(z=='0'?'':v>0?'+':'−')+z};
+ $('h_tot').textContent=sg(net);$('h_tot').className='big '+(sg(net)=='0'?'':cls(net));
  const pc=S.p.cap>0?[net/S.p.cap*100,' vốn']:S.maxNot>0?[net/S.maxNot*100,' / vốn chiếm dụng']:null;
- $('h_pct').hidden=!pc;if(pc){$('h_pct').textContent=fmtS(pc[0],2)+'%'+pc[1];$('h_pct').className='pill '+cls(pc[0])}
+ $('h_pct').hidden=!pc;if(pc){$('h_pct').textContent=fmtS(pc[0],2)+'%'+pc[1];$('h_pct').className='pill '+(fmt(pc[0],2)=='0'?'':cls(pc[0]))}
  $('h_sub').textContent='đã chốt '+sg(S.real)+' · thả nổi '+sg(S.fl);
  const nt=$('mode').value=='auto'&&di>=bars.length&&!(S.log||[]).length&&!S.open.size;$('h_no').hidden=!nt;if(nt)$('h_no').textContent=noTrade();
  const ex=S.extra?S.extra():[],f=re=>M.concat(ex).find(m=>re.test(m[0]));
  const K=f(/^Tỷ lệ thắng$/)?[f(/^Sụt giảm tối đa/),f(/^Tỷ lệ thắng$/),f(/^Lệnh đã đóng/),f(/^Số dư tài khoản/)]:[f(/^Sụt giảm tối đa/),f(/^Vốn chiếm dụng tối đa/),M[5],M[7]];
- const ddN=S.dd>0&&fmt(S.dd)!='0';
+ const ddN=S.dd>0&&fmtM(S.dd)!='0';
  $('h_k4').innerHTML=K.filter(Boolean).map(m=>`<div><span class="lbl">${m[0]}</span><b class="${/^Sụt giảm/.test(m[0])&&ddN?'neg':m[2]}">${/^Sụt giảm/.test(m[0])&&ddN?'−':''}${m[1]}</b></div>`).join('');
  $('d_ladN').textContent=S.open.size?S.open.size+' lệnh':'';$('d_logN').textContent=(S.log||[]).length?fmt(S.log.length,0)+' dòng':'';
  spark($('h_sp'),S.eq)}
@@ -2314,12 +2318,12 @@ function render(){const C=$('resC');if(!R.length){C.hidden=true;$('detC').hidden
  const run2=r=>KEYS.filter(q=>q!=r.best&&!METHODS[q].warn&&r.bt[q].rc!=null).sort((u,v)=>r.bt[v].rc-r.bt[u].rc)[0];
  /* Kết quả nửa đầu / nửa sau và mức lưới tốt nhất của phương pháp đang xếp hạng */
  const hv=r=>{const q=mk(r);if(!q)return'';const g=r.gs[q];
-  return`<span>Nửa đầu <b class="${cls(r.h1[q]||0)}">${pct(r.h1[q],1)}</b> · nửa sau <b class="${cls(r.h2[q]||0)}">${pct(r.h2[q],1)}</b></span>`+(g&&g.rc!=null?`<span>Lưới tốt nhất ${fmt(g.st,2)}% (${pct(g.rc,1)})</span>`:'')};
+  return`<span>Nửa đầu <b class="${clsP(r.h1[q],1)}">${pct(r.h1[q],1)}</b> · nửa sau <b class="${clsP(r.h2[q],1)}">${pct(r.h2[q],1)}</b></span>`+(g&&g.rc!=null?`<span>Lưới tốt nhất ${fmt(g.st,2)}% (${pct(g.rc,1)})</span>`:'')};
  const note=r=>{if(!r.best)return'–';if(all){const q=run2(r);return q?'Thứ nhì: '+NM(q)+' '+pct(r.bt[q].rc,1):'–'}
   return r.best==k?'<span class="pos">'+NM(k)+' là tốt nhất với sản phẩm này</span>':'Tốt hơn: '+NM(r.best)+' '+pct(r.bt[r.best].rc,1)};
  /* Mỗi sản phẩm là một thẻ: hạng, mã, xu hướng, kết quả chạy thử, thanh so sánh, các chỉ số phụ */
  $('tb').innerHTML=sh.length?sh.map(x=>{const r=x.r,s=r.s,b=bOf(r),rc=b&&b.rc!=null?b.rc:null;
-   return`<div class="pc${x.ok?'':' fade'}${r.sym==selSym?' sel':''}" data-s="${esc(r.sym)}"><div class="t"><span class="rk">${x.ok?++j:'–'}</span><b>${esc(r.sym)}</b><span class="tag">${trLabel(s)}</span>${all&&r.best?`<span class="pm">${NM(r.best)}</span>`:''}<span class="res ${cls(rc||0)}">${b&&b.e?'<span class="wn">lỗi</span>':rc==null?'–':pct(rc)}</span></div>`+
+   return`<div class="pc${x.ok?'':' fade'}${r.sym==selSym?' sel':''}" data-s="${esc(r.sym)}"><div class="t"><span class="rk">${x.ok?++j:'–'}</span><b>${esc(r.sym)}</b><span class="tag">${trLabel(s)}</span>${all&&r.best?`<span class="pm">${NM(r.best)}</span>`:''}<span class="res ${clsP(rc)}">${b&&b.e?'<span class="wn">lỗi</span>':rc==null?'–':pct(rc)}</span></div>`+
    `<div class="bar"><i class="${rc<0?'neg':'pos'}" style="width:${rc==null?0:Math.min(100,Math.abs(rc)/mx*100)}%"></i></div>`+
    `<div class="mt">${r.tk?(r.tk.bad?`<span class="wn">Không đáng tin: bước giá ${fmt(r.tk.pc,2)}%</span>`:`<span class="wn">Bước giá ${fmt(r.tk.pc,2)}%</span>`):''}<span>${note(r)}</span>${hv(r)}<span>Giá ${pct(s.chg)}</span><span>Chạm mắc ${fmt(s.tc,2)}/nến</span><span>Biến động ${fmt(s.vo,2)}%</span><span>Sụt giảm ${fmt(s.dd,1)}%</span>${r.vol!=null&&isFinite(r.vol)?'<span>GD 24h '+fmt(r.vol/1e6,1)+' tr</span>':''}</div></div>`}).join('')
   :'<p class="st">Không có sản phẩm nào đạt bộ lọc. Hãy nới bộ lọc hoặc bật “Hiện cả sản phẩm không đạt bộ lọc”.</p>';
@@ -2328,7 +2332,7 @@ function render(){const C=$('resC');if(!R.length){C.hidden=true;$('detC').hidden
  detail();anRender()}
 function detail(){const r=R.find(x=>x.sym==selSym),C=$('detC');if(!r){C.hidden=true;return}C.hidden=false;const s=r.s,B=r.B,dc=s.a>=1000?2:s.a>=10?3:s.a>=1?4:6;
  $('detT').textContent='Chi tiết · '+r.sym;
- $('detM').innerHTML=[['Xu hướng',trLabel(s)+' · '+fmt(s.z,2),''],['Thay đổi giá',pct(s.chg),cls(s.chg)],['Giá đầu → cuối',fmt(s.a,dc)+' → '+fmt(s.c,dc),''],['Biến động TB mỗi nến',fmt(s.vo,2)+'%',''],['Chạm mắc mỗi nến',fmt(s.tc,2),''],['Sụt giảm giá tối đa',fmt(s.dd,1)+'%',''],['Giao dịch 24 giờ',r.vol!=null&&isFinite(r.vol)?fmt(r.vol/1e6,1)+' triệu':'–',''],['Tương quan '+(cbAvg()?'TB với các sản phẩm khác':'với '+cbNm()),(v=>v==null?'–':fmt(v,2)+' · '+cbWord(v))(cbCalc(anList()).get(r.sym)),''],['Dữ liệu',B.length+' nến '+TFN[meta.tf]+' · '+dd2(B[0].t)+' → '+dd2(B[B.length-1].t),'']]
+ $('detM').innerHTML=[['Xu hướng',trLabel(s)+' · '+fmt(s.z,2),''],['Thay đổi giá',pct(s.chg),clsP(s.chg)],['Giá đầu → cuối',fmt(s.a,dc)+' → '+fmt(s.c,dc),''],['Biến động TB mỗi nến',fmt(s.vo,2)+'%',''],['Chạm mắc mỗi nến',fmt(s.tc,2),''],['Sụt giảm giá tối đa',fmt(s.dd,1)+'%',''],['Giao dịch 24 giờ',r.vol!=null&&isFinite(r.vol)?fmt(r.vol/1e6,1)+' triệu':'–',''],['Tương quan '+(cbAvg()?'TB với các sản phẩm khác':'với '+cbNm()),(v=>v==null?'–':fmt(v,2)+' · '+cbWord(v))(cbCalc(anList()).get(r.sym)),''],['Dữ liệu',B.length+' nến '+TFN[meta.tf]+' · '+dd2(B[0].t)+' → '+dd2(B[B.length-1].t),'']]
   .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
  const c=(v,b)=>`<td class="${cls(v||0)}">${pct(v)}${b?' · '+b:''}</td>`;
  $('detTb').innerHTML='<tr><th>Phương pháp</th><th>Tổng lãi/lỗ</th><th>Nửa đầu</th><th>Nửa sau</th><th>Lưới tốt nhất</th><th>Đã chốt</th><th>Thả nổi</th><th>Sụt giảm tối đa</th><th>Lệnh/lô mở tối đa</th><th>Số lần cắt/bán</th></tr>'+
@@ -3999,7 +4003,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-04.4';
+const APP_VER='2026-12-04.5';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
