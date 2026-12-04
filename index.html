@@ -3642,20 +3642,24 @@ function openRisk(){const L=[];for(const r of C.rules){const P=r.t=='don'&&r.pos
   const cur=z.q*Math.max(0,(P.e-P.sl)*P.d);L.push({r,P,...z,cur,lock:(P.sl-P.e)*P.d>=0})}
  return{L,risk:L.reduce((a,x)=>a+x.cur,0),val:L.reduce((a,x)=>a+x.v,0)}}
 const pctC=v=>fmt(v/C.cap*100,1)+'%';
-function donTick(r,p,op,cu,at){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos;
+/* Xét một giá theo đúng quy tắc PP6 của Lab (lệnh chờ): đang có lệnh mà chạm cắt lỗ / chốt lời thì thoát; rồi (cả khi vừa thoát ở giá này, ví dụ cắt lỗ lệnh bán
+   ở đúng đỉnh kênh thì đảo chiều mua) giá đi qua đỉnh/đáy kênh thì vào đúng mức kênh, giá đầu tiên của nến đã vượt kênh thì vào ở giá đó;
+   mỗi chiều vào tối đa một lần mỗi nến. r.lq: giá trước đó trong nến, r.ed: các chiều đã vào trong nến r.eo */
+function donTick(r,p,op,cu,at){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos,y0=r.lq&&r.lq.op===op?r.lq.p:null;r.lq={op,p};
+ if(r.eo!==op){r.eo=op;r.ed=[]}
  if(P){const hs=P.d>0?p<=P.sl:p>=P.sl,ht=P.tp!=null&&(P.d>0?p>=P.tp:p<=P.tp);if(!hs&&!ht)return;
-  const y=hs?P.sl:P.tp,rm=(y-P.e)*P.d/Math.abs(P.e-P.s0);r.pos=null;r.blk=op;
+  const y=hs?P.sl:P.tp,rm=(y-P.e)*P.d/Math.abs(P.e-P.s0);r.pos=null;
   const j=C.jr.find(z=>z.id===P.j);if(j&&j.st=='open'){j.st='closed';j.x=y;j.tx=Date.now();j.why=hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời';j.rS=rm}save();
   notify({r,cu,at,title:`${r.sym} ${TF}: THOÁT lệnh ${P.d>0?'MUA':'BÁN'} · ${hs?(P.sl===P.s0?'cắt lỗ':'thoát theo kênh'):'chốt lời'}`,
-   body:`Giá ${pf(p)} chạm ${hs?'mức cắt lỗ':'mức chốt lời'} ${pf(y)}. Lệnh vào ${pf(P.e)} · kết quả khoảng ${fmtS(rm,2)}R (chưa tính phí).`});return}
- if(r.blk===op)return;
- const d=p>=h.hi&&r.side!='sell'?1:p<=h.lo&&r.side=='both'?-1:0;if(!d)return;
- const e=p,sl=q.atr>0&&h.atr>0?e-d*q.atr*h.atr:d>0?h.xl:h.xh;if(!((e-sl)*d>0))return;
+   body:`Giá ${pf(p)} chạm ${hs?'mức cắt lỗ':'mức chốt lời'} ${pf(y)}. Lệnh vào ${pf(P.e)} · kết quả khoảng ${fmtS(rm,2)}R (chưa tính phí).`})}
+ const up=r.side!='sell'&&!r.ed.includes(1)&&p>=h.hi&&(y0==null||y0<h.hi),dn=r.side=='both'&&!r.ed.includes(-1)&&p<=h.lo&&(y0==null||y0>h.lo);
+ const d=up?1:dn?-1:0;if(!d)return;r.ed.push(d);
+ const e=y0==null?p:d>0?h.hi:h.lo,sl=q.atr>0&&h.atr>0?e-d*q.atr*h.atr:d>0?h.xl:h.xh;if(!((e-sl)*d>0))return;
  const rk=Math.abs(e-sl),tp=q.rr>0?e+d*q.rr*rk:null;
  const O=openRisk();const j={id:'j'+Date.now(),sym:r.sym,tf:r.tf,d,e,sl0:sl,tp,t:Date.now(),q:{...q},st:'open'};C.jr.unshift(j);if(C.jr.length>300)C.jr.length=300;
  r.pos={d,e,sl,s0:sl,tp,t:Date.now(),j:j.id};save();
  notify({r,cu,at,title:`${r.sym} ${TF}: PP6 → ${d>0?'MUA':'BÁN'} (phá ${d>0?'đỉnh':'đáy'} kênh ${q.n} nến)`,
-  body:`Giá ${pf(p)} ${d>0?'vượt đỉnh':'thủng đáy'} kênh ${pf(d>0?h.hi:h.lo)}.\nCắt lỗ ${pf(sl)} (${q.atr>0?fmt(q.atr,2)+' × ATR':d>0?'đáy kênh thoát':'đỉnh kênh thoát'}, cách ${fmt(rk/e*100,2)}%)`+
+  body:`Giá ${pf(p)} ${d>0?'vượt đỉnh':'thủng đáy'} kênh ${pf(d>0?h.hi:h.lo)}.`+(e!==p?` Robot tính lệnh từ giá vào ${pf(e)} (lệnh chờ ở ${d>0?'đỉnh':'đáy'} kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.`:'')+`\nCắt lỗ ${pf(sl)} (${q.atr>0?fmt(q.atr,2)+' × ATR':d>0?'đáy kênh thoát':'đỉnh kênh thoát'}, cách ${fmt(rk/e*100,2)}%)`+
    (tp!=null?` · chốt lời ${pf(tp)} (1:${fmt(q.rr,1)})`:' · không chốt lời cố định, cắt lỗ dời theo kênh '+q.x+' nến')+
    sizeTxt(e,sl,O)+
    '\nRobot sẽ nhắc dời cắt lỗ và nhắc thoát. Không vào lệnh thì bấm “Bỏ lệnh đang theo dõi”.'})}
@@ -3722,7 +3726,7 @@ function open(g,i){if(g!==R.gen||!C.on||document.hidden)return;const S=R.syms.sp
  ws.onopen=()=>{ok=true;R.ok=true;R.retry=0;R.last=Date.now();R.msg='';status()};
  ws.onmessage=ev=>{if(g!==R.gen)return;let m;try{m=JSON.parse(ev.data)}catch(e){return}const d=m.data||m;if(d.e!=='kline')return;R.last=Date.now();
   const k=d.k,sym=d.s,b={t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c},z=R.kl[sym],P=[];if(!(b.c>0))return;
-  if(!z||b.t>z.t)P.push(...(b.c>=b.o?[b.l,b.h]:[b.h,b.l]));
+  if(!z||b.t>z.t)P.push(...(b.c>=b.o?[b.o,b.l,b.h]:[b.o,b.h,b.l]));
   else if(b.t===z.t){if(b.h>z.h)P.push(b.h);if(b.l<z.l)P.push(b.l)}
   else return;
   P.push(b.c);R.kl[sym]={t:b.t,h:b.h,l:b.l};C.seen[sym]=b.t;const t=Date.now();feed(sym,P.map(p=>({p,t})));if(R.view)lazyStat()};
@@ -3893,7 +3897,7 @@ $b('rules').onclick=e=>{const el=e.target.closest('button[data-a]');if(!el)retur
  if(a=='del'){if(R.del!==r.id){R.del=r.id;renderRules();return}C.rules=C.rules.filter(x=>x!==r);R.T.delete(r.id);R.del=null}
  else if(a=='tg'){r.on=!r.on;if(r.on){r.since=Date.now();r.armed=true;r.u=r.d=null;r.ck=null;r.ch=null}}
  else if(a=='op'){window.tlGop.open(r.book,R.px[r.sym]);return}
- else if(a=='np'){const j=r.pos&&C.jr.find(z=>z.id===r.pos.j);if(j&&j.st=='open')j.st='skip';r.pos=null;r.blk=r.ch?r.ch.op:null}
+ else if(a=='np'){const j=r.pos&&C.jr.find(z=>z.id===r.pos.j);if(j&&j.st=='open')j.st='skip';r.pos=null;if(r.ch){r.eo=r.ch.op;r.ed=[1,-1]}}
  R.del=null;save();if(C.on&&syms().join(',')!==R.syms)connect();renderAll()};
 $b('log').onclick=e=>{const el=e.target.closest('button[data-lo]');if(!el)return;const x=C.log[+el.dataset.lo];if(x&&x.book)window.tlGop.open(x.book,x.y)};
 $b('clr').onclick=()=>{if(!R.clr){R.clr=1;$b('clr').textContent='Bấm lần nữa để xóa hẳn';return}C.log=[];save();renderLog()};
@@ -3984,7 +3988,7 @@ nav.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefau
 /* ===== Tự cập nhật khi có bản mới trên GitHub Pages =====
    Mỗi lần sửa app phải đổi APP_VER. Khi mở app hoặc quay lại app, tải lại index.html (bỏ qua bộ nhớ đệm)
    để so phiên bản: vừa mở app thì tự tải lại; đang dùng thì hiện thanh báo để bạn chọn lúc cập nhật. */
-const APP_VER='2026-12-04.3';
+const APP_VER='2026-12-04.4';
 (()=>{
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){}
 if(!/^https?:$/.test(location.protocol)||inFrame)return;
@@ -5495,6 +5499,8 @@ const TR=[
 ["không chốt lời cố định, cắt lỗ dời theo kênh {} nến","no fixed take profit, stop trails the {}-candle channel","无固定止盈，止损随 {} 根 K 线通道移动"],
 ["Robot sẽ nhắc dời cắt lỗ và nhắc thoát. Không vào lệnh thì bấm “Bỏ lệnh đang theo dõi”.","Robot will alert you to move the stop and to exit. If you don't take the trade, tap “Drop tracked trade”.","Robot 会提醒移动止损和离场。若未入场，请点击“放弃跟踪的交易”。"],
 ["Bỏ lệnh đang theo dõi","Drop tracked trade","放弃跟踪的交易"],
+["Robot tính lệnh từ giá vào {} (lệnh chờ ở đỉnh kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Robot tracks the trade from entry {} (a stop order at the channel top, as in the backtest); your real fill goes in the PP6 trade journal.","Robot 按入场价 {} 跟踪订单（在通道顶部挂单，与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
+["Robot tính lệnh từ giá vào {} (lệnh chờ ở đáy kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.","Robot tracks the trade from entry {} (a stop order at the channel bottom, as in the backtest); your real fill goes in the PP6 trade journal.","Robot 按入场价 {} 跟踪订单（在通道底部挂单，与回测一致）；您的真实成交价记在 PP6 交易日志中。"],
 ["Mở sổ & tính lệnh","Open book & calculate","打开账本并计算订单"],
 ["Mở sổ","Open book","打开账本"],
 ["Không vào lệnh","Not taken","未入场"],
