@@ -642,11 +642,11 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div class="fgh sep">Lưới · dùng một phần vốn</div>
 <div class="grid g2" style="margin-top:4px">
  <label class="full">Sản phẩm (tối đa 10; để trống = không dùng lưới)<textarea id="m_g" autocapitalize="characters" autocomplete="off" placeholder="Mã Binance, cách nhau bằng dấu phẩy" style="min-height:44px"></textarea></label>
- <label>Phương pháp<select id="m_gm"><option value="buyrb">PP4 Mua khi hồi</option><option value="buygrid">PP1 Buy grid</option></select></label>
+ <label class="full">Phương pháp<select id="m_gm"><option value="buyrb">PP4: Buy grid · Mua khi hồi</option><option value="buygrid">PP1: Buy grid</option></select></label>
  <label>Vốn cho lưới (%)<input id="m_gw" type="number" step="any" min="0" max="100" inputmode="decimal"></label>
  <label>Lưới (%)<input id="m_gst" type="number" step="any" min="0" inputmode="decimal"></label>
  <label>Tối đa lệnh<input id="m_gmx" type="number" step="1" min="1" inputmode="numeric"></label>
- <label class="full">Dừng lưới khi lỗ (% phần vốn lưới; 0 = không dừng)<input id="m_gstop" type="number" step="any" min="0" inputmode="decimal"></label>
+ <label>Dừng khi lỗ (%)<input id="m_gstop" type="number" step="any" min="0" inputmode="decimal" title="% phần vốn lưới; 0 = không dừng"></label>
 </div>
 </div>
 <div class="btns"><button id="m_run">▶ Chạy thử danh mục</button><button class="s" id="m_stop" hidden>Dừng</button><button class="s" id="m_setB" hidden>Ẩn thiết lập</button></div>
@@ -2619,7 +2619,7 @@ function mode(m){if(!['tim','opt','dm','an'].includes(m))m='tim';U.mode=m;D('tab
  for(const b of D('f_seg').children)b.classList.toggle('on',b.dataset.m==m);keepU();if(window.tlHdrRef)tlHdrRef()}
 D('f_seg').onclick=e=>{const b=e.target.closest('button[data-m]');if(b){mode(b.dataset.m);scrollTo({top:0})}};
 window.tlChips=window.tlChips||{};const chip0=tlChips.loc;
-tlChips.loc=()=>U.mode=='dm'?'Danh mục':U.mode=='opt'?'Tối ưu · '+NM(U.m)+' · '+(U.kind=='all'?'Chung':U.sym.replace(/USDT$/,'')+' '+TFN[U.tf]):U.mode=='an'?'Phân tích · '+(chip0?chip0().split(' · ').pop():''):(chip0?chip0():'');/* Phân tích không theo phương pháp: chỉ ghi khung */
+tlChips.loc=()=>U.mode=='dm'?(window.tlDmChip?tlDmChip():''):U.mode=='opt'?NM(U.m)+' · '+(U.kind=='all'?'Chung':U.sym.replace(/USDT$/,'')+' '+TFN[U.tf]):U.mode=='an'?(chip0?chip0().split(' · ').pop():''):(chip0?chip0():'');/* Nhãn đầu trang chỉ ghi bối cảnh (phương pháp · khung), không lặp tên chế độ *//* Phân tích không theo phương pháp: chỉ ghi khung */
 
 /* ----- Tải nến đã đóng từ Binance (khoảng 6 năm gần nhất) ----- */
 let gen=0;const STOP={};
@@ -2951,7 +2951,9 @@ const NM=k=>'PP'+(Object.keys(METHODS).indexOf(k)+1);
 /* Thiết lập (lưu trên máy) */
 const M={d:'BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, LINKUSDT',set:'ref',risk:1,ddT:25,g:'BTCUSDT, ETHUSDT',gm:'buyrb',gw:40,gst:4,gmx:40,gstop:25};
 try{const v=JSON.parse(localStorage.getItem('tl_dm')||'{}');if(v&&typeof v=='object')Object.assign(M,v)}catch(e){}
-const keep=()=>{try{localStorage.setItem('tl_dm',JSON.stringify(M))}catch(e){}};
+const keep=()=>{try{localStorage.setItem('tl_dm',JSON.stringify(M))}catch(e){}if(window.tlHdrRef)tlHdrRef()};
+/* Nhãn đầu trang của Danh mục: PP6 + phương pháp lưới (không dùng lưới thì chỉ PP6) */
+window.tlDmChip=()=>'PP6'+(String(M.g||'').trim()?' + '+NM(M.gm):'');
 /* Bộ thông số PP6: mặc định, đề xuất chung, các bộ đã tối ưu */
 function sets(){const m=METHODS.donch,o=m.opt||{},d={};m.params.forEach(q=>{if(['n','x','atr','rr'].includes(q.k))d[q.k]=q.v});
  return[{id:'def',l:'Mặc định',p:d},...(o.ref?[{id:'ref',l:o.refS||o.refL||'Đề xuất chung',p:o.ref}]:[]),...(window.tlOptSaved?tlOptSaved('donch'):[])]}
@@ -3109,7 +3111,7 @@ $('res').addEventListener('click',e=>{const b=e.target.closest('#m_rdB');if(!b||
 $('run').onclick=run;$('stop').onclick=()=>{gen++;$('run').disabled=false;$('stop').hidden=true;msg('Đã dừng.')};
 for(const k of ['set','d','risk','ddT','g','gm','gw','gst','gmx','gstop'])$(k).addEventListener('change',read);
 $('notes').innerHTML=['PP6 tính rủi ro trên toàn bộ vốn (chỉ mua, lệnh chờ ở đỉnh kênh). Lưới dùng phần vốn đã chọn, chia đều cho các sản phẩm lưới; phần còn lại là tiền mặt.',
- 'Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).',
+ 'Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng (% phần vốn lưới; 0 = không dừng) thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: thiếu tiền mặt thì bỏ lệnh mua, vẫn giữ lệnh đang mở tới cuối chu kỳ.',
  'Dòng “Danh mục”: lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản, mỗi sản phẩm tính rủi ro trên vốn ban đầu cộng lãi/lỗ của riêng nó (không nhân dồn giữa các sản phẩm), nên tài khoản càng lớn thì lệnh càng nhỏ so với tài khoản. Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.',
  '“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản (trung bình · cao nhất). Trên 100% nghĩa là cần đòn bẩy.',
  'Dòng “Spot”: chạy lại chung một tài khoản, tính khối lượng như Robot. Rủi ro mỗi lệnh tính trên tổng tài sản (mọi sản phẩm và phần lưới), giá trị một lệnh tối đa bằng tổng tài sản. Lệnh tốn hơn tiền mặt còn lại thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh. Phần vốn của lưới để riêng cho lưới, PP6 không dùng.',
@@ -4370,11 +4372,12 @@ const TR=[
 ["PP4 Mua khi hồi","PP4 Buy on pullback","PP4 回调买入"],
 ["Vốn cho lưới (%)","Capital for grid (%)","网格资金 (%)"],
 ["Tối đa lệnh","Max orders","最多单数"],
-["Dừng lưới khi lỗ (% phần vốn lưới; 0 = không dừng)","Stop grid on loss (% of grid capital; 0 = never)","网格亏损止损（网格资金 %；0 = 不止损）"],
+["Dừng khi lỗ (%)","Stop on loss (%)","亏损止损 (%)"],
+["% phần vốn lưới; 0 = không dừng","% of grid capital; 0 = never","网格资金 %；0 = 不止损"],
 ["▶ Chạy thử danh mục","▶ Backtest portfolio","▶ 回测组合"],
 ["Giả định của danh mục","Portfolio assumptions","组合假设"],
 ["PP6 tính rủi ro trên toàn bộ vốn (chỉ mua, lệnh chờ ở đỉnh kênh). Lưới dùng phần vốn đã chọn, chia đều cho các sản phẩm lưới; phần còn lại là tiền mặt.","PP6 computes risk on total capital (buy only, stop order at the channel high). The grid uses the chosen share of capital, split evenly among grid assets; the rest is cash.","PP6 按全部资金计算风险（仅买入，在通道上沿挂止损买单）。网格使用所选比例的资金，平均分给各网格品种；其余为现金。"],
-["Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: hết tiền mặt thì cũng dừng chu kỳ (thận trọng, thực tế là ngừng mua).","Grids run in 90-day cycles, each cycle building a new grid at the cycle's opening price; when fully loaded they use all of that asset's capital (no leverage). If losses hit the stop level everything is closed until the next cycle. Grids buy a fixed quantity, so the higher the price the more each order costs: running out of cash also stops the cycle (conservative; in practice you'd stop buying).","网格按 90 天周期运行，每个周期在周期开盘价新建网格；满单时用完该品种的全部资金（无杠杆）。亏损触及止损线则全部平仓，等待下一个周期。网格买入固定数量，价格越高每单越贵：现金用完也会停止该周期（保守；实际中是停止买入）。"],
+["Lưới chạy theo chu kỳ 90 ngày, mỗi chu kỳ dựng lưới mới tại giá đầu chu kỳ; đủ lệnh thì dùng hết phần vốn của sản phẩm đó (không đòn bẩy). Lỗ chạm mức dừng (% phần vốn lưới; 0 = không dừng) thì cắt hết, chờ chu kỳ sau. Lưới mua số lượng cố định nên giá càng cao lệnh càng tốn tiền: thiếu tiền mặt thì bỏ lệnh mua, vẫn giữ lệnh đang mở tới cuối chu kỳ.","Grids run in 90-day cycles, each cycle building a new grid at the cycle's opening price; when fully loaded they use all of that asset's capital (no leverage). If losses hit the stop level (% of grid capital; 0 = never) everything is closed until the next cycle. Grids buy a fixed quantity, so the higher the price the more each order costs: when cash runs short, buys are skipped and open orders are kept until the cycle ends.","网格按 90 天周期运行，每个周期在周期开盘价新建网格；满单时用完该品种的全部资金（无杠杆）。亏损触及止损线（网格资金 %；0 = 不止损）则全部平仓，等待下一个周期。网格买入固定数量，价格越高每单越贵：现金不足时跳过买单，持仓保留到周期结束。"],
 ["Dòng “Danh mục”: lãi/lỗ của các sản phẩm cộng vào cùng một tài khoản, mỗi sản phẩm tính rủi ro trên vốn ban đầu cộng lãi/lỗ của riêng nó (không nhân dồn giữa các sản phẩm), nên tài khoản càng lớn thì lệnh càng nhỏ so với tài khoản. Phí 0,1% mỗi lệnh (lưới 0,05% mỗi lần khớp). Nến H4 khoảng 6 năm; sản phẩm niêm yết sau thì từ lúc niêm yết.","“Portfolio” row: each asset's P&L adds into one account, each asset computing risk on initial capital plus its own P&L (no compounding across assets), so the bigger the account the smaller each trade relative to it. Fee 0.1% per trade (grid 0.05% per fill). About 6 years of H4 candles; assets listed later start from their listing.","“组合”行：各品种盈亏计入同一账户，每个品种按初始资金加自身盈亏计算风险（品种之间不复利），所以账户越大，每单相对越小。每笔手续费 0.1%（网格每次成交 0.05%）。约 6 年 H4 K 线；较晚上市的品种从上市时开始。"],
 ["“Vốn dùng” = tổng giá trị các lệnh đang mở ÷ tài khoản (trung bình · cao nhất). Trên 100% nghĩa là cần đòn bẩy.","“Capital used” = total value of open trades ÷ account (average · max). Over 100% means leverage is needed.","“占用资金” = 持仓总值 ÷ 账户（平均 · 最高）。超过 100% 表示需要杠杆。"],
 ["Dòng “Spot”: chạy lại chung một tài khoản, tính khối lượng như Robot. Rủi ro mỗi lệnh tính trên tổng tài sản (mọi sản phẩm và phần lưới), giá trị một lệnh tối đa bằng tổng tài sản. Lệnh tốn hơn tiền mặt còn lại thì chỉ mua phần còn lại; còn chưa tới 1% thì bỏ lệnh. Phần vốn của lưới để riêng cho lưới, PP6 không dùng.","“Spot” row: reruns everything in one shared account, sizing like the Robot. Risk per trade is on total equity (all assets and the grid part), one trade's value at most total equity. If a trade costs more than the remaining cash only the remainder is bought; under 1% the trade is skipped. The grid's share of capital is kept for the grid; PP6 does not use it.","“Spot”行：在同一个共享账户中重新运行，数量计算与 Robot 相同。每笔风险按总资产（所有品种和网格部分）计算，单笔金额最多等于总资产。单笔所需超过剩余现金时只买剩余部分；不足 1% 则放弃该单。网格的资金份额留给网格，PP6 不使用。"],
@@ -4753,8 +4756,6 @@ const TR=[
 ["24 giờ · cao 60,751.05 · thấp 58,800","24h · high 60,751.05 · low 58,800","24 小时 · 最高 60,751.05 · 最低 58,800"],
 ["Mất kết nối, đang kết nối lại…","Connection lost, reconnecting…","连接中断，正在重连…"],
 ["Tất cả PP · H4","All methods · H4","全部方法 · H4"],
-["Tối ưu · PP6 · Chung","Optimize · PP6 · General","优化 · PP6 · 通用"],
-["Phân tích · H4","Analysis · H4","分析 · H4"],
 ["Tự nhập 13 mã · H4 · 500 nến · lưới 1%","Custom 13 symbols · H4 · 500 candles · grid 1%","自定义 13 个代码 · H4 · 500 根 K 线 · 网格 1%"],
 ["Đang lấy danh sách sản phẩm…","Fetching the asset list…","正在获取品种列表…"],
 ["Đang tải và chạy thử 1/3 · ETHUSDT…","Loading and backtesting 1/3 · ETHUSDT…","正在加载并回测 1/3 · ETHUSDT…"],
