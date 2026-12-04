@@ -14,7 +14,7 @@
 :root{--bg:#0b0d10;--card:#181c23;--tx:#e9ecf1;--mu:#858d9a;--bd:#333b46;--ac:#4f8cff;--up:#34c46a;--dn:#f05252;--wn:#f5a524;
  --num:"SF Mono",ui-monospace,Menlo,"DejaVu Sans Mono",monospace;--tbar:#0a0c0f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 /* Nền trang màu đen để các khung nổi khối; --page/--ptx/--pmu chỉ dùng cho phần nằm trực tiếp trên nền trang */
-:root{--page:#000;--ptx:#f2f4f7;--pmu:#a3acb7;--blift:inset 0 1px 0 rgba(255,255,255,.22),0 3px 10px color-mix(in srgb,var(--ac) 32%,transparent),0 1px 2px rgba(0,0,0,.5);--lift:inset 0 1px 0 rgba(255,255,255,.07),0 2px 6px rgba(0,0,0,.5)}
+:root{--page:#000;--ptx:#f2f4f7;--pmu:#a3acb7;--fl:#20252d;--flift:inset 0 1px 0 rgba(255,255,255,.09),0 10px 30px rgba(0,0,0,.75);--blift:inset 0 1px 0 rgba(255,255,255,.22),0 3px 10px color-mix(in srgb,var(--ac) 32%,transparent),0 1px 2px rgba(0,0,0,.5);--lift:inset 0 1px 0 rgba(255,255,255,.07),0 2px 6px rgba(0,0,0,.5)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--page);color:var(--tx);font:15px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 main{max-width:980px;margin:0 auto;padding:4px 12px calc(84px + env(safe-area-inset-bottom,0px))}
@@ -77,7 +77,7 @@ ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
 .lr.now span{width:auto;min-width:64px}
 [hidden]{display:none!important}
 /* Thanh báo có bản mới */
-#upd{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:10px;align-items:center;max-width:560px;margin:0 auto;padding:10px 12px;background:var(--card);color:var(--tx);border:1px solid var(--ac);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+#upd{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:10px;align-items:center;max-width:560px;margin:0 auto;padding:10px 12px;color:var(--tx);border:1px solid var(--ac);border-radius:12px;background:var(--fl);box-shadow:var(--flift);font-size:14px}
 #upd span{flex:1}#upd button{flex:none;padding:8px 12px}#upd button.s{border:0}
 /* Trợ lý gộp lệnh */
 .wn{color:var(--wn)}
@@ -120,7 +120,7 @@ button.x{background:transparent;color:var(--dn);border:1px solid var(--dn)}
 .ovr button.on{background:var(--ac);color:#fff}
 .ovr button i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
 /* Lab: thanh điều khiển nổi ở đáy màn hình (trên thanh tab) */
-#dock{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:24;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.55)}
+#dock{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:24;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--bd);border-radius:14px;background:var(--fl);box-shadow:var(--flift)}
 /* Dòng Giá · Tổng và hàng nút: dùng chung cho thanh nổi và khung điều khiển gốc của Lab */
 .dk-i{display:flex;justify-content:space-between;gap:10px;font:600 13px/1.3 var(--num);padding:0 4px;white-space:nowrap}.dk-i span{color:var(--mu);min-width:0;overflow:hidden;text-overflow:ellipsis}.dk-i b{flex:none}
 /* Dòng 2: tiến độ nến, mắc lưới; một dòng, không đổi chiều cao khi số dài ra */
@@ -198,7 +198,7 @@ label.chk input{width:22px;height:22px;flex:none;margin:0}
 #tabBot .lg{border-bottom:1px solid var(--bd);padding:8px 2px;font-size:13px}
 #tabBot .lg time{color:var(--mu);font-size:12px;margin-right:6px}#tabBot .lg div{white-space:pre-line;margin-top:2px}
 #tabBot .lg button{margin-top:6px;padding:6px 10px}
-#botT{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:30;max-width:560px;max-height:60vh;overflow-y:auto;margin:0 auto;padding:12px;background:var(--card);color:var(--tx);border:2px solid var(--wn);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:14px}
+#botT{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:30;max-width:560px;max-height:60vh;overflow-y:auto;margin:0 auto;padding:12px;color:var(--tx);border:2px solid var(--wn);border-radius:12px;background:var(--fl);box-shadow:var(--flift);font-size:14px}
 #botT b{display:block;margin-bottom:4px}#botT div{white-space:pre-line}#botT .row{margin-top:10px}#botT .row button{flex:1 1 100px;padding:8px 10px}
 /* Giữ tab để kéo đổi vị trí */
 .tab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .12s,box-shadow .12s}
@@ -275,12 +275,12 @@ button.sm{flex:none!important;padding:6px 12px;font-size:13px}#demoC{display:blo
 details.more>summary{list-style:none}details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:'›';display:inline-block;margin-left:6px;transition:transform .15s}details.more[open]>summary::after{transform:rotate(90deg)}details.more>summary{cursor:pointer;color:var(--ac);font-size:13px;font-weight:600}
 /* Giao diện sáng (Cài đặt → Giao diện); mặc định vẫn là tối */
-html.lt{--blift:inset 0 1px 0 rgba(255,255,255,.25),0 3px 10px color-mix(in srgb,var(--ac) 30%,transparent),0 1px 2px rgba(16,24,40,.15);--lift:0 1px 2px rgba(16,24,40,.08),0 3px 10px rgba(16,24,40,.07);--bg:#f2f3f6;--card:#fff;--tx:#14171c;--mu:#5d6572;--bd:#d2d7de;--up:#13994a;--dn:#d93636;--wn:#c77700;--tbar:#fff;color-scheme:light;--page:#f2f2f7;--ptx:#0d0f12;--pmu:#6b7280}
+html.lt{--fl:#fff;--flift:0 10px 30px rgba(16,24,40,.2),0 2px 6px rgba(16,24,40,.1);--blift:inset 0 1px 0 rgba(255,255,255,.25),0 3px 10px color-mix(in srgb,var(--ac) 30%,transparent),0 1px 2px rgba(16,24,40,.15);--lift:0 1px 2px rgba(16,24,40,.08),0 3px 10px rgba(16,24,40,.07);--bg:#f2f3f6;--card:#fff;--tx:#14171c;--mu:#5d6572;--bd:#d2d7de;--up:#13994a;--dn:#d93636;--wn:#c77700;--tbar:#fff;color-scheme:light;--page:#f2f2f7;--ptx:#0d0f12;--pmu:#6b7280}
 html.lt .chip,html.lt .pill,html.lt .pc .tag{background:#e8ebf0;color:#4b5462}html.lt .tabs{border-top-color:#dfe3e8}html.lt .tab{color:#8a919c}
 html.lt .sheet{background:var(--page)}html.lt .grp{background:#fff}html.lt .grp>*+*{border-top-color:#e6e8ec}html.lt .cb,html.lt .sa{background:#e6e8ec}
 html.lt .fgh{color:#5d6572}html.lt .fgh.sep{border-top-color:#e6e8ec}html.lt .ovb,html.lt .ovr{background:rgba(255,255,255,.94)}
 html.lt .pal button.on{border-color:#14171c;box-shadow:inset 0 0 0 2px #fff}html.lt .tab.hold{box-shadow:0 6px 16px rgba(0,0,0,.15)}
-html.lt #dock{box-shadow:0 6px 20px rgba(0,0,0,.15)}
+
 /* Màn hình Tài khoản và Cài đặt (dùng chung khung .sheet của màn hình chỉ báo) */
 .pf{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 18px}
 .av{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 30px/1 -apple-system,system-ui,sans-serif;color:#fff;background:var(--ac);background:linear-gradient(140deg,var(--ac),color-mix(in srgb,var(--ac) 50%,#000))}
