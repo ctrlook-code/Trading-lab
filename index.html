@@ -534,7 +534,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
  <label>Lưới (%)<input id="f_step" type="number" step="any" min="0" inputmode="decimal"></label>
 </div>
 
-<label id="f_listW" style="margin-top:10px" hidden>Mã sản phẩm theo Binance, cách nhau bằng dấu phẩy hoặc xuống dòng (tối đa 100 mã)<textarea id="f_list" autocapitalize="characters" autocomplete="off"></textarea></label>
+<label id="f_listW" style="margin-top:10px" hidden>Sản phẩm (tối đa 100)<textarea id="f_list" autocapitalize="characters" autocomplete="off" placeholder="Mã Binance, cách nhau bằng dấu phẩy" style="min-height:64px"></textarea></label>
 </section>
 </div>
 
@@ -616,7 +616,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <details class="more" id="o_mnoD" hidden><summary>Vì sao một số phương pháp chưa tối ưu được?</summary><ul id="o_mno" style="margin-top:6px"></ul></details>
 <div class="lb2">Áp dụng cho</div>
 <div class="seg sm" id="o_kind"><button data-k="all" class="on">Chung · nhiều sản phẩm</button><button data-k="one">Riêng · 1 sản phẩm</button></div>
-<div id="o_allW"><label>Danh sách sản phẩm (mã Binance, cách nhau bằng dấu phẩy, tối đa 30)<textarea id="o_list" autocapitalize="characters" autocomplete="off" style="min-height:64px"></textarea></label>
+<div id="o_allW"><label>Sản phẩm (tối đa 30)<textarea id="o_list" autocapitalize="characters" autocomplete="off" placeholder="Mã Binance, cách nhau bằng dấu phẩy" style="min-height:64px"></textarea></label>
 <p class="cap" id="o_allC" style="margin:6px 0 0"></p></div>
 <div id="o_oneW" class="grid" hidden><label>Sản phẩm<input id="o_sym" placeholder="Mã Binance, ví dụ BTCUSDT" autocapitalize="characters" autocomplete="off"></label><label>Khung nến<select id="o_tf"></select></label></div>
 <div class="btns"><button id="o_run">▶ Tính bộ thông số tốt nhất</button><button class="s" id="o_stop" hidden>Dừng</button></div>
@@ -634,14 +634,14 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div id="m_setup">
 <div class="fgh">PP6 Donchian · rủi ro tính trên toàn bộ vốn</div>
 <div class="grid g2" style="margin-top:4px">
- <label class="full">Sản phẩm (mã Binance, tối đa 20)<input id="m_d" autocapitalize="characters" autocomplete="off"></label>
+ <label class="full">Sản phẩm (tối đa 20)<textarea id="m_d" autocapitalize="characters" autocomplete="off" placeholder="Mã Binance, cách nhau bằng dấu phẩy" style="min-height:64px"></textarea></label>
  <label class="full">Bộ thông số<select id="m_set"></select></label>
  <label>Rủi ro mỗi lệnh (%)<input id="m_risk" type="number" step="any" min="0" inputmode="decimal"></label>
  <label>Spot sụt giảm tối đa (%)<input id="m_ddT" type="number" step="any" min="1" max="90" inputmode="decimal"></label>
 </div>
 <div class="fgh sep">Lưới · dùng một phần vốn</div>
 <div class="grid g2" style="margin-top:4px">
- <label class="full">Sản phẩm (tối đa 10; để trống = không dùng lưới)<input id="m_g" autocapitalize="characters" autocomplete="off"></label>
+ <label class="full">Sản phẩm (tối đa 10; để trống = không dùng lưới)<textarea id="m_g" autocapitalize="characters" autocomplete="off" placeholder="Mã Binance, cách nhau bằng dấu phẩy" style="min-height:44px"></textarea></label>
  <label>Phương pháp<select id="m_gm"><option value="buyrb">PP4 Mua khi hồi</option><option value="buygrid">PP1 Buy grid</option></select></label>
  <label>Vốn cho lưới (%)<input id="m_gw" type="number" step="any" min="0" max="100" inputmode="decimal"></label>
  <label>Lưới (%)<input id="m_gst" type="number" step="any" min="0" inputmode="decimal"></label>
@@ -4267,7 +4267,8 @@ const TR=[
 ["Danh sách tự nhập","Custom list","自定义列表"],
 ["Số sản phẩm","Number of assets","品种数量"],
 ["Lưới (%)","Grid (%)","网格 (%)"],
-["Mã sản phẩm theo Binance, cách nhau bằng dấu phẩy hoặc xuống dòng (tối đa 100 mã)","Binance symbols, separated by commas or new lines (up to 100)","Binance 代码，用逗号或换行分隔（最多 100 个）"],
+["Sản phẩm (tối đa 1)","Assets (up to 1)","品种（最多 1 个）"],
+["Mã Binance, cách nhau bằng dấu phẩy","Binance symbols, comma separated","Binance 代码，逗号分隔"],
 ["Dữ liệu","Data","数据"],
 ["Top 20 giao dịch nhiều nhất · H4 · 500 nến · lưới 1%","Top 20 most traded · H4 · 500 candles · grid 1%","Top 20 成交最多 · H4 · 500 根 K 线 · 网格 1%"],
 ["▶ Bắt đầu lọc","▶ Start scan","▶ 开始筛选"],
@@ -4343,7 +4344,6 @@ const TR=[
 ["Áp dụng cho","Apply to","应用于"],
 ["Chung · nhiều sản phẩm","General · many assets","通用 · 多个品种"],
 ["Riêng · 1 sản phẩm","Specific · 1 asset","单独 · 1 个品种"],
-["Danh sách sản phẩm (mã Binance, cách nhau bằng dấu phẩy, tối đa 30)","Asset list (Binance symbols, comma separated, up to 30)","品种列表（Binance 代码，逗号分隔，最多 30 个）"],
 ["12 sản phẩm × khung H4 và D1 · 252 bộ thông số. Ước tính trên điện thoại: khoảng 5–8 phút.","12 assets × H4 and D1 · 252 parameter sets. Estimated on a phone: about 5–8 minutes.","12 个品种 × H4 和 D1 · 252 组参数。手机上预计约 5–8 分钟。"],
 ["H1 (chậm hơn)","H1 (slower)","H1（较慢）"],
 ["▶ Tính bộ thông số tốt nhất","▶ Find the best parameter set","▶ 计算最佳参数组"],
@@ -4361,7 +4361,6 @@ const TR=[
 ["Danh mục kết hợp","Combined portfolio","组合回测"],
 ["Chạy thử PP6 Donchian (phần chính) và một phương pháp lưới (phần phụ) chung một tài khoản trên khoảng 6 năm nến H4, có phí 0,1% (PP6: cộng thêm bước giá với mã có bước giá từ 0,1% giá).","Backtests PP6 Donchian (main part) and a grid method (side part) in one shared account over about 6 years of H4 candles, with a 0.1% fee (PP6: plus the price tick for symbols whose tick is at least 0.1% of price).","在约 6 年 H4 K 线上，用同一个账户回测 PP6 Donchian（主体）和一种网格方法（辅助），含 0.1% 手续费（PP6：最小价格变动达到价格 0.1% 及以上的代码再加一个最小变动）。"],
 ["PP6 Donchian · rủi ro tính trên toàn bộ vốn","PP6 Donchian · risk on total capital","PP6 Donchian · 风险按全部资金计算"],
-["Sản phẩm (mã Binance, tối đa 20)","Assets (Binance symbols, up to 20)","品种（Binance 代码，最多 20 个）"],
 ["Bộ thông số","Parameter set","参数组"],
 ["Mặc định · 20/10/2/gồng","Default · 20/10/2/let run","默认 · 20/10/2/持有"],
 ["Đề xuất chung H4 (chạy thử 12 sản phẩm 2018–2026) · 30/15/1.5/1:3","General H4 suggestion (backtest 12 assets 2018–2026) · 30/15/1.5/1:3","通用 H4 建议（回测 12 个品种 2018–2026）· 30/15/1.5/1:3"],
