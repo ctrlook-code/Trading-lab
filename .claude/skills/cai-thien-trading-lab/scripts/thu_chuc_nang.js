@@ -552,7 +552,7 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
    K.push(await xem());
    const nut=await P.$$eval('#r_j .rule .row button',a=>a.map(e=>{const r=e.getBoundingClientRect(),n=e.nextElementSibling||e.previousElementSibling;return Math.abs(r.top-n.getBoundingClientRect().top)<1&&r.height<45}));
    await P.click('#r_jMore');K.push(await xem());await P.click('#r_jMore');K.push(await xem());
-   const id15=K[2].ids[15];await P.click(`#r_j [data-j=${id15}] button[data-ja=skip]`);await P.waitForTimeout(400);K.push(await xem());
+   const id15=K[2].ids[15];await P.click(`#r_j [data-j=${id15}] summary`,{timeout:2000}).catch(()=>{});await P.click(`#r_j [data-j=${id15}] button[data-ja=skip]`,{timeout:2000}).catch(()=>{});await P.waitForTimeout(400);K.push(await xem());
    const st15=await P.evaluate(id=>JSON.parse(localStorage.getItem('tl_bot')).jr.find(j=>j.id==id).st,id15);
    const op=await P.$$eval('#r_jset option',a=>a.map(o=>o.value));const ob=op.find(o=>o.endsWith('20/10/2/0'));await P.selectOption('#r_jset',ob);K.push(await xem());
    await P.selectOption('#r_jset',op.find(o=>o.endsWith('30/10/3/5')));K.push(await xem());
@@ -566,6 +566,32 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   if(!eq(K[5].ids,A.slice(0,10)))bad.push('về bộ A không thu gọn lại: '+K[5].ids.length);
   if(!v.nut.length||v.nut.some(x=>!x))bad.push('nút trong thẻ lệnh không một dòng ở 320 px: '+JSON.stringify(v.nut));
   ok('Nhật ký PP6 thu gọn: 10 lệnh mới nhất của bộ đang chọn, “Xem thêm” thêm 10, đổi bộ thì về 10, nút một dòng ở 320 px',!bad.length&&!E.length,bad.concat(E).join(' | '))}
+
+ /* Thẻ lệnh đã đóng và đủ giá khớp: ô nhập và nút thu vào dòng “Khớp vào → ra · kiểu lệnh”, bấm mới mở; lệnh đang mở hay thiếu giá khớp vẫn hiện ô nhập;
+    thẻ đang sửa giữ mở sau khi vẽ lại (cả khi vừa đủ giá khớp), thẻ đã đóng lại giữ đóng */
+ {const Q={n:30,x:10,atr:3,rr:5},L0={id:'f0',sym:'BTCUSDT',tf:'4h',d:1,e:100,sl0:90,tp:150,q:Q,why:'x'};
+  const jr=[{...L0,id:'f0',t:5e12,st:'open',ef:100.05},{...L0,id:'f1',t:4e12,st:'closed',x:90,tx:1,rS:-1,ef:100.05,xf:89.91,ot:'stop'},
+   {...L0,id:'f2',t:3e12,st:'closed',x:90,tx:1,rS:-1,ef:100.05},{...L0,id:'f3',t:2e12,st:'closed',x:150,tx:1,rS:5,ef:100.05,xf:149.85,ot:'mkt'},
+   {...L0,id:'f4',t:1e12,st:'closed',x:90,tx:1,rS:-1,ef:100.2,xf:89.5}];
+  const [v,E]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr})},async P=>{
+   const xem=()=>P.$$eval('#r_j [data-j]',a=>a.map(e=>{const d=e.querySelector('details.jf'),i=e.querySelector('input[data-f=xf]');
+    return[e.dataset.j,d?(d.open?'mở':'đóng'):'-',d?d.querySelector('summary').textContent:'',!!(i&&i.checkVisibility())]}));
+   /* thao tác hỏng (bản lỗi) không làm dừng cả bài: chờ ngắn rồi đi tiếp, kết quả sai sẽ bị bắt ở bước so */
+   const tap=s=>P.click(s,{timeout:2000}).catch(()=>{}),sua=async(id,v)=>{const s=`#r_j [data-j=${id}] input[data-f=xf]`;await P.fill(s,v,{timeout:2000}).then(()=>P.press(s,'Tab')).catch(()=>{});await P.waitForTimeout(400)};
+   const K=[await xem()];
+   await sua('f2','89.8');K.push(await xem());
+   await tap('#r_j [data-j=f1] summary');await sua('f1','89.7');K.push(await xem());
+   await tap('#r_j [data-j=f1] summary');await P.waitForTimeout(100);await sua('f2','89.6');K.push(await xem());
+   const luu=await P.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')).jr.filter(j=>j.id=='f1'||j.id=='f2').map(j=>j.xf));
+   return{K,luu}});
+  const K=v.K,bad=[],eq=(x,y)=>JSON.stringify(x)==JSON.stringify(y);
+  const D0=[['f0','-','',true],['f1','đóng','Khớp 100,05 → 89,91 · lệnh chờ',false],['f2','-','',true],['f3','đóng','Khớp 100,05 → 149,85 · thị trường',false],['f4','đóng','Khớp 100,2 → 89,5',false]];
+  if(!eq(K[0],D0))bad.push('ban đầu: '+JSON.stringify(K[0]));
+  if(!eq(K[1][2],['f2','mở','Khớp 100,05 → 89,8',true]))bad.push('vừa đủ giá khớp không giữ mở: '+JSON.stringify(K[1][2]));
+  if(!eq(K[2][1],['f1','mở','Khớp 100,05 → 89,7 · lệnh chờ',true]))bad.push('mở rồi sửa: '+JSON.stringify(K[2][1]));
+  if(K[3][1][1]!='đóng'||K[3][2][1]!='mở')bad.push('đóng lại không giữ đóng khi thẻ khác vẽ lại: '+JSON.stringify(K[3].slice(1,3)));
+  if(!eq(v.luu,[89.7,89.6]))bad.push('lưu: '+JSON.stringify(v.luu));
+  ok('Nhật ký PP6: thẻ đủ giá khớp thu ô nhập vào dòng “Khớp … → …”, thẻ đang sửa giữ mở, đóng lại giữ đóng',!bad.length&&!E.length,bad.concat(E).join(' | '))}
  const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
  const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
   st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});

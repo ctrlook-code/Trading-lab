@@ -4163,12 +4163,14 @@ function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules
    $b('jDN').innerHTML=[`Trung bình mỗi lệnh trên ${fmt(B.length,0)} lệnh có đủ giá khớp, tính theo R của từng lệnh: lúc vào + lúc ra + phí = trượt giá + phí.`,'Lúc vào gồm cả phần khoảng cắt lỗ đổi theo giá khớp vào.',
     ...(S.length>1?['Các ô dưới là trượt giá + phí TB từng sản phẩm, xấu nhất trước.']:[])].map(t=>`<span>${esc(t)}</span>`).join(' ')}}
  /* chỉ hiện 10 lệnh mới nhất, nút “Xem thêm” mở thêm 10 (nhật ký dài làm tab Robot rất dài trên điện thoại) */
+ /* lệnh đã đóng và đủ giá khớp: thu ô nhập và nút vào một dòng tóm tắt, bấm mới mở để sửa (R.jop: thẻ đang mở hoặc vừa sửa trong lần mở app này) */
+ const JO=R.jop||(R.jop=new Set()),OTL={stop:' · lệnh chờ',mkt:' · thị trường'};
  const JN=R.jn||10,L=JR.slice(0,JN),TF=t=>TFL[t]||t,st={open:'đang mở',closed:'đã đóng',skip:'không vào'};
- $b('j').innerHTML=L.map(j=>{const ra=jR(j);return`<div class="rule${j.st=='skip'?' off':''}" data-j="${j.id}"><b>${esc(j.sym)} ${TF(j.tf)} · ${j.d>0?'MUA':'BÁN'} · ${st[j.st]}<small class="cap" style="font-weight:400"> · ${dt(j.t)}</small></b>
+ $b('j').innerHTML=L.map(j=>{const ra=jR(j),fo=j.st=='closed'&&j.ef>0&&j.xf>0;return`<div class="rule${j.st=='skip'?' off':''}" data-j="${j.id}"><b>${esc(j.sym)} ${TF(j.tf)} · ${j.d>0?'MUA':'BÁN'} · ${st[j.st]}<small class="cap" style="font-weight:400"> · ${dt(j.t)}</small></b>
 <p class="cap">Tín hiệu vào ${pf(j.e)} · cắt lỗ ban đầu ${pf(j.sl0)}${j.tp!=null?' · chốt lời '+pf(j.tp):''}${j.st=='closed'?`<br>Tín hiệu ra ${pf(j.x)} (${j.why}, ${dt(j.tx)}) · <b style="display:inline" class="${cls(j.rS)}">${f2(j.rS)}</b> theo tín hiệu`:''}${ra!=null?`<br>Thực tế sau phí: <b style="display:inline" class="${cls(ra)}">${f2(ra)}</b>`:''}</p>
-${j.st=='skip'?'':`<div class="grid g2" style="margin-top:6px"><label>Giá khớp vào<input data-f="ef" type="number" step="any" inputmode="decimal" value="${j.ef??''}"></label><label>Giá khớp ra<input data-f="xf" type="number" step="any" inputmode="decimal" value="${j.xf??''}"${j.st=='open'?' placeholder="khi đã thoát"':''}></label>
+${fo?`<details class="more jf"${JO.has(j.id)?' open':''}><summary>Khớp ${pf(j.ef)} → ${pf(j.xf)}${OTL[j.ot]||''}</summary>`:''}${j.st=='skip'?'':`<div class="grid g2" style="margin-top:6px"><label>Giá khớp vào<input data-f="ef" type="number" step="any" inputmode="decimal" value="${j.ef??''}"></label><label>Giá khớp ra<input data-f="xf" type="number" step="any" inputmode="decimal" value="${j.xf??''}"${j.st=='open'?' placeholder="khi đã thoát"':''}></label>
 <label class="full">Kiểu lệnh vào<select data-f="ot">${[['','Chưa ghi'],['stop','Lệnh chờ đặt sẵn'],['mkt','Lệnh thị trường']].map(o=>`<option value="${o[0]}"${(j.ot||'')==o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div>`}
-<div class="row"><button class="s" data-ja="skip">${j.st=='skip'?'Tính lại lệnh này':'Không vào lệnh'}</button><button class="x" data-ja="del">${R.jdel===j.id?'Bấm lần nữa để xóa':'Xóa'}</button></div></div>`}).join('')||'<p class="cap">Chưa có lệnh nào. Robot tạo dòng ở đây mỗi lần nhắc vào lệnh PP6.</p>';
+<div class="row"><button class="s" data-ja="skip">${j.st=='skip'?'Tính lại lệnh này':'Không vào lệnh'}</button><button class="x" data-ja="del">${R.jdel===j.id?'Bấm lần nữa để xóa':'Xóa'}</button></div>${fo?'</details>':''}</div>`}).join('')||'<p class="cap">Chưa có lệnh nào. Robot tạo dòng ở đây mỗi lần nhắc vào lệnh PP6.</p>';
  if(JR.length>JN)$b('j').insertAdjacentHTML('beforeend',`<button class="s" id="r_jMore">Xem thêm ${fmt(Math.min(10,JR.length-JN),0)} lệnh${JR.length-JN>10?` (còn ${fmt(JR.length-JN,0)})`:''}</button>`)}
 function renderAll(){status();if(!R.view)return;renderRules();renderJ();renderLog()}
 
@@ -4236,6 +4238,7 @@ $b('clr').onclick=()=>{if(!R.clr){R.clr=1;$b('clr').textContent='Bấm lần n�
 /* Nhật ký lệnh PP6: điền giá khớp, không vào lệnh, xóa, phí, CSV */
 $b('j').addEventListener('change',e=>{const el=e.target.closest('[data-f]'),c=e.target.closest('[data-j]');if(!el||!c)return;const j=C.jr.find(z=>z.id==c.dataset.j);if(!j)return;
  /* Kiểu lệnh vào: nhớ lựa chọn để lệnh mới lấy sẵn (C.jot) */
+ R.jop=R.jop||new Set();R.jop.add(j.id);/* thẻ đang sửa giữ mở, không thu lại ngay khi vừa đủ giá khớp */
  if(el.dataset.f=='ot'){j.ot=el.value||null;if(el.value)C.jot=el.value}else{const v=parseFloat(el.value);j[el.dataset.f]=v>0?v:null}save();
  /* Vẽ lại sau khi ô nhập mất tiêu điểm xong (vẽ ngay lúc đó làm trình duyệt báo lỗi, có thể mất chữ vừa gõ) */
  setTimeout(renderJ,0)});
@@ -4243,6 +4246,7 @@ $b('j').addEventListener('click',e=>{if(e.target.closest('#r_jMore')){R.jn=(R.jn
  if(b.dataset.ja=='del'){if(R.jdel!==j.id){R.jdel=j.id;renderJ();return}C.jr=C.jr.filter(z=>z!==j);for(const r of C.rules)if(r.pos&&r.pos.j===j.id)r.pos.j=null}
  else j.st=j.st=='skip'?(j.x!=null?'closed':'open'):'skip';R.jdel=null;save();renderJ()});
 for(const k of ['cap','rk','rmax'])$b(k).onchange=()=>{const v=parseFloat($b(k).value);if(v>=0)C[k]=v;save();renderRk()};
+$b('j').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.jf'))return;const c=d.closest('[data-j]');if(!c)return;R.jop=R.jop||new Set();if(d.open)R.jop.add(c.dataset.j);else R.jop.delete(c.dataset.j)},true);
 $b('jset').onchange=()=>{R.jset=$b('jset').value;R.jn=0;renderJ()};
 /* Tóm tắt nhật ký PP6 cho trang Tài khoản (mọi bộ thông số: trượt giá so theo R của từng lệnh nên gộp được) */
 window.tlJSum=()=>{const D=C.jr.filter(j=>j.st=='closed');return{nc:D.length,s:jSlip(D.filter(j=>jR(j)!=null&&j.rS!=null))}};
@@ -5872,6 +5876,9 @@ const TR=[
 ["Tính lại lệnh này","Count this trade again","重新计入此交易"],
 ["Xem thêm 10 lệnh (còn 15)","Show 10 more trades (15 left)","再显示 10 笔交易（还剩 15 笔）"],
 ["Xem thêm 3 lệnh","Show 3 more trades","再显示 3 笔交易"],
+["Khớp 100 → 90 · lệnh chờ","Filled 100 → 90 · stop order","成交 100 → 90 · 挂单"],
+["Khớp 100 → 90 · thị trường","Filled 100 → 90 · market","成交 100 → 90 · 市价"],
+["Khớp 100 → 90","Filled 100 → 90","成交 100 → 90"],
 ["Khối lượng gợi ý: vốn × rủi ro mỗi lệnh ÷ {}. Hãy nhập vốn và rủi ro ở mục “Rủi ro PP6 đang mở”.","Suggested size: capital × risk per trade ÷ {}. Enter capital and risk under “Open PP6 risk”.","建议数量：资金 × 每笔风险 ÷ {}。请在“PP6 持仓风险”中输入资金和风险。"],
 ["Khối lượng gợi ý (vốn {}, rủi ro {}%): {} sản phẩm ≈ {} tiền mặt","Suggested size (capital {}, risk {}%): {} units ≈ {} cash","建议数量（资金 {}，风险 {}%）：{} 品种 ≈ {} 现金"],
 ["cắt lỗ gần nên chỉ mua bằng số vốn, rủi ro còn {}","stop is close, so buy only up to the capital; risk becomes {}","止损较近，因此最多按资金买入，风险降为 {}"],
