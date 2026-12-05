@@ -363,6 +363,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div class="grid" id="r_jsetW" hidden><label class="full">Bộ thông số<select id="r_jset"></select></label></div>
 <div class="m" id="r_jS"></div>
 <p class="cap" id="r_jN" style="margin-top:8px"></p>
+<div id="r_jV"></div>
 <div id="r_j"></div>
 <details class="more"><summary>Cách dùng, phí và xuất CSV</summary><div style="margin-top:8px">
 <p class="cap">Robot ghi mỗi lệnh PP6 đã nhắc. Điền giá khớp thật để so R thực tế (sau phí) với R tín hiệu. Không vào lệnh thì bấm “Không vào lệnh”.</p>
@@ -1236,7 +1237,8 @@ const NO=k=>Object.keys(METHODS).indexOf(k)+1;
    Lưới CFD (PP2, PP3): mua bán theo ký quỹ nên không có giới hạn tiền mặt; Lab báo cháy, Tối ưu dừng khi vượt mức đòn bẩy */
 function cashG(k){const m=METHODS[k];return!!(m&&m.spot!==false&&m.opt&&m.opt.scale)}
 /* Lời nhận xét, cảnh báo của thẻ kết quả (Tối ưu, Danh mục): V = [[lớp, chữ]]; các cảnh báo (wn) liền nhau gộp thành một khung, mỗi ý một dòng */
-function verdH(V){const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),G=[];
+/* Một mục là chữ, hoặc mảng câu: mỗi câu một <span> để bộ dịch dịch từng câu (mẫu chung như “{} và {}” không bắt cả đoạn) */
+function verdH(V){const e1=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),e=t=>Array.isArray(t)?t.map(x=>'<span>'+e1(x)+'</span>').join(' '):e1(t),G=[];
  for(const [c,t] of V.filter(v=>v&&v[1])){const z=G[G.length-1];if(c=='wn'&&z&&z.c=='wn')z.t.push(t);else G.push({c,t:[t]})}
  return G.map(g=>g.t.length>1?`<ul class="verd ${g.c} vl">${g.t.map(t=>`<li>${e(t)}</li>`).join('')}</ul>`:`<p class="verd ${g.c}">${e(g.t[0])}</p>`).join('')}
 /* ===== Khai báo cho bộ tối ưu thông số (tab Lọc & tối ưu, chế độ Tối ưu) =====
@@ -4085,8 +4087,27 @@ function renderLog(){if(!R.view)return;const L=C.log.slice(0,50),G=window.tlGop;
  $b('log').innerHTML=L.length?L.map((e,i)=>`<div class="lg"><time>${dt(e.ts)}:${p2(new Date(e.ts).getSeconds())}</time><b>${esc(e.title)}</b><div>${esc(e.body)}</div>${e.book&&G&&G.books()[e.book]?`<button class="s" data-lo="${i}">Mở sổ &amp; tính lệnh</button>`:''}</div>`).join(''):'<p class="cap">Chưa có lần nhắc nào.</p>';
  $b('clrW').hidden=!C.log.length;R.clr=0;$b('clr').textContent='Xóa nhật ký'}
 /* ===== Nhật ký lệnh PP6: R theo tín hiệu và R thực tế (theo giá khớp bạn điền, sau phí) ===== */
-function jR(j){if(!(j.ef>0&&j.xf>0))return null;let rk=Math.abs(j.ef-j.sl0);if(!((j.ef-j.sl0)*j.d>0))rk=Math.abs(j.e-j.sl0);if(!(rk>0))return null;
+const jRk=j=>{let rk=Math.abs(j.ef-j.sl0);if(!((j.ef-j.sl0)*j.d>0))rk=Math.abs(j.e-j.sl0);return rk};
+function jR(j){if(!(j.ef>0&&j.xf>0))return null;const rk=jRk(j);if(!(rk>0))return null;
  return((j.xf-j.ef)*j.d-(C.jfee/100)*j.ef)/rk}
+/* Nhận xét tự động (12/2026). Độ phân tán R mỗi lệnh PP6 lớn (chạy thử 12 sản phẩm H4: độ lệch chuẩn 1,4–2,7R; 20 lệnh: ±0,6–1,2R),
+   nên R TB chỉ ghi khoảng tin cậy (±2 sai số chuẩn) và so với chạy thử khi chạy thử nằm ngoài khoảng. Trượt giá + phí ít dao động hơn nhiều:
+   so với chi phí chạy thử giả định (phí 0,1% giá vào, tính theo R của từng lệnh) từ JVN lệnh có đủ giá khớp; kém hơn ≥ 0,05R mỗi lệnh
+   và vượt 2 sai số chuẩn thì cảnh báo. */
+const JVN=10;
+function jVerd(D,bt){const V=[],both=D.filter(j=>jR(j)!=null&&j.rS!=null),n=both.length,st=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return[m,a.length>1?Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length):Infinity]};
+ if(n>=JVN){const g=st(both.map(j=>jR(j)-j.rS))[0],a=-st(both.map(j=>0.001*j.ef/jRk(j)))[0],[x,se]=st(both.map(j=>jR(j)-j.rS+0.001*j.ef/jRk(j))),
+   h=`Trượt giá + phí thực tế TB ${fmtS(g,2)}R mỗi lệnh, chạy thử tính ${fmtS(a,2)}R (phí ${fmt(0.1,1)}%).`;
+  if(x>-0.05)V.push(['ok',[h,`Chênh lệch nhỏ (không quá ${fmt(0.05,2)}R mỗi lệnh).`]]);
+  else if(x>-2*se)V.push(['',[h,`Kém hơn khoảng ${fmt(-x,2)}R mỗi lệnh nhưng còn dao động nhiều: chờ thêm lệnh.`]]);
+  else V.push(['wn',[h,bt&&bt[0]>0?`Mất thêm khoảng ${fmt(-x,2)}R mỗi lệnh, bằng ${fmt(-x/bt[0]*100,0)}% lợi thế chạy thử.`:`Mất thêm khoảng ${fmt(-x,2)}R mỗi lệnh.`,
+   'Xem lại cách vào lệnh (đặt sẵn lệnh chờ ở mức kênh thay vì mua bán theo giá thị trường sau khi nhận nhắc) và phí sàn.']])}
+ const A=D.map(jR).filter(v=>v!=null);
+ if(bt&&A.length>=20){const[m,se]=st(A),lo=m-2*se,hi=m+2*se,c=`R TB thực tế ${fmtS(m,2)}R, khoảng tin cậy ${fmtS(lo,2)}R đến ${fmtS(hi,2)}R với ${fmt(A.length,0)} lệnh: `;
+  if(bt[0]>hi)V.push(['wn',[c+`thấp hơn chạy thử (${fmtS(bt[0],2)}R) rõ rệt.`,'Xem lại sản phẩm, khung, cách vào lệnh, hoặc thị trường đã khác giai đoạn chạy thử.']]);
+  else if(bt[0]<lo)V.push(['ok',[c+`cao hơn chạy thử (${fmtS(bt[0],2)}R).`,'Có thể do may mắn: đừng vì thế mà tăng rủi ro mỗi lệnh.']]);
+  else V.push(['',[c+`chưa khác chạy thử (${fmtS(bt[0],2)}R) một cách đáng kể.`]])}
+ return V}
 /* Nhật ký tách theo bộ thông số (khung + kênh vào/ra/cắt lỗ/chốt lời): so với chạy thử chỉ có nghĩa trong cùng một bộ.
    DONBT: chạy thử 12 sản phẩm H4, chỉ mua, 12/2020–12/2026, phí 0,1% (12/2026, sau bản sửa vào lại sau chốt lời): [R TB mỗi lệnh, % thắng] */
 const DONBT={'4h|30/10/3/5':[0.18,37],'4h|30/15/1.5/3':[0.15,32],'4h|20/10/2/0':[0.26,34]};
@@ -4109,6 +4130,7 @@ function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules
   .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
  $b('jN').textContent=(A.length<20?`Mới có ${A.length}/20 lệnh có giá khớp: chưa đủ để kết luận. `:'')+(bt?`Chạy thử bộ này (H4, chỉ mua, 12 sản phẩm, 2020–2026, sau phí ${fmt(0.1,1)}%): khoảng ${fmtS(bt[0],2)}R mỗi lệnh, thắng khoảng ${bt[1]}%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.`:
    !R.jset&&K.length>1?'Đang gộp nhiều bộ thông số: chọn một bộ để so với chạy thử.':'Chưa có số chạy thử chung cho bộ này: xem thẻ kết quả tối ưu của nó ở tab Lọc & tối ưu.');
+ $b('jV').innerHTML=verdH(jVerd(D,bt));
  const L=JR.slice(0,40),TF=t=>TFL[t]||t,st={open:'đang mở',closed:'đã đóng',skip:'không vào'};
  $b('j').innerHTML=L.map(j=>{const ra=jR(j);return`<div class="rule${j.st=='skip'?' off':''}" data-j="${j.id}"><b>${esc(j.sym)} ${TF(j.tf)} · ${j.d>0?'MUA':'BÁN'} · ${st[j.st]}<small class="cap" style="font-weight:400"> · ${dt(j.t)}</small></b>
 <p class="cap">Tín hiệu vào ${pf(j.e)} · cắt lỗ ban đầu ${pf(j.sl0)}${j.tp!=null?' · chốt lời '+pf(j.tp):''}${j.st=='closed'?`<br>Tín hiệu ra ${pf(j.x)} (${j.why}, ${dt(j.tx)}) · <b style="display:inline" class="${cls(j.rS)}">${f2(j.rS)}</b> theo tín hiệu`:''}${ra!=null?`<br>Thực tế sau phí: <b style="display:inline" class="${cls(ra)}">${f2(ra)}</b>`:''}</p>
@@ -5870,6 +5892,17 @@ const TR=[
 ["Vốn cần dùng vượt 100%: không đủ tiền mặt cho mọi lệnh theo khối lượng gợi ý.","Capital needed exceeds 100%: not enough cash for every trade at the suggested sizes.","所需资金超过 100%：按建议数量，现金不足以覆盖所有交易。"],
 ["({} có giá khớp)","({} with fill price)","（{} 笔有成交价）"],
 ["Mới có {}/20 lệnh có giá khớp: chưa đủ để kết luận.","Only {}/20 trades have a fill price: not enough to conclude.","只有 {}/20 笔有成交价：不足以下结论。"],
+["Trượt giá + phí thực tế TB −0,12R mỗi lệnh, chạy thử tính −0,02R (phí 0,1%).","Actual slippage + fees average −0.12R per trade; the backtest assumes −0.02R (0.1% fee).","实际滑点 + 手续费平均每笔 −0.12R，回测按 −0.02R 计（0.1% 手续费）。"],
+["Chênh lệch nhỏ (không quá 0,05R mỗi lệnh).","The difference is small (at most 0.05R per trade).","差距很小（每笔不超过 0.05R）。"],
+["Kém hơn khoảng 0,1R mỗi lệnh nhưng còn dao động nhiều: chờ thêm lệnh.","About 0.1R per trade worse, but still very noisy: wait for more trades.","每笔约差 0.1R，但波动仍大：再等更多交易。"],
+["Mất thêm khoảng 0,1R mỗi lệnh, bằng 55% lợi thế chạy thử.","That costs about 0.1R more per trade, 55% of the backtest edge.","每笔多损失约 0.1R，相当于回测优势的 55%。"],
+["Mất thêm khoảng 0,1R mỗi lệnh.","That costs about 0.1R more per trade.","每笔多损失约 0.1R。"],
+["Xem lại cách vào lệnh (đặt sẵn lệnh chờ ở mức kênh thay vì mua bán theo giá thị trường sau khi nhận nhắc) và phí sàn.","Review how you enter (place a stop order at the channel level in advance instead of a market order after the alert) and the exchange fees.","检查入场方式（提前在通道价位挂条件单，而不是收到提醒后按市价买卖）以及交易所手续费。"],
+["R TB thực tế +0,1R, khoảng tin cậy −0,5R đến +0,7R với 25 lệnh: thấp hơn chạy thử (+0,18R) rõ rệt.","Actual avg R +0.1R, confidence range −0.5R to +0.7R over 25 trades: clearly below the backtest (+0.18R).","实际平均 R +0.1R，置信区间 −0.5R 至 +0.7R（25 笔）：明显低于回测（+0.18R）。"],
+["R TB thực tế +0,1R, khoảng tin cậy −0,5R đến +0,7R với 25 lệnh: cao hơn chạy thử (+0,18R).","Actual avg R +0.1R, confidence range −0.5R to +0.7R over 25 trades: above the backtest (+0.18R).","实际平均 R +0.1R，置信区间 −0.5R 至 +0.7R（25 笔）：高于回测（+0.18R）。"],
+["R TB thực tế +0,1R, khoảng tin cậy −0,5R đến +0,7R với 25 lệnh: chưa khác chạy thử (+0,18R) một cách đáng kể.","Actual avg R +0.1R, confidence range −0.5R to +0.7R over 25 trades: not significantly different from the backtest (+0.18R).","实际平均 R +0.1R，置信区间 −0.5R 至 +0.7R（25 笔）：与回测（+0.18R）无显著差异。"],
+["Xem lại sản phẩm, khung, cách vào lệnh, hoặc thị trường đã khác giai đoạn chạy thử.","Review the assets, timeframe and entries, or the market may differ from the backtest period.","检查品种、周期和入场方式，或者市场已与回测期间不同。"],
+["Có thể do may mắn: đừng vì thế mà tăng rủi ro mỗi lệnh.","It may be luck: do not raise the risk per trade because of it.","可能只是运气：不要因此提高每笔风险。"],
 ["Chạy thử PP6 (H4, 12 sản phẩm, 2020–2026, sau phí 0,1%): khoảng +0,2R mỗi lệnh, thắng khoảng 37%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.","PP6 backtest (H4, 12 assets, 2020–2026, after a 0.1% fee): about +0.2R per trade, about 37% wins; profit comes from a few big trades, so many trades are needed to compare.","PP6 回测（H4，12 个品种，2020–2026，扣除 0.1% 手续费）：每笔约 +0.2R，胜率约 37%，利润集中在少数大单上，因此需要较多交易才能比较。"],
 ["đang mở","open","持仓中"],
 ["đã đóng","closed","已平仓"],

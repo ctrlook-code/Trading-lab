@@ -415,6 +415,48 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   const [mt,E5]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr:jr.slice(2),jfee:fee})},doc);
   ok('Nhật ký lệnh PP6 một bộ thông số: ẩn ô chọn, câu chạy thử theo bộ đó',mt.an&&/khoảng \+0,15R mỗi lệnh, thắng khoảng 32%/.test(mt.N)&&mt.n==3,JSON.stringify(mt));
   ok('Nhật ký theo bộ thông số: không lỗi JS',!E4.length&&!E5.length,[...E4,...E5].join(' | '))}
+
+ /* Nhận xét tự động của nhật ký PP6 (#r_jV), tính lại độc lập:
+    trượt giá + phí thực tế g = TB(R thực tế − R tín hiệu); chạy thử tính a = −TB(0,1% × giá vào ÷ |giá vào − cắt lỗ|); x = g − a;
+    từ 10 lệnh có đủ giá khớp: x > −0,05R → “Chênh lệch nhỏ”; x ≤ −0,05R mà |x| ≤ 2 sai số chuẩn → “còn dao động nhiều”; còn lại cảnh báo kèm % lợi thế chạy thử;
+    từ 20 lệnh và có số chạy thử: R TB ± 2 sai số chuẩn so với chạy thử (thấp hơn rõ rệt / cao hơn / chưa khác) */
+ {const Q={n:30,x:10,atr:3,rr:5},fee=0.1,EDGE=0.18;
+  const T=(i,w,ef,xf)=>({id:'v'+i,sym:'BTCUSDT',tf:'4h',d:1,e:100,sl0:90,tp:150,t:5e12-i*1e9,q:Q,st:'closed',x:w?150:90,tx:5e12-i*1e9+1,why:w?'chốt lời':'cắt lỗ',rS:w?5:-1,ef,xf});
+  /* n lệnh, lệnh thứ i thắng khi i % m == 0; trượt giá vào/ra theo hàm sv(i), sx(i) (tỷ lệ) */
+  const mk=(n,m,sv,sx)=>Array.from({length:n},(_,i)=>{const w=i%m==0;return T(i,w,100*(1+sv(i)),(w?150:90)*(1-sx(i)))});
+  const rT=j=>((j.xf-j.ef)-fee/100*j.ef)/Math.abs(j.ef-j.sl0),cT=j=>0.001*j.ef/Math.abs(j.ef-j.sl0);
+  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,se=a=>{const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length)};
+  const so=t=>parseFloat(String(t).replace(/−/g,'-').replace(',','.')),r2=v=>Math.round(v*100)/100;
+  const CASE={
+   it:mk(9,3,i=>0.01,i=>0.01),                                  /* 9 lệnh: chưa nhận xét dù trượt giá lớn */
+   tot:mk(12,3,i=>0.0005*(1+i%3),i=>0.0005),                     /* trượt giá nhỏ */
+   on:mk(10,3,i=>i%5==1?0.04:0,i=>0),                           /* 2/10 lệnh trượt giá lớn: dao động nhiều */
+   xau:mk(12,3,i=>0.008*(1+(i%3)*0.3),i=>0.004),                 /* trượt giá lớn đều */
+   r25:mk(25,6,i=>0.001,i=>0.0005),                             /* 25 lệnh, R TB gần chạy thử */
+   r25x:mk(25,40,i=>0.001,i=>0.0005),                           /* 25 lệnh gần như toàn thua */
+   r25t:mk(25,2,i=>0.001,i=>0.0005)};                           /* 25 lệnh thắng nửa số: cao hơn chạy thử */
+  const KQ={},EV=[];
+  for(const [k,jr] of Object.entries(CASE)){const [v,E]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr,jfee:fee})},
+    P=>P.$$eval('#r_jV p',D=>D.map(d=>({c:d.className,t:d.textContent,sp:d.querySelectorAll('span').length}))));KQ[k]=v;EV.push(...E)}
+  const sl=jr=>{const g=mean(jr.map(j=>rT(j)-j.rS)),a=-mean(jr.map(cT)),X=jr.map(j=>rT(j)-j.rS+cT(j));return{g,a,x:mean(X),se:se(X)}};
+  const truot=(k,lop,re)=>{const v=KQ[k][0],e=sl(CASE[k]),m=v&&v.t.match(/TB (\S+)R mỗi lệnh, chạy thử tính (\S+)R/),bad=[];
+   if(!v||!v.c.includes(lop)||!re.test(v.t)||!m||Math.abs(so(m[1])-r2(e.g))>0.006||Math.abs(so(m[2])-r2(e.a))>0.006)bad.push(k+': '+JSON.stringify(v)+' · đúng g '+e.g.toFixed(3)+' a '+e.a.toFixed(3)+' x '+e.x.toFixed(3)+' 2SE '+(2*e.se).toFixed(3));return bad};
+  const e1=sl(CASE.xau),tl=Math.round(-e1.x/EDGE*100);
+  ok('Nhận xét nhật ký PP6: dưới 10 lệnh có đủ giá khớp thì chưa nhận xét',!KQ.it.length,JSON.stringify(KQ.it));
+  ok('Nhận xét nhật ký PP6: trượt giá + phí sát chạy thử (x > −0,05R) → “Chênh lệch nhỏ”, số thực tế và giả định đúng',sl(CASE.tot).x>-0.05&&!truot('tot','ok',/Chênh lệch nhỏ/).length,truot('tot','ok',/Chênh lệch nhỏ/).join(' | '));
+  ok('Nhận xét nhật ký PP6: kém hơn nhưng trong 2 sai số chuẩn → “còn dao động nhiều: chờ thêm lệnh”, không cảnh báo',sl(CASE.on).x<=-0.05&&-sl(CASE.on).x<=2*sl(CASE.on).se&&!truot('on','verd',/còn dao động nhiều/).length&&!KQ.on[0].c.includes('wn'),truot('on','verd',/còn dao động nhiều/).join(' | ')+' '+JSON.stringify(KQ.on));
+  const mx=KQ.xau[0]&&KQ.xau[0].t.match(/Mất thêm khoảng (\S+)R mỗi lệnh, bằng (\d+)% lợi thế chạy thử/);
+  ok(`Nhận xét nhật ký PP6: trượt giá lớn → cảnh báo “mất thêm ${String(r2(-e1.x)).replace(".",",")}R mỗi lệnh, bằng ${tl}% lợi thế chạy thử”, khuyên xem cách vào lệnh; mỗi câu một <span> để dịch`,
+   !truot('xau','wn',/Xem lại cách vào lệnh/).length&&mx&&Math.abs(so(mx[1])-r2(-e1.x))<0.006&&Math.abs(+mx[2]-tl)<=1&&KQ.xau[0].sp==3,truot('xau','wn',/./).join(' | ')+' '+JSON.stringify(KQ.xau));
+  const rr=k=>{const A=CASE[k].map(rT),m=mean(A),s=se(A);return{m,lo:m-2*s,hi:m+2*s}},rv=(k,lop,re)=>{const e=rr(k),v=KQ[k][1],z=v&&v.t.match(/R TB thực tế (\S+)R, khoảng tin cậy (\S+)R đến (\S+)R với 25 lệnh/);
+   return v&&v.c.includes(lop)&&re.test(v.t)&&z&&[e.m,e.lo,e.hi].every((y,i)=>Math.abs(so(z[i+1])-r2(y))<0.006)?'':k+': '+JSON.stringify(v)+' · đúng '+[e.m,e.lo,e.hi].map(y=>y.toFixed(3)).join(' / ')};
+  const g1=rr('r25'),g2=rr('r25x'),g3=rr('r25t');
+  ok('Nhận xét nhật ký PP6: từ 20 lệnh, R TB kèm khoảng tin cậy ±2 sai số chuẩn; chạy thử trong khoảng → “chưa khác chạy thử”',g1.lo<EDGE&&EDGE<g1.hi&&!rv('r25','verd',/chưa khác chạy thử \(\+0,18R\)/)&&!KQ.r25[1].c.includes('wn'),rv('r25','verd',/chưa khác/));
+  ok('Nhận xét nhật ký PP6: chạy thử trên khoảng tin cậy → cảnh báo “thấp hơn chạy thử rõ rệt”',g2.hi<EDGE&&!rv('r25x','wn',/thấp hơn chạy thử \(\+0,18R\) rõ rệt/),rv('r25x','wn',/thấp hơn/));
+  ok('Nhận xét nhật ký PP6: chạy thử dưới khoảng tin cậy → “cao hơn chạy thử”, nhắc có thể do may mắn',g3.lo>EDGE&&!rv('r25t','ok',/cao hơn chạy thử.*may mắn/),rv('r25t','ok',/cao hơn/));
+  const [en,E6]=await moTrang({tl_set:JSON.stringify({lang:'en'}),tl_bot:JSON.stringify({on:false,rules:[],log:[],jr:CASE.xau,jfee:fee})},P=>P.$eval('#r_jV',e=>e.textContent));
+  ok('Nhận xét nhật ký PP6 tiếng Anh: dịch đủ cả ba câu',/^Actual slippage \+ fees average .*That costs about .*Review how you enter/.test(en)&&!/[ạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđ]/i.test(en),en);
+  ok('Nhận xét nhật ký PP6: không lỗi JS',!EV.length&&!E6.length,[...EV,...E6].join(' | '))}
  const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
  const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
   st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});
