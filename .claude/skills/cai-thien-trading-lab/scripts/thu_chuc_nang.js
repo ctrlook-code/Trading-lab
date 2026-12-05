@@ -540,6 +540,32 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
    ev.E<ev.X&&ev.E<ev.F-ev.A&&/Xem lại cách vào lệnh \(đặt sẵn lệnh chờ/.test(KQ.vao.V)&&!/Phần lớn/.test(KQ.vao.V)&&
    ep.F-ep.A<ep.E&&ep.F-ep.A<ep.X&&/Phần lớn là phí/.test(KQ.phi.V),JSON.stringify([KQ.ra.V,KQ.vao.V,KQ.phi.V]));
   ok('Trượt giá theo phần và theo sản phẩm: không lỗi JS',!EV.length,EV.join(' | '))}
+
+ /* Danh sách nhật ký thu gọn: chỉ 10 lệnh mới nhất của bộ đang chọn, nút “Xem thêm” mở thêm 10 (còn ≤ 10 thì không ghi “còn”),
+    đổi bộ thông số thì về 10; nút trong thẻ lệnh một dòng ở 320 px; thao tác trên lệnh đã mở thêm không thu gọn lại */
+ {const QA={n:30,x:10,atr:3,rr:5},QB={n:20,x:10,atr:2,rr:0};
+  const jr=Array.from({length:27},(_,i)=>({id:'k'+i,sym:'BTCUSDT',tf:'4h',d:1,e:100,sl0:90,tp:150,t:5e12-i*1e9,q:i%7==3?QB:QA,st:'closed',x:90,tx:5e12-i*1e9+1,why:'x',rS:-1,ef:100,xf:90}));
+  const A=jr.filter(j=>j.q===QA).map(j=>j.id),B=jr.filter(j=>j.q===QB).map(j=>j.id);
+  const [v,E]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr})},async P=>{
+   await P.setViewportSize({width:320,height:800});await P.waitForTimeout(100);
+   const xem=async()=>({ids:await P.$$eval('#r_j [data-j]',a=>a.map(e=>e.dataset.j)),m:await P.$eval('#r_jMore',e=>e.textContent).catch(()=>null)}),K=[];
+   K.push(await xem());
+   const nut=await P.$$eval('#r_j .rule .row button',a=>a.map(e=>{const r=e.getBoundingClientRect(),n=e.nextElementSibling||e.previousElementSibling;return Math.abs(r.top-n.getBoundingClientRect().top)<1&&r.height<45}));
+   await P.click('#r_jMore');K.push(await xem());await P.click('#r_jMore');K.push(await xem());
+   const id15=K[2].ids[15];await P.click(`#r_j [data-j=${id15}] button[data-ja=skip]`);await P.waitForTimeout(400);K.push(await xem());
+   const st15=await P.evaluate(id=>JSON.parse(localStorage.getItem('tl_bot')).jr.find(j=>j.id==id).st,id15);
+   const op=await P.$$eval('#r_jset option',a=>a.map(o=>o.value));const ob=op.find(o=>o.endsWith('20/10/2/0'));await P.selectOption('#r_jset',ob);K.push(await xem());
+   await P.selectOption('#r_jset',op.find(o=>o.endsWith('30/10/3/5')));K.push(await xem());
+   return{K,nut,st15,id15}});
+  const K=v.K,eq=(x,y)=>JSON.stringify(x)==JSON.stringify(y),bad=[];
+  if(!eq(K[0].ids,A.slice(0,10))||K[0].m!=`Xem thêm 10 lệnh (còn ${A.length-10})`)bad.push('đầu: '+JSON.stringify(K[0]));
+  if(!eq(K[1].ids,A.slice(0,20))||K[1].m!=`Xem thêm ${A.length-20} lệnh`)bad.push('xem thêm 1: '+JSON.stringify(K[1]));
+  if(!eq(K[2].ids,A)||K[2].m!==null)bad.push('xem thêm 2: '+JSON.stringify(K[2]));
+  if(!eq(K[3].ids,A)||v.st15!='skip')bad.push('bỏ lệnh thứ 16: '+v.st15+' '+K[3].ids.length);
+  if(!eq(K[4].ids,B)||K[4].m!==null)bad.push('bộ B: '+JSON.stringify(K[4]));
+  if(!eq(K[5].ids,A.slice(0,10)))bad.push('về bộ A không thu gọn lại: '+K[5].ids.length);
+  if(!v.nut.length||v.nut.some(x=>!x))bad.push('nút trong thẻ lệnh không một dòng ở 320 px: '+JSON.stringify(v.nut));
+  ok('Nhật ký PP6 thu gọn: 10 lệnh mới nhất của bộ đang chọn, “Xem thêm” thêm 10, đổi bộ thì về 10, nút một dòng ở 320 px',!bad.length&&!E.length,bad.concat(E).join(' | '))}
  const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
  const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
   st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});
