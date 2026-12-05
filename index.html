@@ -149,6 +149,7 @@ body:has(#tabLab:not([hidden]) #dock:not([hidden])) main{padding-bottom:calc(84p
 #o_resC .m b{font-size:19px}#o_resC .m small{display:block;font-size:11px;color:var(--mu);margin-top:2px}
 .verd{margin:10px 0 0;font-size:13.5px;padding:8px 10px;border-radius:8px;background:var(--bg)}.verd.wn{color:var(--wn)}.verd.ok{color:var(--up)}
 ul.verd{padding-left:26px}ul.verd li+li{margin-top:6px}
+ul.verd.one{padding-left:22px}ul.verd.one li+li{margin-top:8px}/* li.wn đã có màu từ lớp chung .wn */.verd.one li.ok{color:var(--up)}.verd.one.lw{box-shadow:inset 3px 0 var(--wn)}.verd.one.lo{box-shadow:inset 3px 0 var(--up)}
 .lk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 #o_resC tr.on td:first-child{color:var(--ac)}
 /* Lọc sản phẩm */
@@ -1240,7 +1241,9 @@ const NO=k=>Object.keys(METHODS).indexOf(k)+1;
 function cashG(k){const m=METHODS[k];return!!(m&&m.spot!==false&&m.opt&&m.opt.scale)}
 /* Lời nhận xét, cảnh báo của thẻ kết quả (Tối ưu, Danh mục): V = [[lớp, chữ]]; các cảnh báo (wn) liền nhau gộp thành một khung, mỗi ý một dòng */
 /* Một mục là chữ, hoặc mảng câu: mỗi câu một <span> để bộ dịch dịch từng câu (mẫu chung như “{} và {}” không bắt cả đoạn) */
-function verdH(V){const e1=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),e=t=>Array.isArray(t)?t.map(x=>'<span>'+e1(x)+'</span>').join(' '):e1(t),G=[];
+/* one: mọi lời nhận xét trong một khung, mỗi ý một dòng giữ màu riêng; mép trái tô theo mức nặng nhất (có cảnh báo: vàng; mọi ý tốt: xanh) */
+function verdH(V,one){const e1=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),e=t=>Array.isArray(t)?t.map(x=>'<span>'+e1(x)+'</span>').join(' '):e1(t),G=[];
+ if(one){const W=V.filter(v=>v&&v[1]);if(W.length>1)return`<ul class="verd vl one${W.some(v=>v[0]=='wn')?' lw':W.every(v=>v[0]=='ok')?' lo':''}">${W.map(([c,t])=>`<li class="${c}">${e(t)}</li>`).join('')}</ul>`}
  for(const [c,t] of V.filter(v=>v&&v[1])){const z=G[G.length-1];if(c=='wn'&&z&&z.c=='wn')z.t.push(t);else G.push({c,t:[t]})}
  return G.map(g=>g.t.length>1?`<ul class="verd ${g.c} vl">${g.t.map(t=>`<li>${e(t)}</li>`).join('')}</ul>`:`<p class="verd ${g.c}">${e(g.t[0])}</p>`).join('')}
 /* ===== Khai báo cho bộ tối ưu thông số (tab Lọc & tối ưu, chế độ Tối ưu) =====
@@ -4151,7 +4154,7 @@ function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules
   .map(m=>`<div><span>${m[0]}</span><b class="${m[2]}">${m[1]}</b></div>`).join('');
  $b('jN').textContent=(A.length<20?`Mới có ${A.length}/20 lệnh có giá khớp: chưa đủ để kết luận. `:'')+(bt?`Chạy thử bộ này (H4, chỉ mua, 12 sản phẩm, 2020–2026, sau phí ${fmt(0.1,1)}%): khoảng ${fmtS(bt[0],2)}R mỗi lệnh, thắng khoảng ${bt[1]}%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.`:
    !R.jset&&K.length>1?'Đang gộp nhiều bộ thông số: chọn một bộ để so với chạy thử.':'Chưa có số chạy thử chung cho bộ này: xem thẻ kết quả tối ưu của nó ở tab Lọc & tối ưu.');
- $b('jV').innerHTML=verdH(jVerd(D,bt));
+ $b('jV').innerHTML=verdH(jVerd(D,bt),1);
  /* Trượt giá chi tiết: lúc vào, lúc ra, phí (TB mỗi lệnh, theo R) và trượt giá + phí TB từng sản phẩm, xấu nhất trước */
  {const B=D.filter(j=>jR(j)!=null&&j.rS!=null),W=$b('jDW');W.hidden=!B.length;
   if(B.length){const P=B.map(jPart),m=k=>P.reduce((z,p)=>z+p[k],0)/P.length,c=v=>`<b class="${clsP(v,2)}">${fmtS(v,2)}R</b>`,G={};
