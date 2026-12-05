@@ -364,6 +364,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div class="m" id="r_jS"></div>
 <p class="cap" id="r_jN" style="margin-top:8px"></p>
 <div id="r_jV"></div>
+<details class="more" id="r_jDW" hidden><summary>Trượt giá theo phần và theo sản phẩm</summary><div class="m" id="r_jD" style="margin-top:8px"></div><p class="cap" id="r_jDN"></p></details>
 <div id="r_j"></div>
 <details class="more"><summary>Cách dùng, phí và xuất CSV</summary><div style="margin-top:8px">
 <p class="cap">Robot ghi mỗi lệnh PP6 đã nhắc. Điền giá khớp thật để so R thực tế (sau phí) với R tín hiệu. Không vào lệnh thì bấm “Không vào lệnh”. Ghi “Kiểu lệnh vào” để so trượt giá giữa lệnh chờ đặt sẵn và lệnh thị trường (lệnh mới lấy sẵn kiểu đã chọn lần trước).</p>
@@ -4098,6 +4099,9 @@ const JVN=10;
 const jSt=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return[m,a.length>1?Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length):Infinity]};
 /* Trượt giá + phí của các lệnh có đủ giá khớp: g thực tế TB, a chạy thử giả định, x = g − a, se sai số chuẩn của x;
    lvl: '' chưa đủ JVN lệnh hoặc còn dao động, 'ok' không kém quá 0,05R, 'wn' kém rõ (dùng chung cho nhận xét và trang Tài khoản) */
+/* Tách trượt giá + phí của một lệnh (theo R thực tế của lệnh, rk = jRk): ra = (giá khớp ra − tín hiệu ra) × chiều ÷ rk; phí = −phí × giá khớp vào ÷ rk;
+   vào = phần còn lại (giá khớp vào khác tín hiệu vào, gồm cả việc khoảng cắt lỗ đổi theo giá khớp) → vào + ra + phí = R thực tế − R tín hiệu */
+const jPart=j=>{const rk=jRk(j),X=(j.xf-j.x)*j.d/rk,F=-(C.jfee/100)*j.ef/rk;return{E:jR(j)-j.rS-X-F,X,F}};
 function jSlip(both){const n=both.length;if(!n)return{n};const g=jSt(both.map(j=>jR(j)-j.rS))[0],a=-jSt(both.map(j=>0.001*j.ef/jRk(j)))[0],[x,se]=jSt(both.map(j=>jR(j)-j.rS+0.001*j.ef/jRk(j)));
  return{n,g,a,x,se,lvl:n<JVN?'':x>-0.05?'ok':x>-2*se?'':'wn'}}
 function jVerd(D,bt){const V=[],both=D.filter(j=>jR(j)!=null&&j.rS!=null),n=both.length,st=jSt,sp=jSlip(both);
@@ -4106,8 +4110,12 @@ function jVerd(D,bt){const V=[],both=D.filter(j=>jR(j)!=null&&j.rS!=null),n=both
   if(sp.lvl=='ok')V.push(['ok',[h,`Chênh lệch nhỏ (không quá ${fmt(0.05,2)}R mỗi lệnh).`]]);
   else if(sp.lvl=='')V.push(['',[h,`Kém hơn khoảng ${fmt(-x,2)}R mỗi lệnh nhưng còn dao động nhiều: chờ thêm lệnh.`]]);
   else V.push(['wn',[h,bt&&bt[0]>0?`Mất thêm khoảng ${fmt(-x,2)}R mỗi lệnh, bằng ${fmt(-x/bt[0]*100,0)}% lợi thế chạy thử.`:`Mất thêm khoảng ${fmt(-x,2)}R mỗi lệnh.`,
-   both.some(j=>j.ot)&&both.every(j=>!j.ot||j.ot=='stop')?'Các lệnh đã ghi là lệnh chờ đặt sẵn: xem lại phí sàn; lệnh chờ kích hoạt rồi khớp theo giá thị trường vẫn trượt khi giá chạy nhanh qua kênh.':
-   'Xem lại cách vào lệnh (đặt sẵn lệnh chờ ở mức kênh thay vì mua bán theo giá thị trường sau khi nhận nhắc) và phí sàn.']])}
+   ...(()=>{/* Lời khuyên theo phần mất nhiều nhất so với chạy thử: lúc vào, lúc ra, hay phí cao hơn 0,1% giả định */
+    const P=both.map(jPart),m=k=>P.reduce((z,p)=>z+p[k],0)/P.length,pv=m('E'),pr=m('X'),pf=m('F')-a;
+    if(pr<pv&&pr<pf)return['Phần lớn mất ở lúc thoát: đặt sẵn lệnh cắt lỗ và chốt lời trên sàn thay vì đóng lệnh theo giá thị trường sau khi nhận nhắc.'];
+    if(pf<pv)return['Phần lớn là phí: phí sàn cao hơn 0,1% chạy thử giả định; xem lại cấp phí trên sàn và ô Phí mỗi lệnh.'];
+    return[both.some(j=>j.ot)&&both.every(j=>!j.ot||j.ot=='stop')?'Các lệnh đã ghi là lệnh chờ đặt sẵn: xem lại phí sàn; lệnh chờ kích hoạt rồi khớp theo giá thị trường vẫn trượt khi giá chạy nhanh qua kênh.':
+     'Xem lại cách vào lệnh (đặt sẵn lệnh chờ ở mức kênh thay vì mua bán theo giá thị trường sau khi nhận nhắc) và phí sàn.']})()]])}
  /* So hai kiểu lệnh vào (ô “Kiểu lệnh vào” của từng lệnh): phần trượt giá + phí thêm so với chạy thử của mỗi kiểu; mỗi kiểu từ JVN lệnh có đủ giá khớp;
     khác nhau ≥ 0,05R mỗi lệnh và vượt 2 sai số chuẩn của hiệu số thì nói kiểu nào ít trượt hơn */
  {const ex=t=>both.filter(j=>j.ot==t).map(j=>jR(j)-j.rS+0.001*j.ef/jRk(j)),S=ex('stop'),M=ex('mkt');
@@ -4143,6 +4151,16 @@ function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules
  $b('jN').textContent=(A.length<20?`Mới có ${A.length}/20 lệnh có giá khớp: chưa đủ để kết luận. `:'')+(bt?`Chạy thử bộ này (H4, chỉ mua, 12 sản phẩm, 2020–2026, sau phí ${fmt(0.1,1)}%): khoảng ${fmtS(bt[0],2)}R mỗi lệnh, thắng khoảng ${bt[1]}%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.`:
    !R.jset&&K.length>1?'Đang gộp nhiều bộ thông số: chọn một bộ để so với chạy thử.':'Chưa có số chạy thử chung cho bộ này: xem thẻ kết quả tối ưu của nó ở tab Lọc & tối ưu.');
  $b('jV').innerHTML=verdH(jVerd(D,bt));
+ /* Trượt giá chi tiết: lúc vào, lúc ra, phí (TB mỗi lệnh, theo R) và trượt giá + phí TB từng sản phẩm, xấu nhất trước */
+ {const B=D.filter(j=>jR(j)!=null&&j.rS!=null),W=$b('jDW');W.hidden=!B.length;
+  if(B.length){const P=B.map(jPart),m=k=>P.reduce((z,p)=>z+p[k],0)/P.length,c=v=>`<b class="${clsP(v,2)}">${fmtS(v,2)}R</b>`,G={};
+   for(const j of B)(G[j.sym]=G[j.sym]||[]).push(jR(j)-j.rS);
+   const S=Object.entries(G).map(([k,a])=>[k,a.reduce((x,y)=>x+y,0)/a.length,a.length]).sort((x,y)=>x[1]-y[1]);
+   $b('jD').innerHTML=[['Lúc vào TB',m('E')],['Lúc ra TB',m('X')],['Phí TB',m('F')]].map(r=>`<div><span>${r[0]}</span>${c(r[1])}</div>`).join('')+
+    (S.length>1?S.map(r=>`<div><span>${esc(r[0])} · ${fmt(r[2],0)} lệnh</span><b class="${clsP(r[1],2)}">${fmtS(r[1],2)}R</b></div>`).join(''):'');
+   /* mỗi câu một <span> để bộ dịch dịch từng câu */
+   $b('jDN').innerHTML=[`Trung bình mỗi lệnh trên ${fmt(B.length,0)} lệnh có đủ giá khớp, tính theo R của từng lệnh: lúc vào + lúc ra + phí = trượt giá + phí.`,'Lúc vào gồm cả phần khoảng cắt lỗ đổi theo giá khớp vào.',
+    ...(S.length>1?['Các ô dưới là trượt giá + phí TB từng sản phẩm, xấu nhất trước.']:[])].map(t=>`<span>${esc(t)}</span>`).join(' ')}}
  const L=JR.slice(0,40),TF=t=>TFL[t]||t,st={open:'đang mở',closed:'đã đóng',skip:'không vào'};
  $b('j').innerHTML=L.map(j=>{const ra=jR(j);return`<div class="rule${j.st=='skip'?' off':''}" data-j="${j.id}"><b>${esc(j.sym)} ${TF(j.tf)} · ${j.d>0?'MUA':'BÁN'} · ${st[j.st]}<small class="cap" style="font-weight:400"> · ${dt(j.t)}</small></b>
 <p class="cap">Tín hiệu vào ${pf(j.e)} · cắt lỗ ban đầu ${pf(j.sl0)}${j.tp!=null?' · chốt lời '+pf(j.tp):''}${j.st=='closed'?`<br>Tín hiệu ra ${pf(j.x)} (${j.why}, ${dt(j.tx)}) · <b style="display:inline" class="${cls(j.rS)}">${f2(j.rS)}</b> theo tín hiệu`:''}${ra!=null?`<br>Thực tế sau phí: <b style="display:inline" class="${cls(ra)}">${f2(ra)}</b>`:''}</p>
@@ -4226,8 +4244,8 @@ $b('jset').onchange=()=>{R.jset=$b('jset').value;renderJ()};
 /* Tóm tắt nhật ký PP6 cho trang Tài khoản (mọi bộ thông số: trượt giá so theo R của từng lệnh nên gộp được) */
 window.tlJSum=()=>{const D=C.jr.filter(j=>j.st=='closed');return{nc:D.length,s:jSlip(D.filter(j=>jR(j)!=null&&j.rS!=null))}};
 $b('jfee').onchange=()=>{const v=parseFloat($b('jfee').value);C.jfee=v>=0?v:0.1;save();renderJ()};
-$b('jcsv').onclick=()=>{const t=$b('jtx'),q=v=>v==null?'':String(v),L=[['thoi_gian_vao','san_pham','khung','chieu','tin_hieu_vao','cat_lo_ban_dau','chot_loi','trang_thai','thoi_gian_ra','tin_hieu_ra','ly_do','R_tin_hieu','gia_khop_vao','gia_khop_ra','R_thuc_te_sau_phi','bo_thong_so','kieu_lenh'].join(',')]
-  .concat(C.jr.slice().reverse().map(j=>[new Date(j.t).toISOString(),j.sym,TFL[j.tf]||j.tf,j.d>0?'MUA':'BAN',j.e,j.sl0,q(j.tp),j.st,j.tx?new Date(j.tx).toISOString():'',q(j.x),q(j.why),j.rS!=null?j.rS.toFixed(3):'',q(j.ef),q(j.xf),jR(j)!=null?jR(j).toFixed(3):'',j.q?`${j.q.n}/${j.q.x}/${j.q.atr}/${j.q.rr}`:'',{stop:'cho',mkt:'thi_truong'}[j.ot]||''].join(',')));
+$b('jcsv').onclick=()=>{const t=$b('jtx'),q=v=>v==null?'':String(v),L=[['thoi_gian_vao','san_pham','khung','chieu','tin_hieu_vao','cat_lo_ban_dau','chot_loi','trang_thai','thoi_gian_ra','tin_hieu_ra','ly_do','R_tin_hieu','gia_khop_vao','gia_khop_ra','R_thuc_te_sau_phi','bo_thong_so','kieu_lenh','truot_vao_R','truot_ra_R'].join(',')]
+  .concat(C.jr.slice().reverse().map(j=>[new Date(j.t).toISOString(),j.sym,TFL[j.tf]||j.tf,j.d>0?'MUA':'BAN',j.e,j.sl0,q(j.tp),j.st,j.tx?new Date(j.tx).toISOString():'',q(j.x),q(j.why),j.rS!=null?j.rS.toFixed(3):'',q(j.ef),q(j.xf),jR(j)!=null?jR(j).toFixed(3):'',j.q?`${j.q.n}/${j.q.x}/${j.q.atr}/${j.q.rr}`:'',{stop:'cho',mkt:'thi_truong'}[j.ot]||'',...(jR(j)!=null&&j.rS!=null?(p=>[p.E,p.X].map(v=>(Math.abs(v)<5e-4?0:v).toFixed(3)))(jPart(j)):['',''])].join(',')));
  t.value=L.join('\n');t.hidden=false;t.select()};
 const tgS=(m,c)=>{const s=$b('tgS');s.hidden=!m;s.innerHTML=m?`<span class="${c||''}">${esc(m)}</span>`:''};
 $b('tk').onchange=()=>{C.tg.tk=$b('tk').value.trim();save()};$b('chat').onchange=()=>{C.tg.chat=$b('chat').value.trim();save()};
@@ -5921,6 +5939,15 @@ const TR=[
 ["Có thể do may mắn: đừng vì thế mà tăng rủi ro mỗi lệnh.","It may be luck: do not raise the risk per trade because of it.","可能只是运气：不要因此提高每笔风险。"],
 ["Kiểu lệnh vào","Entry order type","入场订单类型"],
 ["Lệnh PP6 đã đóng (nhật ký)","Closed PP6 trades (journal)","已平仓 PP6 交易（日志）"],
+["Phần lớn mất ở lúc thoát: đặt sẵn lệnh cắt lỗ và chốt lời trên sàn thay vì đóng lệnh theo giá thị trường sau khi nhận nhắc.","Most of it is lost on exit: place stop-loss and take-profit orders on the exchange instead of closing at market after the alert.","主要损失在离场：在交易所预挂止损和止盈单，而不是收到提醒后按市价平仓。"],
+["Phần lớn là phí: phí sàn cao hơn 0,1% chạy thử giả định; xem lại cấp phí trên sàn và ô Phí mỗi lệnh.","Most of it is fees: exchange fees are above the 0.1% the backtest assumes; check your fee tier and the Fee per trade field.","主要是手续费：交易所手续费高于回测假设的 0.1%；检查交易所费率等级和“每笔手续费”一栏。"],
+["Trượt giá theo phần và theo sản phẩm","Slippage by part and by asset","按环节和品种的滑点"],
+["Lúc vào TB","Avg on entry","入场平均"],
+["Lúc ra TB","Avg on exit","离场平均"],
+["Phí TB","Avg fees","平均手续费"],
+["Trung bình mỗi lệnh trên 12 lệnh có đủ giá khớp, tính theo R của từng lệnh: lúc vào + lúc ra + phí = trượt giá + phí.","Average per trade over 12 trades with fill prices, in each trade's R: entry + exit + fees = slippage + fees.","基于 12 笔有成交价的交易的每笔平均值，按各笔的 R 计：入场 + 离场 + 手续费 = 滑点 + 手续费。"],
+["Lúc vào gồm cả phần khoảng cắt lỗ đổi theo giá khớp vào.","Entry also includes the change in stop distance from the entry fill.","入场部分也包括止损距离随入场成交价的变化。"],
+["Các ô dưới là trượt giá + phí TB từng sản phẩm, xấu nhất trước.","The boxes below are the average slippage + fees per asset, worst first.","下方各格为各品种的平均滑点 + 手续费，最差的在前。"],
 ["3 lệnh","3 trades","3 笔"],
 ["Chưa ghi","Not recorded","未记录"],
 ["Lệnh chờ đặt sẵn","Pre-placed stop order","预挂条件单"],

@@ -490,7 +490,7 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   const kh=v=>v&&/Xem lại cách vào lệnh \(đặt sẵn lệnh chờ/.test(v.t);
   ok('Trượt giá nhiều mà mọi lệnh đã ghi là lệnh chờ đặt sẵn → lời khuyên xem phí sàn, lệnh chờ vẫn trượt khi giá chạy nhanh (không bảo “đặt sẵn lệnh chờ”); chưa ghi kiểu lệnh thì giữ lời khuyên cũ; không có dòng so kiểu lệnh khi chỉ có một kiểu',
    KQ.cho[0]&&/Các lệnh đã ghi là lệnh chờ đặt sẵn: xem lại phí sàn/.test(KQ.cho[0].t)&&!kh(KQ.cho[0])&&kh(KQ.khong[0])&&!ki('cho')&&!ki('khong'),JSON.stringify([KQ.cho,KQ.khong]));
-  const CL=csv.split('\n');ok('Nhật ký PP6: CSV có cột kieu_lenh (cho / thi_truong)',/,kieu_lenh$/.test(CL[0])&&CL.slice(1).some(l=>l.endsWith(',cho'))&&CL.slice(1).some(l=>l.endsWith(',thi_truong')),CL[0]+' … '+CL[1]);
+  const CL=csv.split('\n'),ik=CL[0].split(',').indexOf('kieu_lenh'),ck=l=>l.split(',')[ik];ok('Nhật ký PP6: CSV có cột kieu_lenh (cho / thi_truong)',ik>=0&&CL.slice(1).some(l=>ck(l)=='cho')&&CL.slice(1).some(l=>ck(l)=='thi_truong'),CL[0]+' … '+CL[1]);
   ok('So kiểu lệnh vào: không lỗi JS',!EV.length,EV.join(' | '))}
 
  /* Trang Tài khoản (bấm logo): tóm tắt nhật ký PP6 — số lệnh đã đóng (không tính lệnh đang mở, không vào), trượt giá + phí TB = TB(R thực tế − R tín hiệu) của lệnh có đủ giá khớp,
@@ -510,6 +510,36 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
     bad.push(k+': '+JSON.stringify({L:v[L],T:t})+' · đúng '+g(CASE[k]).toFixed(3))}
   ok('Trang Tài khoản: tóm tắt nhật ký PP6 (số lệnh đã đóng, trượt giá + phí TB; dưới 10 lệnh ghi số lệnh; tô vàng khi cảnh báo, không tô xanh; nhật ký trống thì ẩn)',!bad.length,bad.join(' | '));
   ok('Trang Tài khoản với nhật ký PP6: không lỗi JS',!EV.length,EV.join(' | '))}
+
+ /* Trượt giá theo phần và theo sản phẩm (mục #r_jDW), tính lại độc lập theo R của từng lệnh (rk = |giá khớp vào − cắt lỗ ban đầu|):
+    lúc ra = (giá khớp ra − tín hiệu ra) × chiều ÷ rk; phí = −phí × giá khớp vào ÷ rk; lúc vào = (R thực tế − R tín hiệu) − lúc ra − phí;
+    từng sản phẩm: TB(R thực tế − R tín hiệu), xấu nhất trước, kèm số lệnh; lời khuyên khi cảnh báo theo phần mất nhiều nhất so với chạy thử
+    (lúc ra → đặt sẵn cắt lỗ/chốt lời; phí vượt 0,1% → xem cấp phí; lúc vào → đặt sẵn lệnh chờ); CSV thêm truot_vao_R, truot_ra_R; chưa có giá khớp thì ẩn mục */
+ {const Q={n:30,x:10,atr:3,rr:5};
+  const mk=(n,sv,sx,syms)=>Array.from({length:n},(_,i)=>{const w=i%3==0,x=w?150:90;return{id:'t'+i,sym:syms[i%syms.length],tf:'4h',d:1,e:100,sl0:90,tp:150,t:5e12-i*1e9,q:Q,st:'closed',x,tx:5e12-i*1e9+1,why:'x',rS:w?5:-1,ef:100*(1+sv*(1+(i%3)*0.2)),xf:x*(1-sx*(1+(i%2)))}});
+  const CASE={ra:[mk(12,0.0005,0.006,['BTCUSDT','ETHUSDT','SOLUSDT','BTCUSDT']),0.1],vao:[mk(12,0.008,0.0003,['BTCUSDT']),0.1],phi:[mk(12,0.0002,0.0002,['BTCUSDT','ETHUSDT']),0.8],
+   rong:[mk(3,0,0,['BTCUSDT']).map(j=>({...j,ef:null,xf:null})),0.1]},KQ={},EV=[];
+  for(const [k,[jr,fee]] of Object.entries(CASE)){const [v,E]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr,jfee:fee})},async P=>{
+    await P.evaluate(()=>{document.getElementById('r_jDW').open=true;document.getElementById('r_jcsv').click()});await P.waitForTimeout(100);
+    return{an:await P.$eval('#r_jDW',e=>e.hidden),D:await P.$$eval('#r_jD div',D=>D.map(d=>[d.querySelector('span').textContent,d.querySelector('b').textContent])),
+     V:await P.$eval('#r_jV',e=>e.textContent),csv:await P.$eval('#r_jtx',e=>e.value)}});KQ[k]=v;EV.push(...E)}
+  const so=t=>parseFloat(String(t).replace(/−/g,'-').replace(',','.')),r2=v=>Math.round(v*100)/100,bad=[];
+  const tinh=(jr,fee)=>{const rk=j=>Math.abs(j.ef-j.sl0),rT=j=>((j.xf-j.ef)*j.d-fee/100*j.ef)/rk(j),P=jr.map(j=>{const X=(j.xf-j.x)*j.d/rk(j),F=-fee/100*j.ef/rk(j);return{s:j.sym,g:rT(j)-j.rS,X,F,E:rT(j)-j.rS-X-F}});
+   const m=(a,k)=>a.reduce((z,p)=>z+p[k],0)/a.length,G={};for(const p of P)(G[p.s]=G[p.s]||[]).push(p);
+   return{E:m(P,'E'),X:m(P,'X'),F:m(P,'F'),A:-m(jr.map(j=>({v:0.001*j.ef/rk(j)})),'v'),sp:Object.entries(G).map(([k,a])=>[k,m(a,'g'),a.length]).sort((x,y)=>x[1]-y[1]),P}};
+  for(const k of ['ra','vao','phi']){const [jr,fee]=CASE[k],e=tinh(jr,fee),v=KQ[k],D=v.D;
+   if(v.an||D.length<3||Math.abs(so(D[0][1])-r2(e.E))>0.006||Math.abs(so(D[1][1])-r2(e.X))>0.006||Math.abs(so(D[2][1])-r2(e.F))>0.006)bad.push(k+' phần: '+JSON.stringify(D.slice(0,3))+' · đúng '+[e.E,e.X,e.F].map(y=>y.toFixed(3)).join(' / '));
+   const sp=D.slice(3),want=e.sp.length>1?e.sp:[];
+   if(sp.length!=want.length||sp.some((d,i)=>d[0]!=`${want[i][0]} · ${want[i][2]} lệnh`||Math.abs(so(d[1])-r2(want[i][1]))>0.006))bad.push(k+' sản phẩm: '+JSON.stringify(sp)+' · đúng '+JSON.stringify(want.map(w=>[w[0],w[1].toFixed(3),w[2]])));
+   const CL=v.csv.split('\n'),H=CL[0].split(','),iv=H.indexOf('truot_vao_R'),ir=H.indexOf('truot_ra_R'),L=CL[CL.length-1].split(','),p0=e.P[0];
+   if(iv<0||ir<0||Math.abs(+L[iv]-p0.E)>0.0006||Math.abs(+L[ir]-p0.X)>0.0006)bad.push(k+' CSV: '+CL[0]+' … '+CL[CL.length-1]+' · đúng '+p0.E.toFixed(3)+' / '+p0.X.toFixed(3))}
+  ok('Trượt giá theo phần (lúc vào, lúc ra, phí) và theo sản phẩm (xấu nhất trước, kèm số lệnh) đúng số tính lại; CSV có truot_vao_R, truot_ra_R; chưa có giá khớp thì ẩn mục',!bad.length&&KQ.rong.an,bad.join(' | ')+(KQ.rong.an?'':' · mục không ẩn khi chưa có giá khớp'));
+  const ev=tinh(...CASE.vao),er=tinh(...CASE.ra),ep=tinh(...CASE.phi);
+  ok('Lời khuyên theo phần mất nhiều nhất: lúc ra → đặt sẵn cắt lỗ/chốt lời; lúc vào → đặt sẵn lệnh chờ; phí vượt 0,1% → xem cấp phí',
+   er.X<er.E&&er.X<er.F-er.A&&/Phần lớn mất ở lúc thoát/.test(KQ.ra.V)&&!/Xem lại cách vào lệnh/.test(KQ.ra.V)&&
+   ev.E<ev.X&&ev.E<ev.F-ev.A&&/Xem lại cách vào lệnh \(đặt sẵn lệnh chờ/.test(KQ.vao.V)&&!/Phần lớn/.test(KQ.vao.V)&&
+   ep.F-ep.A<ep.E&&ep.F-ep.A<ep.X&&/Phần lớn là phí/.test(KQ.phi.V),JSON.stringify([KQ.ra.V,KQ.vao.V,KQ.phi.V]));
+  ok('Trượt giá theo phần và theo sản phẩm: không lỗi JS',!EV.length,EV.join(' | '))}
  const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
  const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
   st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});
