@@ -366,7 +366,7 @@ tlTheme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',
 <div id="r_jV"></div>
 <div id="r_j"></div>
 <details class="more"><summary>Cách dùng, phí và xuất CSV</summary><div style="margin-top:8px">
-<p class="cap">Robot ghi mỗi lệnh PP6 đã nhắc. Điền giá khớp thật để so R thực tế (sau phí) với R tín hiệu. Không vào lệnh thì bấm “Không vào lệnh”.</p>
+<p class="cap">Robot ghi mỗi lệnh PP6 đã nhắc. Điền giá khớp thật để so R thực tế (sau phí) với R tín hiệu. Không vào lệnh thì bấm “Không vào lệnh”. Ghi “Kiểu lệnh vào” để so trượt giá giữa lệnh chờ đặt sẵn và lệnh thị trường (lệnh mới lấy sẵn kiểu đã chọn lần trước).</p>
 <div class="grid"><label>Phí mỗi lệnh (% giá trị, cả mua và bán)<input id="r_jfee" type="number" step="any" min="0" inputmode="decimal"></label></div>
 <div class="row"><button class="s" id="r_jcsv">Hiện nhật ký dạng CSV để sao chép</button></div>
 <textarea id="r_jtx" readonly hidden style="margin-top:8px"></textarea>
@@ -3915,7 +3915,7 @@ function donTick(r,p,op,cu,at){const q=r.p,h=r.ch,TF=TFL[r.tf],P=r.pos,y0=r.lq&&
  const d=rd||(up?1:dn?-1:0);if(!d)return;r.ed.push(d);
  const e=rd?P.tp:y0==null?p:d>0?h.hi:h.lo,sl=q.atr>0&&h.atr>0?e-d*q.atr*h.atr:d>0?h.xl:h.xh;if(!((e-sl)*d>0))return;
  const rk=Math.abs(e-sl),tp=q.rr>0?e+d*q.rr*rk:null;
- const O=openRisk();const j={id:'j'+Date.now(),sym:r.sym,tf:r.tf,d,e,sl0:sl,tp,t:Date.now(),q:{...q},st:'open'};C.jr.unshift(j);if(C.jr.length>300)C.jr.length=300;
+ const O=openRisk();const j={id:'j'+Date.now(),sym:r.sym,tf:r.tf,d,e,sl0:sl,tp,t:Date.now(),q:{...q},st:'open',ot:C.jot||null};C.jr.unshift(j);if(C.jr.length>300)C.jr.length=300;
  r.pos={d,e,sl,s0:sl,tp,t:Date.now(),j:j.id};save();
  notify({r,cu,at,title:`${r.sym} ${TF}: PP6 → ${d>0?'MUA':'BÁN'} (phá ${d>0?'đỉnh':'đáy'} kênh ${q.n} nến)`,
   body:`Giá ${pf(p)} ${d>0?'vượt đỉnh':'thủng đáy'} kênh ${pf(d>0?h.hi:h.lo)}.`+(rd?` Vừa chốt lời mà giá vẫn ${d>0?'trên đỉnh':'dưới đáy'} kênh: vào lại ngay, Robot tính lệnh từ giá chốt lời ${pf(e)} (như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.`:e!==p?` Robot tính lệnh từ giá vào ${pf(e)} (lệnh chờ ở ${d>0?'đỉnh':'đáy'} kênh, như chạy thử); giá khớp thật ghi ở Nhật ký lệnh PP6.`:'')+`\nCắt lỗ ${pf(sl)} (${q.atr>0?fmt(q.atr,2)+' × ATR':d>0?'đáy kênh thoát':'đỉnh kênh thoát'}, cách ${fmt(rk/e*100,2)}%)`+
@@ -4101,7 +4101,14 @@ function jVerd(D,bt){const V=[],both=D.filter(j=>jR(j)!=null&&j.rS!=null),n=both
   if(x>-0.05)V.push(['ok',[h,`Chênh lệch nhỏ (không quá ${fmt(0.05,2)}R mỗi lệnh).`]]);
   else if(x>-2*se)V.push(['',[h,`Kém hơn khoảng ${fmt(-x,2)}R mỗi lệnh nhưng còn dao động nhiều: chờ thêm lệnh.`]]);
   else V.push(['wn',[h,bt&&bt[0]>0?`Mất thêm khoảng ${fmt(-x,2)}R mỗi lệnh, bằng ${fmt(-x/bt[0]*100,0)}% lợi thế chạy thử.`:`Mất thêm khoảng ${fmt(-x,2)}R mỗi lệnh.`,
+   both.some(j=>j.ot)&&both.every(j=>!j.ot||j.ot=='stop')?'Các lệnh đã ghi là lệnh chờ đặt sẵn: xem lại phí sàn; lệnh chờ kích hoạt rồi khớp theo giá thị trường vẫn trượt khi giá chạy nhanh qua kênh.':
    'Xem lại cách vào lệnh (đặt sẵn lệnh chờ ở mức kênh thay vì mua bán theo giá thị trường sau khi nhận nhắc) và phí sàn.']])}
+ /* So hai kiểu lệnh vào (ô “Kiểu lệnh vào” của từng lệnh): phần trượt giá + phí thêm so với chạy thử của mỗi kiểu; mỗi kiểu từ JVN lệnh có đủ giá khớp;
+    khác nhau ≥ 0,05R mỗi lệnh và vượt 2 sai số chuẩn của hiệu số thì nói kiểu nào ít trượt hơn */
+ {const ex=t=>both.filter(j=>j.ot==t).map(j=>jR(j)-j.rS+0.001*j.ef/jRk(j)),S=ex('stop'),M=ex('mkt');
+  if(S.length&&M.length){if(S.length<JVN||M.length<JVN)V.push(['',[`So kiểu lệnh vào: lệnh chờ đặt sẵn ${fmt(S.length,0)} lệnh, lệnh thị trường ${fmt(M.length,0)} lệnh có đủ giá khớp; cần ít nhất ${fmt(JVN,0)} lệnh mỗi kiểu.`]]);
+   else{const[ms,ss]=st(S),[mm,sm]=st(M),df=ms-mm,sd=Math.sqrt(ss*ss+sm*sm),h=`Trượt giá + phí so với chạy thử theo kiểu lệnh: lệnh chờ đặt sẵn ${fmtS(ms,2)}R mỗi lệnh (${fmt(S.length,0)} lệnh), lệnh thị trường ${fmtS(mm,2)}R (${fmt(M.length,0)} lệnh).`;
+    V.push(Math.abs(df)>=0.05&&Math.abs(df)>2*sd?['ok',[h,df>0?`Lệnh chờ đặt sẵn ít trượt giá hơn khoảng ${fmt(df,2)}R mỗi lệnh.`:`Lệnh thị trường ít trượt giá hơn khoảng ${fmt(-df,2)}R mỗi lệnh.`]]:['',[h,'Chưa khác nhau rõ.']])}}}
  const A=D.map(jR).filter(v=>v!=null);
  if(bt&&A.length>=20){const[m,se]=st(A),lo=m-2*se,hi=m+2*se,c=`R TB thực tế ${fmtS(m,2)}R, khoảng tin cậy ${fmtS(lo,2)}R đến ${fmtS(hi,2)}R với ${fmt(A.length,0)} lệnh: `;
   if(bt[0]>hi)V.push(['wn',[c+`thấp hơn chạy thử (${fmtS(bt[0],2)}R) rõ rệt.`,'Xem lại sản phẩm, khung, cách vào lệnh, hoặc thị trường đã khác giai đoạn chạy thử.']]);
@@ -4134,7 +4141,8 @@ function renderJ(){if(!R.view)return;const box=$b('jC'),has=C.jr.length||C.rules
  const L=JR.slice(0,40),TF=t=>TFL[t]||t,st={open:'đang mở',closed:'đã đóng',skip:'không vào'};
  $b('j').innerHTML=L.map(j=>{const ra=jR(j);return`<div class="rule${j.st=='skip'?' off':''}" data-j="${j.id}"><b>${esc(j.sym)} ${TF(j.tf)} · ${j.d>0?'MUA':'BÁN'} · ${st[j.st]}<small class="cap" style="font-weight:400"> · ${dt(j.t)}</small></b>
 <p class="cap">Tín hiệu vào ${pf(j.e)} · cắt lỗ ban đầu ${pf(j.sl0)}${j.tp!=null?' · chốt lời '+pf(j.tp):''}${j.st=='closed'?`<br>Tín hiệu ra ${pf(j.x)} (${j.why}, ${dt(j.tx)}) · <b style="display:inline" class="${cls(j.rS)}">${f2(j.rS)}</b> theo tín hiệu`:''}${ra!=null?`<br>Thực tế sau phí: <b style="display:inline" class="${cls(ra)}">${f2(ra)}</b>`:''}</p>
-${j.st=='skip'?'':`<div class="grid g2" style="margin-top:6px"><label>Giá khớp vào<input data-f="ef" type="number" step="any" inputmode="decimal" value="${j.ef??''}"></label><label>Giá khớp ra<input data-f="xf" type="number" step="any" inputmode="decimal" value="${j.xf??''}"${j.st=='open'?' placeholder="khi đã thoát"':''}></label></div>`}
+${j.st=='skip'?'':`<div class="grid g2" style="margin-top:6px"><label>Giá khớp vào<input data-f="ef" type="number" step="any" inputmode="decimal" value="${j.ef??''}"></label><label>Giá khớp ra<input data-f="xf" type="number" step="any" inputmode="decimal" value="${j.xf??''}"${j.st=='open'?' placeholder="khi đã thoát"':''}></label>
+<label class="full">Kiểu lệnh vào<select data-f="ot">${[['','Chưa ghi'],['stop','Lệnh chờ đặt sẵn'],['mkt','Lệnh thị trường']].map(o=>`<option value="${o[0]}"${(j.ot||'')==o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div>`}
 <div class="row"><button class="s" data-ja="skip">${j.st=='skip'?'Tính lại lệnh này':'Không vào lệnh'}</button><button class="x" data-ja="del">${R.jdel===j.id?'Bấm lần nữa để xóa':'Xóa'}</button></div></div>`}).join('')||'<p class="cap">Chưa có lệnh nào. Robot tạo dòng ở đây mỗi lần nhắc vào lệnh PP6.</p>'}
 function renderAll(){status();if(!R.view)return;renderRules();renderJ();renderLog()}
 
@@ -4200,8 +4208,9 @@ $b('rules').onclick=e=>{const el=e.target.closest('button[data-a]');if(!el)retur
 $b('log').onclick=e=>{const el=e.target.closest('button[data-lo]');if(!el)return;const x=C.log[+el.dataset.lo];if(x&&x.book)window.tlGop.open(x.book,x.y)};
 $b('clr').onclick=()=>{if(!R.clr){R.clr=1;$b('clr').textContent='Bấm lần nữa để xóa hẳn';return}C.log=[];save();renderLog()};
 /* Nhật ký lệnh PP6: điền giá khớp, không vào lệnh, xóa, phí, CSV */
-$b('j').addEventListener('change',e=>{const el=e.target.closest('input[data-f]'),c=e.target.closest('[data-j]');if(!el||!c)return;const j=C.jr.find(z=>z.id==c.dataset.j);if(!j)return;
- const v=parseFloat(el.value);j[el.dataset.f]=v>0?v:null;save();
+$b('j').addEventListener('change',e=>{const el=e.target.closest('[data-f]'),c=e.target.closest('[data-j]');if(!el||!c)return;const j=C.jr.find(z=>z.id==c.dataset.j);if(!j)return;
+ /* Kiểu lệnh vào: nhớ lựa chọn để lệnh mới lấy sẵn (C.jot) */
+ if(el.dataset.f=='ot'){j.ot=el.value||null;if(el.value)C.jot=el.value}else{const v=parseFloat(el.value);j[el.dataset.f]=v>0?v:null}save();
  /* Vẽ lại sau khi ô nhập mất tiêu điểm xong (vẽ ngay lúc đó làm trình duyệt báo lỗi, có thể mất chữ vừa gõ) */
  setTimeout(renderJ,0)});
 $b('j').addEventListener('click',e=>{const b=e.target.closest('button[data-ja]'),c=e.target.closest('[data-j]');if(!b||!c)return;const j=C.jr.find(z=>z.id==c.dataset.j);if(!j)return;
@@ -4210,8 +4219,8 @@ $b('j').addEventListener('click',e=>{const b=e.target.closest('button[data-ja]')
 for(const k of ['cap','rk','rmax'])$b(k).onchange=()=>{const v=parseFloat($b(k).value);if(v>=0)C[k]=v;save();renderRk()};
 $b('jset').onchange=()=>{R.jset=$b('jset').value;renderJ()};
 $b('jfee').onchange=()=>{const v=parseFloat($b('jfee').value);C.jfee=v>=0?v:0.1;save();renderJ()};
-$b('jcsv').onclick=()=>{const t=$b('jtx'),q=v=>v==null?'':String(v),L=[['thoi_gian_vao','san_pham','khung','chieu','tin_hieu_vao','cat_lo_ban_dau','chot_loi','trang_thai','thoi_gian_ra','tin_hieu_ra','ly_do','R_tin_hieu','gia_khop_vao','gia_khop_ra','R_thuc_te_sau_phi','bo_thong_so'].join(',')]
-  .concat(C.jr.slice().reverse().map(j=>[new Date(j.t).toISOString(),j.sym,TFL[j.tf]||j.tf,j.d>0?'MUA':'BAN',j.e,j.sl0,q(j.tp),j.st,j.tx?new Date(j.tx).toISOString():'',q(j.x),q(j.why),j.rS!=null?j.rS.toFixed(3):'',q(j.ef),q(j.xf),jR(j)!=null?jR(j).toFixed(3):'',j.q?`${j.q.n}/${j.q.x}/${j.q.atr}/${j.q.rr}`:''].join(',')));
+$b('jcsv').onclick=()=>{const t=$b('jtx'),q=v=>v==null?'':String(v),L=[['thoi_gian_vao','san_pham','khung','chieu','tin_hieu_vao','cat_lo_ban_dau','chot_loi','trang_thai','thoi_gian_ra','tin_hieu_ra','ly_do','R_tin_hieu','gia_khop_vao','gia_khop_ra','R_thuc_te_sau_phi','bo_thong_so','kieu_lenh'].join(',')]
+  .concat(C.jr.slice().reverse().map(j=>[new Date(j.t).toISOString(),j.sym,TFL[j.tf]||j.tf,j.d>0?'MUA':'BAN',j.e,j.sl0,q(j.tp),j.st,j.tx?new Date(j.tx).toISOString():'',q(j.x),q(j.why),j.rS!=null?j.rS.toFixed(3):'',q(j.ef),q(j.xf),jR(j)!=null?jR(j).toFixed(3):'',j.q?`${j.q.n}/${j.q.x}/${j.q.atr}/${j.q.rr}`:'',{stop:'cho',mkt:'thi_truong'}[j.ot]||''].join(',')));
  t.value=L.join('\n');t.hidden=false;t.select()};
 const tgS=(m,c)=>{const s=$b('tgS');s.hidden=!m;s.innerHTML=m?`<span class="${c||''}">${esc(m)}</span>`:''};
 $b('tk').onchange=()=>{C.tg.tk=$b('tk').value.trim();save()};$b('chat').onchange=()=>{C.tg.chat=$b('chat').value.trim();save()};
@@ -4373,7 +4382,7 @@ const TR=[
 ["+ Thêm nhắc","+ Add alert","+ 添加提醒"],
 ["Nhật ký lệnh PP6","PP6 trade journal","PP6 交易日志"],
 ["Cách dùng, phí và xuất CSV","How to use, fees and CSV export","用法、手续费和导出 CSV"],
-["Robot ghi mỗi lệnh PP6 đã nhắc. Điền giá khớp thật để so R thực tế (sau phí) với R tín hiệu. Không vào lệnh thì bấm “Không vào lệnh”.","The robot records every PP6 trade it alerted. Enter the real fill price to compare actual R (after fees) with signal R. If you didn't take the trade, tap “Not taken”.","Robot 记录每笔已提醒的 PP6 交易。填写真实成交价，以比较实际 R（扣费后）与信号 R。未入场就点“未入场”。"],
+["Robot ghi mỗi lệnh PP6 đã nhắc. Điền giá khớp thật để so R thực tế (sau phí) với R tín hiệu. Không vào lệnh thì bấm “Không vào lệnh”. Ghi “Kiểu lệnh vào” để so trượt giá giữa lệnh chờ đặt sẵn và lệnh thị trường (lệnh mới lấy sẵn kiểu đã chọn lần trước).","The robot records every PP6 trade it alerted. Enter the real fill price to compare actual R (after fees) with signal R. If you didn't take the trade, tap “Not taken”. Record the “Entry order type” to compare slippage between pre-placed stop orders and market orders (new trades take the type chosen last time).","Robot 记录每笔已提醒的 PP6 交易。填写真实成交价，以比较实际 R（扣费后）与信号 R。未入场就点“未入场”。记录“入场订单类型”，以比较预挂条件单与市价单的滑点（新交易沿用上次选择的类型）。"],
 ["Phí mỗi lệnh (% giá trị, cả mua và bán)","Fee per trade (% of value, both buy and sell)","每笔手续费（占金额 %，买卖都算）"],
 ["Hiện nhật ký dạng CSV để sao chép","Show journal as CSV to copy","以 CSV 显示日志以便复制"],
 ["Nhật ký nhắc","Alert log","提醒记录"],
@@ -5903,6 +5912,16 @@ const TR=[
 ["R TB thực tế +0,1R, khoảng tin cậy −0,5R đến +0,7R với 25 lệnh: chưa khác chạy thử (+0,18R) một cách đáng kể.","Actual avg R +0.1R, confidence range −0.5R to +0.7R over 25 trades: not significantly different from the backtest (+0.18R).","实际平均 R +0.1R，置信区间 −0.5R 至 +0.7R（25 笔）：与回测（+0.18R）无显著差异。"],
 ["Xem lại sản phẩm, khung, cách vào lệnh, hoặc thị trường đã khác giai đoạn chạy thử.","Review the assets, timeframe and entries, or the market may differ from the backtest period.","检查品种、周期和入场方式，或者市场已与回测期间不同。"],
 ["Có thể do may mắn: đừng vì thế mà tăng rủi ro mỗi lệnh.","It may be luck: do not raise the risk per trade because of it.","可能只是运气：不要因此提高每笔风险。"],
+["Kiểu lệnh vào","Entry order type","入场订单类型"],
+["Chưa ghi","Not recorded","未记录"],
+["Lệnh chờ đặt sẵn","Pre-placed stop order","预挂条件单"],
+["Lệnh thị trường","Market order","市价单"],
+["Các lệnh đã ghi là lệnh chờ đặt sẵn: xem lại phí sàn; lệnh chờ kích hoạt rồi khớp theo giá thị trường vẫn trượt khi giá chạy nhanh qua kênh.","The recorded trades already use pre-placed stop orders: check the exchange fees; a stop order that triggers into a market fill still slips when price runs fast through the channel.","已记录的交易都是预挂条件单：检查交易所手续费；触发后按市价成交的条件单在价格快速穿过通道时仍会滑点。"],
+["So kiểu lệnh vào: lệnh chờ đặt sẵn 3 lệnh, lệnh thị trường 12 lệnh có đủ giá khớp; cần ít nhất 10 lệnh mỗi kiểu.","Entry type comparison: 3 pre-placed stop orders, 12 market orders with fill prices; at least 10 trades of each type are needed.","入场类型比较：有成交价的预挂条件单 3 笔，市价单 12 笔；每种类型至少需要 10 笔。"],
+["Trượt giá + phí so với chạy thử theo kiểu lệnh: lệnh chờ đặt sẵn −0,03R mỗi lệnh (12 lệnh), lệnh thị trường −0,15R (10 lệnh).","Slippage + fees vs the backtest by order type: pre-placed stop orders −0.03R per trade (12 trades), market orders −0.15R (10 trades).","按订单类型的滑点 + 手续费（相对回测）：预挂条件单每笔 −0.03R（12 笔），市价单 −0.15R（10 笔）。"],
+["Lệnh chờ đặt sẵn ít trượt giá hơn khoảng 0,12R mỗi lệnh.","Pre-placed stop orders slip about 0.12R less per trade.","预挂条件单每笔少滑点约 0.12R。"],
+["Lệnh thị trường ít trượt giá hơn khoảng 0,12R mỗi lệnh.","Market orders slip about 0.12R less per trade.","市价单每笔少滑点约 0.12R。"],
+["Chưa khác nhau rõ.","No clear difference yet.","尚无明显差异。"],
 ["Chạy thử PP6 (H4, 12 sản phẩm, 2020–2026, sau phí 0,1%): khoảng +0,2R mỗi lệnh, thắng khoảng 37%, lãi dồn vào ít lệnh lớn nên cần nhiều lệnh mới so được.","PP6 backtest (H4, 12 assets, 2020–2026, after a 0.1% fee): about +0.2R per trade, about 37% wins; profit comes from a few big trades, so many trades are needed to compare.","PP6 回测（H4，12 个品种，2020–2026，扣除 0.1% 手续费）：每笔约 +0.2R，胜率约 37%，利润集中在少数大单上，因此需要较多交易才能比较。"],
 ["đang mở","open","持仓中"],
 ["đã đóng","closed","已平仓"],

@@ -206,6 +206,10 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
  n=await nLog();await day('SOLUSDT',sl-0.5);G=await moi(n);
  ok('PP6: thủng cắt lỗ → nhắc THOÁT, kết quả -1R',/THOÁT lệnh MUA · cắt lỗ/.test(G[0])&&/-1R/.test(G[0]),G[0]);
  ok('PP6: nhật ký lệnh chuyển “đã đóng”, -1R theo tín hiệu',/đã đóng/.test(await txt('#r_j'))&&/-1R/.test(await txt('#r_j')));
+ /* Ô “Kiểu lệnh vào” của nhật ký: lưu vào lệnh và nhớ (C.jot) để lệnh PP6 sau lấy sẵn (kiểm ở phần nhắc bù PP6 bên dưới) */
+ await pg.selectOption('#r_j [data-j] select[data-f=ot] >> nth=0','mkt');await luu();
+ {const c=await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')));
+  ok('Nhật ký PP6: chọn “Lệnh thị trường” ở ô Kiểu lệnh vào thì lưu vào lệnh đó và nhớ cho lệnh sau',c.jr[0].ot=='mkt'&&c.jot=='mkt',JSON.stringify({ot:c.jr[0].ot,jot:c.jot}))}
  n=await nLog();await day('SOLUSDT',106.5);G=await moi(n);
  ok('PP6: vừa thoát trong cùng nến H4, giá lại vượt đỉnh kênh: không vào lại (mỗi chiều vào tối đa một lần mỗi nến, như Lab)',!G.length,G.join(' | '));
 
@@ -262,6 +266,8 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
    const pm=`PP6 SOLUSDT · H4: Đang theo dõi lệnh MUA vào 105 · cắt lỗ ${String(105-R0).replace('.',',')} · chốt lời ${String(tp1).replace('.',',')}`;
    ok(`Khung nhắc tóm tắt đợt nhắc bù: 8 nhắc theo thứ tự thời gian, rồi lệnh PP6 lúc này “${pm}”`,
     /Nhắc bù: 8 nhắc trong lúc robot tạm dừng/.test(tt)&&/dời cắt lỗ[^]*chốt lời[^]*PP6 → MUA[^]*cắt lỗ[^]*PP6 → MUA[^]*dời cắt lỗ[^]*thoát theo kênh[^]*PP6 → MUA/.test(ld[0]||'')&&tt.includes(pm),tt.replace(/\n/g,' ⏎ '))}
+  {const J=(await pg.evaluate(()=>JSON.parse(localStorage.getItem('tl_bot')))).jr.filter(j=>j.sym=='SOLUSDT');
+   ok('Nhật ký PP6: lệnh mới (nhắc bù) lấy sẵn kiểu lệnh vào đã chọn lần trước (Lệnh thị trường)',J.length>=4&&J.every(j=>j.ot=='mkt'),JSON.stringify(J.map(j=>j.ot)))}
   SPIKE.SOLUSDT=null;T0=Math.floor(pgNow/6e4)*6e4;await dayN('SOLUSDT',105-R0-1);await dayN('SOLUSDT',100);
   await sang();n=await nLog();await dayN('SOLUSDT',100);await dayN('SOLUSDT',106);G=await moi(n);
   n=await nLog();await dayN('SOLUSDT',tp1+1);const Ga=await moi(n);
@@ -408,7 +414,7 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   if(a.S['Lệnh đã đóng']!='2'||Math.abs(so(a.S['R TB thực tế sau phí'])-tb(jr.slice(0,2)))>0.006||!/khoảng \+0,18R mỗi lệnh, thắng khoảng 37%/.test(a.N)||a.n!=2)s1.push('bộ mới: '+JSON.stringify({S:a.S,N:a.N,n:a.n})+' · R TB đúng '+tb(jr.slice(0,2)).toFixed(3));
   if(b.S['Lệnh đã đóng']!='3 (2 có giá khớp)'||Math.abs(so(b.S['R TB thực tế sau phí'])-tb(jr.slice(2)))>0.006||Math.abs(so(b.S['R TB theo tín hiệu'])-1/3)>0.006||!/khoảng \+0,15R mỗi lệnh, thắng khoảng 32%/.test(b.N)||b.n!=3)s2.push('bộ cũ: '+JSON.stringify({S:b.S,N:b.N,n:b.n})+' · R TB đúng '+tb(jr.slice(2)).toFixed(3));
   if(c.S['Lệnh đã đóng']!='5 (4 có giá khớp)'||Math.abs(so(c.S['R TB thực tế sau phí'])-tb(jr))>0.006||!/Đang gộp nhiều bộ thông số/.test(c.N)||/khoảng \+0,/.test(c.N)||c.n!=5)s2.push('tất cả: '+JSON.stringify({S:c.S,N:c.N,n:c.n}));
-  const CL=csv.split('\n');if(!/,bo_thong_so$/.test(CL[0])||!CL[CL.length-1].endsWith(',30/10/3/5')||!CL[1].endsWith(',30/15/1.5/3'))s3.push('CSV: '+CL[0]+' … '+CL[1]+' … '+CL[CL.length-1]);
+  const CL=csv.split('\n'),ib=CL[0].split(',').indexOf('bo_thong_so'),cb=l=>l.split(',')[ib];if(ib<0||cb(CL[CL.length-1])!='30/10/3/5'||cb(CL[1])!='30/15/1.5/3')s3.push('CSV: '+CL[0]+' … '+CL[1]+' … '+CL[CL.length-1]);
   ok('Nhật ký lệnh PP6 nhiều bộ thông số: ô chọn bộ (mặc định bộ của lệnh mới nhất, số lệnh từng bộ); số liệu và câu chạy thử của bộ mới (+0,18R, thắng 37%)',!s1.length,s1.join(' | '));
   ok('Nhật ký lệnh PP6: chọn bộ cũ thì số liệu chỉ của bộ đó và câu chạy thử của bộ cũ (+0,15R, thắng 32%); “Tất cả” thì gộp và nhắc chọn một bộ để so',!s2.length,s2.join(' | '));
   ok('Nhật ký lệnh PP6: CSV có cột bộ thông số',!s3.length,s3.join(' | '));
@@ -457,6 +463,35 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
   const [en,E6]=await moTrang({tl_set:JSON.stringify({lang:'en'}),tl_bot:JSON.stringify({on:false,rules:[],log:[],jr:CASE.xau,jfee:fee})},P=>P.$eval('#r_jV',e=>e.textContent));
   ok('Nhận xét nhật ký PP6 tiếng Anh: dịch đủ cả ba câu',/^Actual slippage \+ fees average .*That costs about .*Review how you enter/.test(en)&&!/[ạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđ]/i.test(en),en);
   ok('Nhận xét nhật ký PP6: không lỗi JS',!EV.length&&!E6.length,[...EV,...E6].join(' | '))}
+
+ /* So kiểu lệnh vào (ô “Kiểu lệnh vào”), tính lại độc lập: phần trượt giá + phí thêm so với chạy thử của từng lệnh x = R thực tế − R tín hiệu + 0,1% × giá vào ÷ |giá vào − cắt lỗ|;
+    cả hai kiểu có lệnh mà một kiểu dưới 10 lệnh → ghi số lệnh từng kiểu; đủ 10 mỗi kiểu → TB từng kiểu, khác ≥ 0,05R và vượt 2 sai số chuẩn của hiệu → kiểu ít trượt hơn, không thì “Chưa khác nhau rõ”;
+    mọi lệnh đã ghi là lệnh chờ mà vẫn trượt nhiều → lời khuyên không bảo “đặt sẵn lệnh chờ”; CSV có cột kieu_lenh */
+ {const Q={n:30,x:10,atr:3,rr:5},fee=0.1;
+  const mk=(n,sv,ot,o=0)=>Array.from({length:n},(_,i)=>{const w=i%3==0,x=w?150:90;return{id:ot+o+i,sym:'BTCUSDT',tf:'4h',d:1,e:100,sl0:90,tp:150,t:5e12-(i+o)*1e9,q:Q,st:'closed',x,tx:5e12-(i+o)*1e9+1,why:w?'chốt lời':'cắt lỗ',rS:w?5:-1,ef:100*(1+sv*(1+(i%3)*0.3)),xf:x*(1-0.0005),ot}});
+  const xT=j=>((j.xf-j.ef)-fee/100*j.ef)/Math.abs(j.ef-j.sl0)-j.rS+0.001*j.ef/Math.abs(j.ef-j.sl0),mean=a=>a.reduce((x,y)=>x+y,0)/a.length,
+   se=a=>{const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length)},so=t=>parseFloat(String(t).replace(/−/g,'-').replace(',','.')),r2=v=>Math.round(v*100)/100;
+  const CASE={it:[...mk(12,0.008,'mkt'),...mk(3,0.0005,'stop',20)],ro:[...mk(12,0.008,'mkt'),...mk(11,0.0005,'stop',20)],
+   ng:[...mk(12,0.0005,'mkt'),...mk(11,0.006,'stop',20)],gan:[...mk(12,0.002,'mkt'),...mk(11,0.0022,'stop',20)],cho:mk(12,0.008,'stop'),khong:mk(12,0.008,undefined)};
+  const KQ={},EV=[];let csv='';
+  for(const [k,jr] of Object.entries(CASE)){const [v,E]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr,jfee:fee})},async P=>{
+    if(k=='ro'){await P.evaluate(()=>document.getElementById('r_jcsv').click());csv=await P.$eval('#r_jtx',e=>e.value)}
+    return P.$$eval('#r_jV p',D=>D.map(d=>({c:d.className,t:d.textContent})))});KQ[k]=v;EV.push(...E)}
+  const ki=k=>KQ[k].find(v=>/kiểu lệnh/.test(v.t)),bad=[];
+  const ss=k=>{const S=CASE[k].filter(j=>j.ot=='stop').map(xT),M=CASE[k].filter(j=>j.ot=='mkt').map(xT);return{ms:mean(S),mm:mean(M),df:mean(S)-mean(M),sd:Math.sqrt(se(S)**2+se(M)**2),nS:S.length,nM:M.length}};
+  const so2=(k,lop,re)=>{const v=ki(k),e=ss(k),m=v&&v.t.match(/lệnh chờ đặt sẵn (\S+)R mỗi lệnh \((\d+) lệnh\), lệnh thị trường (\S+)R \((\d+) lệnh\)/),z=v&&v.t.match(/khoảng (\S+)R mỗi lệnh\.$/);
+   if(!v||!v.c.includes(lop)||!re.test(v.t)||!m||Math.abs(so(m[1])-r2(e.ms))>0.006||+m[2]!=e.nS||Math.abs(so(m[3])-r2(e.mm))>0.006||+m[4]!=e.nM||(z&&Math.abs(so(z[1])-r2(Math.abs(e.df)))>0.006))
+    bad.push(k+': '+JSON.stringify(v)+' · đúng '+[e.ms,e.mm,e.df,2*e.sd].map(y=>y.toFixed(3)).join(' / '));return v};
+  ok('So kiểu lệnh vào: một kiểu dưới 10 lệnh → ghi số lệnh từng kiểu, cần ít nhất 10 lệnh mỗi kiểu',ki('it')&&/lệnh chờ đặt sẵn 3 lệnh, lệnh thị trường 12 lệnh có đủ giá khớp; cần ít nhất 10 lệnh mỗi kiểu/.test(ki('it').t),JSON.stringify(KQ.it));
+  const e1=ss('ro'),e2=ss('ng'),e3=ss('gan');
+  so2('ro','ok',/Lệnh chờ đặt sẵn ít trượt giá hơn khoảng/);so2('ng','ok',/Lệnh thị trường ít trượt giá hơn khoảng/);so2('gan','verd',/Chưa khác nhau rõ/);
+  ok('So kiểu lệnh vào: đủ 10 lệnh mỗi kiểu → TB từng kiểu đúng; lệnh chờ ít trượt hơn rõ → nói lệnh chờ; ngược lại → nói lệnh thị trường; khác nhau nhỏ → “Chưa khác nhau rõ”',
+   e1.df>=0.05&&e1.df>2*e1.sd&&-e2.df>=0.05&&-e2.df>2*e2.sd&&(Math.abs(e3.df)<0.05||Math.abs(e3.df)<=2*e3.sd)&&!bad.length&&!/ít trượt/.test(ki('gan')?.t||''),bad.join(' | '));
+  const kh=v=>v&&/Xem lại cách vào lệnh \(đặt sẵn lệnh chờ/.test(v.t);
+  ok('Trượt giá nhiều mà mọi lệnh đã ghi là lệnh chờ đặt sẵn → lời khuyên xem phí sàn, lệnh chờ vẫn trượt khi giá chạy nhanh (không bảo “đặt sẵn lệnh chờ”); chưa ghi kiểu lệnh thì giữ lời khuyên cũ; không có dòng so kiểu lệnh khi chỉ có một kiểu',
+   KQ.cho[0]&&/Các lệnh đã ghi là lệnh chờ đặt sẵn: xem lại phí sàn/.test(KQ.cho[0].t)&&!kh(KQ.cho[0])&&kh(KQ.khong[0])&&!ki('cho')&&!ki('khong'),JSON.stringify([KQ.cho,KQ.khong]));
+  const CL=csv.split('\n');ok('Nhật ký PP6: CSV có cột kieu_lenh (cho / thi_truong)',/,kieu_lenh$/.test(CL[0])&&CL.slice(1).some(l=>l.endsWith(',cho'))&&CL.slice(1).some(l=>l.endsWith(',thi_truong')),CL[0]+' … '+CL[1]);
+  ok('So kiểu lệnh vào: không lỗi JS',!EV.length,EV.join(' | '))}
  const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
  const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
   st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});
