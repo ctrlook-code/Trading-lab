@@ -492,6 +492,24 @@ await pg.evaluate(()=>document.querySelectorAll('details').forEach(d=>{if(d.cont
    KQ.cho[0]&&/Các lệnh đã ghi là lệnh chờ đặt sẵn: xem lại phí sàn/.test(KQ.cho[0].t)&&!kh(KQ.cho[0])&&kh(KQ.khong[0])&&!ki('cho')&&!ki('khong'),JSON.stringify([KQ.cho,KQ.khong]));
   const CL=csv.split('\n');ok('Nhật ký PP6: CSV có cột kieu_lenh (cho / thi_truong)',/,kieu_lenh$/.test(CL[0])&&CL.slice(1).some(l=>l.endsWith(',cho'))&&CL.slice(1).some(l=>l.endsWith(',thi_truong')),CL[0]+' … '+CL[1]);
   ok('So kiểu lệnh vào: không lỗi JS',!EV.length,EV.join(' | '))}
+
+ /* Trang Tài khoản (bấm logo): tóm tắt nhật ký PP6 — số lệnh đã đóng (không tính lệnh đang mở, không vào), trượt giá + phí TB = TB(R thực tế − R tín hiệu) của lệnh có đủ giá khớp,
+    dưới 10 lệnh ghi kèm số lệnh, tô vàng khi nhận xét nhật ký cảnh báo trượt giá, không tô xanh số âm; nhật ký trống thì không có dòng */
+ {const Q={n:30,x:10,atr:3,rr:5},fee=0.1;
+  const mk=(n,sv,ex=[])=>Array.from({length:n},(_,i)=>{const w=i%3==0,x=w?150:90;return{id:'k'+i,sym:'BTCUSDT',tf:'4h',d:1,e:100,sl0:90,tp:150,t:5e12-i*1e9,q:Q,st:'closed',x,tx:5e12-i*1e9+1,why:'x',rS:w?5:-1,ef:100*(1+sv*(1+(i%3)*0.3)),xf:x*(1-0.0005)}}).concat(ex);
+  const them=[{id:'mo',sym:'ETHUSDT',tf:'4h',d:1,e:100,sl0:90,tp:150,t:6e12,q:Q,st:'open',ef:101},{id:'bo',sym:'ETHUSDT',tf:'4h',d:1,e:100,sl0:90,tp:150,t:6e12,q:Q,st:'skip',x:90,rS:-1}];
+  const rT=j=>((j.xf-j.ef)-fee/100*j.ef)/Math.abs(j.ef-j.sl0),g=jr=>{const a=jr.filter(j=>j.st=='closed'&&j.ef&&j.xf).map(j=>rT(j)-j.rS);return a.reduce((x,y)=>x+y,0)/a.length};
+  const so=t=>parseFloat(String(t).replace(/−/g,'-').replace(',','.'));
+  const CASE={rong:[],it:mk(4,0.008,them),xau:mk(12,0.008,them),tot:mk(12,0.0005)},KQ={},EV=[];
+  for(const [k,jr] of Object.entries(CASE)){const [v,E]=await moTrang({tl_bot:JSON.stringify({on:false,rules:[],log:[],jr,jfee:fee})},async P=>{await P.click('#logoB');await P.waitForTimeout(300);
+    return P.$$eval('#acB .pr',D=>Object.fromEntries(D.map(d=>[d.querySelector('span').textContent,{t:d.querySelector('b').textContent,c:d.querySelector('b').className}])))});KQ[k]=v;EV.push(...E)}
+  const L='Lệnh PP6 đã đóng (nhật ký)',T='Trượt giá + phí TB',bad=[];
+  if(KQ.rong[L]||KQ.rong[T])bad.push('nhật ký trống mà có dòng');
+  for(const [k,n,lop] of [['it',4,''],['xau',12,'wn'],['tot',12,'']]){const v=KQ[k],t=v[T],m=t&&t.t.match(/^(\S+)R( · (\d+) lệnh)?$/);
+   if(!v[L]||v[L].t!=String(n)||!m||Math.abs(so(m[1])-Math.round(g(CASE[k])*100)/100)>0.006||(n<10)!=!!m[2]||(m[3]&&+m[3]!=n)||(lop?!t.c.split(' ').includes(lop):/\b(wn|pos)\b/.test(t.c)))
+    bad.push(k+': '+JSON.stringify({L:v[L],T:t})+' · đúng '+g(CASE[k]).toFixed(3))}
+  ok('Trang Tài khoản: tóm tắt nhật ký PP6 (số lệnh đã đóng, trượt giá + phí TB; dưới 10 lệnh ghi số lệnh; tô vàng khi cảnh báo, không tô xanh; nhật ký trống thì ẩn)',!bad.length,bad.join(' | '));
+  ok('Trang Tài khoản với nhật ký PP6: không lỗi JS',!EV.length,EV.join(' | '))}
  const HONG=['tl_set','tl_saved','tl_lsrc','tl_labsrc','tl_live','tlg_v1','tl_loc','tl_optui','tl_opt','tl_dm','tl_ind2','tl_ind','tl_corr','tl_trend','tl_tab','tl_bot','tl_tabs'];
  const [hg,E2]=await moTrang(Object.fromEntries(HONG.map(k=>[k,'{hỏng'])),async P=>{await P.click('#tbGop');return{g:await P.locator('#g_bkInfo').innerText(),
   st:await P.evaluate(()=>({g:localStorage.getItem('tlg_v1_hong'),b:localStorage.getItem('tl_bot_hong'),l:(JSON.parse(localStorage.getItem('tl_bot')||'{}').log||[]).map(e=>e.title)}))}});

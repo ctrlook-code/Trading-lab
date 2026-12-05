@@ -285,7 +285,7 @@ html.lt .pal button.on{border-color:#14171c;box-shadow:inset 0 0 0 2px #fff}html
 .pf{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 18px}
 .av{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 30px/1 -apple-system,system-ui,sans-serif;color:#fff;background:var(--ac);background:linear-gradient(140deg,var(--ac),color-mix(in srgb,var(--ac) 50%,#000))}
 .pf b{font-size:21px;margin-top:10px;color:var(--tx)}.pf small{color:var(--mu);font-size:13px;margin-top:3px}
-.pr b{font-weight:500;color:var(--mu);text-align:right}.pr b.n{font:600 15px/1.3 var(--num)}.pr b.pos{color:var(--up)}
+.pr b{font-weight:500;color:var(--mu);text-align:right}.pr b.n{font:600 15px/1.3 var(--num)}.pr b.pos{color:var(--up)}.pr b.wn{color:var(--wn)}
 .it .ic{flex:none;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff}.it .ic svg{width:18px;height:18px}
 .pal.acp{max-width:none;flex-wrap:nowrap;gap:9px}.pal.acp button{width:26px;height:26px}
 #acSet.hid{visibility:hidden}
@@ -4095,11 +4095,16 @@ function jR(j){if(!(j.ef>0&&j.xf>0))return null;const rk=jRk(j);if(!(rk>0))retur
    so với chi phí chạy thử giả định (phí 0,1% giá vào, tính theo R của từng lệnh) từ JVN lệnh có đủ giá khớp; kém hơn ≥ 0,05R mỗi lệnh
    và vượt 2 sai số chuẩn thì cảnh báo. */
 const JVN=10;
-function jVerd(D,bt){const V=[],both=D.filter(j=>jR(j)!=null&&j.rS!=null),n=both.length,st=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return[m,a.length>1?Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length):Infinity]};
- if(n>=JVN){const g=st(both.map(j=>jR(j)-j.rS))[0],a=-st(both.map(j=>0.001*j.ef/jRk(j)))[0],[x,se]=st(both.map(j=>jR(j)-j.rS+0.001*j.ef/jRk(j))),
+const jSt=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return[m,a.length>1?Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length):Infinity]};
+/* Trượt giá + phí của các lệnh có đủ giá khớp: g thực tế TB, a chạy thử giả định, x = g − a, se sai số chuẩn của x;
+   lvl: '' chưa đủ JVN lệnh hoặc còn dao động, 'ok' không kém quá 0,05R, 'wn' kém rõ (dùng chung cho nhận xét và trang Tài khoản) */
+function jSlip(both){const n=both.length;if(!n)return{n};const g=jSt(both.map(j=>jR(j)-j.rS))[0],a=-jSt(both.map(j=>0.001*j.ef/jRk(j)))[0],[x,se]=jSt(both.map(j=>jR(j)-j.rS+0.001*j.ef/jRk(j)));
+ return{n,g,a,x,se,lvl:n<JVN?'':x>-0.05?'ok':x>-2*se?'':'wn'}}
+function jVerd(D,bt){const V=[],both=D.filter(j=>jR(j)!=null&&j.rS!=null),n=both.length,st=jSt,sp=jSlip(both);
+ if(n>=JVN){const{g,a,x,se}=sp,
    h=`Trượt giá + phí thực tế TB ${fmtS(g,2)}R mỗi lệnh, chạy thử tính ${fmtS(a,2)}R (phí ${fmt(0.1,1)}%).`;
-  if(x>-0.05)V.push(['ok',[h,`Chênh lệch nhỏ (không quá ${fmt(0.05,2)}R mỗi lệnh).`]]);
-  else if(x>-2*se)V.push(['',[h,`Kém hơn khoảng ${fmt(-x,2)}R mỗi lệnh nhưng còn dao động nhiều: chờ thêm lệnh.`]]);
+  if(sp.lvl=='ok')V.push(['ok',[h,`Chênh lệch nhỏ (không quá ${fmt(0.05,2)}R mỗi lệnh).`]]);
+  else if(sp.lvl=='')V.push(['',[h,`Kém hơn khoảng ${fmt(-x,2)}R mỗi lệnh nhưng còn dao động nhiều: chờ thêm lệnh.`]]);
   else V.push(['wn',[h,bt&&bt[0]>0?`Mất thêm khoảng ${fmt(-x,2)}R mỗi lệnh, bằng ${fmt(-x/bt[0]*100,0)}% lợi thế chạy thử.`:`Mất thêm khoảng ${fmt(-x,2)}R mỗi lệnh.`,
    both.some(j=>j.ot)&&both.every(j=>!j.ot||j.ot=='stop')?'Các lệnh đã ghi là lệnh chờ đặt sẵn: xem lại phí sàn; lệnh chờ kích hoạt rồi khớp theo giá thị trường vẫn trượt khi giá chạy nhanh qua kênh.':
    'Xem lại cách vào lệnh (đặt sẵn lệnh chờ ở mức kênh thay vì mua bán theo giá thị trường sau khi nhận nhắc) và phí sàn.']])}
@@ -4218,6 +4223,8 @@ $b('j').addEventListener('click',e=>{const b=e.target.closest('button[data-ja]')
  else j.st=j.st=='skip'?(j.x!=null?'closed':'open'):'skip';R.jdel=null;save();renderJ()});
 for(const k of ['cap','rk','rmax'])$b(k).onchange=()=>{const v=parseFloat($b(k).value);if(v>=0)C[k]=v;save();renderRk()};
 $b('jset').onchange=()=>{R.jset=$b('jset').value;renderJ()};
+/* Tóm tắt nhật ký PP6 cho trang Tài khoản (mọi bộ thông số: trượt giá so theo R của từng lệnh nên gộp được) */
+window.tlJSum=()=>{const D=C.jr.filter(j=>j.st=='closed');return{nc:D.length,s:jSlip(D.filter(j=>jR(j)!=null&&j.rS!=null))}};
 $b('jfee').onchange=()=>{const v=parseFloat($b('jfee').value);C.jfee=v>=0?v:0.1;save();renderJ()};
 $b('jcsv').onclick=()=>{const t=$b('jtx'),q=v=>v==null?'':String(v),L=[['thoi_gian_vao','san_pham','khung','chieu','tin_hieu_vao','cat_lo_ban_dau','chot_loi','trang_thai','thoi_gian_ra','tin_hieu_ra','ly_do','R_tin_hieu','gia_khop_vao','gia_khop_ra','R_thuc_te_sau_phi','bo_thong_so','kieu_lenh'].join(',')]
   .concat(C.jr.slice().reverse().map(j=>[new Date(j.t).toISOString(),j.sym,TFL[j.tf]||j.tf,j.d>0?'MUA':'BAN',j.e,j.sl0,q(j.tp),j.st,j.tx?new Date(j.tx).toISOString():'',q(j.x),q(j.why),j.rS!=null?j.rS.toFixed(3):'',q(j.ef),q(j.xf),jR(j)!=null?jR(j).toFixed(3):'',j.q?`${j.q.n}/${j.q.x}/${j.q.atr}/${j.q.rr}`:'',{stop:'cho',mkt:'thi_truong'}[j.ot]||''].join(',')));
@@ -5913,6 +5920,8 @@ const TR=[
 ["Xem lại sản phẩm, khung, cách vào lệnh, hoặc thị trường đã khác giai đoạn chạy thử.","Review the assets, timeframe and entries, or the market may differ from the backtest period.","检查品种、周期和入场方式，或者市场已与回测期间不同。"],
 ["Có thể do may mắn: đừng vì thế mà tăng rủi ro mỗi lệnh.","It may be luck: do not raise the risk per trade because of it.","可能只是运气：不要因此提高每笔风险。"],
 ["Kiểu lệnh vào","Entry order type","入场订单类型"],
+["Lệnh PP6 đã đóng (nhật ký)","Closed PP6 trades (journal)","已平仓 PP6 交易（日志）"],
+["3 lệnh","3 trades","3 笔"],
 ["Chưa ghi","Not recorded","未记录"],
 ["Lệnh chờ đặt sẵn","Pre-placed stop order","预挂条件单"],
 ["Lệnh thị trường","Market order","市价单"],
@@ -6438,6 +6447,9 @@ const row=(l,v,c)=>`<div class="pr"><span>${l}</span><b class="${c||''}">${v}</b
 const go=(t,l,icn)=>`<button class="it" data-go="${t}">${icn}<span>${l}</span>${CHEV}</button>`;
 const sel=(id,l,o,v)=>`<label class="pr"><span>${l}</span><select id="${id}">${o.map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}</option>`).join('')}</select></label>`;
 
+/* Nhật ký lệnh PP6 (Robot): số lệnh đã đóng, trượt giá + phí TB; tô vàng khi nhận xét của nhật ký cảnh báo trượt giá (số âm không tô xanh dù sát chạy thử) */
+const jsum=()=>{const J=window.tlJSum&&window.tlJSum();if(!J||!J.nc)return'';const s=J.s;
+ return row('Lệnh PP6 đã đóng (nhật ký)',f(J.nc),'n')+(s.n?row('Trượt giá + phí TB',fmtS(s.g,2)+'R'+(s.lvl?'':' · '+f(s.n)+' lệnh'),s.lvl=='wn'?'n wn':'n'):'')};
 /* Trang Tài khoản: hồ sơ + tài khoản giao dịch + thông tin app */
 function prof(){
  const bot=J('tl_bot')||{},gop=J('tlg_v1')||{},opt=J('tl_opt')||{},nm=(TLS.name||'').trim();
@@ -6448,7 +6460,7 @@ function prof(){
  <b translate="no">${nm?esc(nm):'Trading Lab'}</b><small>Hồ sơ trên máy này · không cần đăng nhập</small></div>
  <div class="gt">Tài khoản giao dịch</div><div class="grp">
  ${row('Vốn tài khoản',f(bot.cap??1000),'n')}${row('Rủi ro mỗi lệnh',f(bot.rk??0.5,2)+'%','n')}${row('Giới hạn rủi ro đang mở',f(bot.rmax??4,2)+'%','n')}
- ${row('Lệnh PP6 đang theo dõi',f(open),'n')}${row('Nhắc ở Robot',f(rules.length),'n')}${row('Telegram',tg?'Đã kết nối':'Chưa kết nối',tg?'pos':'')}${row('Sổ gộp lệnh',f(books),'n')}${row('Kết quả tối ưu đã lưu',f(nopt),'n')}
+ ${row('Lệnh PP6 đang theo dõi',f(open),'n')}${jsum()}${row('Nhắc ở Robot',f(rules.length),'n')}${row('Telegram',tg?'Đã kết nối':'Chưa kết nối',tg?'pos':'')}${row('Sổ gộp lệnh',f(books),'n')}${row('Kết quả tối ưu đã lưu',f(nopt),'n')}
  ${go('bot','Sửa vốn và rủi ro (Robot)',ic('#f59e0b','<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'))}</div>
  <div class="gt">Ứng dụng</div><div class="grp">
  ${row('Phiên bản',esc(typeof APP_VER=='string'?APP_VER:'–'),'n')}${row('Nguồn giá','Binance · chỉ đọc')}${row('Dữ liệu trên máy',f(kb(),1)+' KB','n')}
